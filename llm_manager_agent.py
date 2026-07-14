@@ -504,7 +504,9 @@ class ComplianceAgent:
         pmax: np.ndarray,
         congested_line_ids: list,
         exempt_gen_ids=None,
-        ptdf_matrix=None
+        ptdf_matrix=None,
+        multipliers=None,
+        regulatory_mode=None
     ) -> dict:
         """
         Runs deterministic compliance check (authoritative) then optionally enriches with LLM narrative.
@@ -569,6 +571,15 @@ class ComplianceAgent:
                         f"[{p_min:.1f}, {p_max:.1f}] MW"
                     )
 
+        # Rule 5: Tariff multiplier checks (Section 11.2)
+        if multipliers is not None:
+            max_cap = 1.2 if regulatory_mode == "india_constrained" else 3.0
+            for g_id, m in multipliers.items():
+                if float(m) > max_cap + 1e-4:
+                    violated.append(
+                        f"Tariff multiplier {float(m):.2f} for zone {g_id} exceeds regulatory cap of {max_cap:.2f}x"
+                    )
+
         is_compliant = len(violated) == 0
         det_reason = "All constraints satisfied." if is_compliant else f"Violations: {'; '.join(violated)}"
 
@@ -580,7 +591,9 @@ class ComplianceAgent:
                 k: {"P": v.get("P"), "Pmin": v.get("Pmin"), "Pmax": v.get("Pmax")}
                 for k, v in gen_states.items()
             },
-            "congested_lines": congested_line_ids
+            "congested_lines": congested_line_ids,
+            "multipliers": multipliers,
+            "regulatory_mode": regulatory_mode
         }
         try:
             raw = call_agent_llm(self.SYSTEM_PROMPT, payload, "Compliance Agent",

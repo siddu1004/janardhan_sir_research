@@ -308,3 +308,102 @@ class TestComplianceAgent:
         assert result["verdict"] == "accept"
         assert result["is_compliant"] is True
         assert result["fallback_recommended"] is False
+
+    def test_exempt_zone_role_check(self, simple_ptdf_matrix, simple_gen_states, pmin, pmax, p_base):
+        """Rule 2b: Reject proposed roles if they price a generator flagged exempt."""
+        import pandapower.networks as pn
+        from validate_llm_decision import validate_llm_decision
+        net = pn.case30()
+        # Exempt Gen 0 from pricing roles
+        validated, fallback, reason = validate_llm_decision(
+            proposed_scope=[4],
+            ptdf_matrix=simple_ptdf_matrix,
+            gen_states=simple_gen_states,
+            net_ref=net,
+            base_dispatch=p_base,
+            pmin=pmin,
+            pmax=pmax,
+            cost_args=(
+                np.array([0.0175, 0.015, 0.025, 0.03, 0.02]),
+                np.array([1.75, 1.5, 3.0, 3.5, 3.0]),
+                np.array([60.0, 70.0, 40.0, 30.0, 20.0]),
+                0.02, 2.0, 50.0
+            ),
+            congested_line_ids=[16],
+            exempt_gen_ids=[0],
+            proposed_roles={"0": "Primary reducer", "4": "Support reducer"}
+        )
+        assert fallback is True, "Priced role assigned to exempt gen must be rejected"
+        assert "prices exempt generator" in reason.lower()
+
+    @patch("validate_llm_decision.run_pso_validation", return_value=True)
+    def test_coverage_check_and_auto_expansion(self, mock_pso, simple_ptdf_matrix, simple_gen_states, pmin, pmax, p_base):
+        """Rule 4b: If the proposed scope cannot physically clear the overload, auto-expand the scope."""
+        import pandas as pd
+        import pandapower.networks as pn
+        from validate_llm_decision import validate_llm_decision
+        net = pn.case30()
+        
+        # Set line flow to exceed limit significantly (say by 10 MW)
+        # Line limit is 30.0. Real DataFrame with 40 MW on Line 16 (index 15)
+        net.res_line = pd.DataFrame(index=range(41), columns=["p_from_mw"])
+        net.res_line.at[15, "p_from_mw"] = 40.0
+        
+        # Gen 4 (sens = 1.0) can change from P=12 to Pmin=12 (avail reduction = 0 MW).
+        # We need 10 MW reduction. Gen 1 has sens = 0.2 and Gen 2 has sens = 0.15.
+        # It should expand scope by adding Gen 1 first, then Gen 2, etc. until overload is met.
+        validated, fallback, reason = validate_llm_decision(
+            proposed_scope=[4],
+            ptdf_matrix=simple_ptdf_matrix,
+            gen_states=simple_gen_states,
+            net_ref=net,
+            base_dispatch=p_base,
+            pmin=pmin,
+            pmax=pmax,
+            cost_args=(
+                np.array([0.0175, 0.015, 0.025, 0.03, 0.02]),
+                np.array([1.75, 1.5, 3.0, 3.5, 3.0]),
+                np.array([60.0, 70.0, 40.0, 30.0, 20.0]),
+                0.02, 2.0, 50.0
+            ),
+            congested_line_ids=[16],
+            exempt_gen_ids=[]
+        )
+        assert fallback is False
+        # Gen 4 (0 MW reduction avail) + Gen 1 (sens 0.2 * (25 - 15) = 2.0 MW) + Gen 2 (sens 0.15 * (20 - 10) = 1.5 MW)
+        # + Gen 0 (sens 0.1 * (30 - 20) = 1.0 MW) + Gen 3 (sens 0.05 * (10 - 10) = 0 MW)
+        # The sum is 4.5 MW, which is still less than 10.0 MW, so it should add all available generators.
+        # Therefore, validated should include 4, 1, 2, 0 (or all gens).
+        assert 1 in validated
+        assert 2 in validated
+        assert 0 in validated
+
+    def test_compliance_agent_tariff_cap_validation(self):
+        """ComplianceAgent must reject multipliers that exceed the regulatory cap."""
+        from llm_manager_agent import ComplianceAgent
+        agent = ComplianceAgent()
+        
+        # Test India mode with multiplier > 1.2
+        res = agent.validate(
+            proposed_scope=[0],
+            gen_states={"0": {"P": 30.0, "Pmin": 20.0, "Pmax": 80.0}},
+            pmin=np.array([20.0]),
+            pmax=np.array([80.0]),
+            congested_line_ids=[16],
+            multipliers={"0": 1.5},
+            regulatory_mode="india_constrained"
+        )
+        assert res["verdict"] == "reject"
+        assert any("exceeds regulatory cap" in v for v in res["violated_constraints"])
+        
+        # Test India mode with multiplier <= 1.2
+        res2 = agent.validate(
+            proposed_scope=[0],
+            gen_states={"0": {"P": 30.0, "Pmin": 20.0, "Pmax": 80.0}},
+            pmin=np.array([20.0]),
+            pmax=np.array([80.0]),
+            congested_line_ids=[16],
+            multipliers={"0": 1.15},
+            regulatory_mode="india_constrained"
+        )
+        assert res2["verdict"] == "accept"

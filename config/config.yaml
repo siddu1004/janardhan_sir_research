@@ -1,0 +1,20 @@
+grid:
+  line_limit_mw: 30.0
+  lambda_penalty: 20.0
+  ptdf_delta_p: 5.0
+  crit_line_case30: 15
+  crit_line_case57: 7
+
+optimization:
+  swarm_size: 50
+  max_iter: 25
+  w: 0.5
+  c1: 1.5
+  c2: 2.0
+  conv_threshold: 0.02
+
+agents:
+  compliance:
+    regulatory_mode: "unconstrained"
+    max_tariff_cap: 3.0
+    india_tariff_cap: 1.2

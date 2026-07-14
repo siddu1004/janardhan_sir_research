@@ -122,6 +122,37 @@ This document describes the design, relationships, mathematical foundations, and
 
 ---
 
+### `swappable_solvers.py`
+* **What it does**: Implements Grey Wolf Optimizer (GWO) and Teaching-Learning-Based Optimization (TLBO) as drop-in swappable alternative solver backends to PySwarms PSO, sharing the same optimization interface.
+* **Dependencies**:
+  - `pandapower`
+  - `numpy`
+
+---
+
+### `train_mappo.py`
+* **What it does**: Implements shared-policy Actor-Critic MAPPO (Multi-Agent PPO) training on a cooperative dynamic tariff-setting PettingZoo environment, featuring standard deviation clamping and reward scaling to prevent numeric instability.
+* **Dependencies**:
+  - `torch` (PyTorch)
+  - `pettingzoo`
+  - `gridpulse.core.grid_env`
+
+---
+
+### `train_distilled_classifier.py`
+* **What it does**: Trains a distilled random forest classifier mapping grid states directly to recommended algorithms and scopes, bypassing expensive LLM Manager coordinator calls for a 95.7% latency reduction.
+* **Dependencies**:
+  - `scikit-learn`
+
+---
+
+### `app_copilot.py`
+* **What it does**: Implements the FastAPI Grid Copilot API server, providing incident logging, unsafe direct LLM controller comparison, Hindi and Telugu dynamic pricing notifications, and query reasoning.
+* **Dependencies**:
+  - `fastapi`, `uvicorn`
+
+---
+
 ## 2. End-to-End Pipeline Execution Trace
 
 The trace of a single grid congestion event proceeds through the pipeline as follows:

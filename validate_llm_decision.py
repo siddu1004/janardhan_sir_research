@@ -105,11 +105,12 @@ def validate_llm_decision(
     pmax,
     cost_args,
     congested_line_ids: list,
-    exempt_gen_ids=None
+    exempt_gen_ids=None,
+    proposed_roles=None
 ) -> tuple:
     """
     Validates LLM congestion management decisions.
-    Deterministic rules (fast, <1ms) + one NR feasibility check (<0.5s).
+    Deterministic rules (fast, <1ms) + one NR feasibility check (<0.5s) + coverage expansion.
     Returns:
       (validated_scope, fallback_used, reason)
     """
@@ -134,6 +135,18 @@ def validate_llm_decision(
             print(f"LLM_SCOPE_REJECTED: {reason}")
             return None, True, reason
 
+    # Rule 2b: Exempt-zone check — reject any role assignment that prices a zone flagged exempt
+    if proposed_roles is not None:
+        for g_id_str, role in proposed_roles.items():
+            try:
+                g_id = int(g_id_str)
+            except ValueError:
+                continue
+            if g_id in protected and role in ["Primary reducer", "Support reducer"]:
+                reason = f"Proposed role assignment prices exempt generator {g_id} (role: {role})"
+                print(f"LLM_ROLE_REJECTED: {reason}")
+                return None, True, reason
+
     # Rule 3: Highest PTDF generator must be in scope
     highest_sens_gen = -1
     max_ptdf_val = -1.0
@@ -157,6 +170,67 @@ def validate_llm_decision(
         reason = "Proposed scope contains generators with no dispatch headroom"
         print(f"LLM_SCOPE_REJECTED: {reason}")
         return None, True, reason
+
+    # Rule 4b: Coverage check & auto-expansion logic
+    expanded_scope = list(proposed_scope)
+    for l_id in congested_line_ids:
+        line_idx = l_id - 1
+        if line_idx >= len(net_ref.line):
+            continue
+        
+        # Get flow on this congested line safely
+        flow = 0.0
+        if hasattr(net_ref, "res_line") and net_ref.res_line is not None:
+            try:
+                if hasattr(net_ref.res_line, "index") and line_idx in net_ref.res_line.index:
+                    flow = float(net_ref.res_line.at[line_idx, "p_from_mw"])
+            except Exception:
+                flow = 0.0
+                
+        limit = float(LINE_LIMIT_MW)
+        overload = abs(flow) - limit
+        if overload <= 0:
+            continue
+        
+        # Calculate available reduction from the current scope
+        def get_avail(g):
+            sens = float(ptdf_matrix.get(str(g), {}).get(str(l_id), 0.0))
+            p_now = float(gen_states.get(str(g), {}).get("P", base_dispatch[g]))
+            p_min = float(pmin[g])
+            p_max = float(pmax[g])
+            if flow > 0:
+                if sens > 0:
+                    return sens * (p_now - p_min)
+                elif sens < 0:
+                    return abs(sens) * (p_max - p_now)
+            else:
+                if sens > 0:
+                    return sens * (p_max - p_now)
+                elif sens < 0:
+                    return abs(sens) * (p_now - p_min)
+            return 0.0
+
+        current_avail = sum(get_avail(g) for g in expanded_scope)
+        if current_avail >= overload:
+            continue  # Sufficient coverage
+        
+        # Expand scope deterministically
+        remaining_gens = []
+        for g in range(n_gens):
+            if g not in expanded_scope and g not in protected:
+                sens = abs(float(ptdf_matrix.get(str(g), {}).get(str(l_id), 0.0)))
+                remaining_gens.append((g, sens))
+        
+        # Sort by sensitivity descending
+        remaining_gens.sort(key=lambda x: x[1], reverse=True)
+        
+        for g, sens in remaining_gens:
+            expanded_scope.append(g)
+            current_avail += get_avail(g)
+            if current_avail >= overload:
+                break
+                
+    proposed_scope = expanded_scope
 
     # Rule 5: NR feasibility check (replaces 50-iter PSO dry-run — LOOP 5)
     feasible = run_pso_validation(
