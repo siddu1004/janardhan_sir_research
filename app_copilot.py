@@ -20,7 +20,14 @@ from llm.client import (
 )
 from google.genai import types
 
+from fastapi.responses import HTMLResponse
+
 app = FastAPI(title="Grid Pulse MAS-PSO Congestion Copilot", version="2.0")
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def get_dashboard():
+    with open("gridpulse_dashboard.html", "r", encoding="utf-8") as f:
+        return f.read()
 
 # Request Models
 class UserQuery(BaseModel):
