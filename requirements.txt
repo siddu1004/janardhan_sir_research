@@ -10,3 +10,4 @@ pettingzoo==1.26.1
 PyYAML==6.0.3
 pytest==9.1.1
 python-dotenv==1.2.2
+openai==1.60.1

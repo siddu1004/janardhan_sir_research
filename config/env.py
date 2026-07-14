@@ -19,4 +19,5 @@ GEMINI_MAX_RETRIES = 2
 # "ambiguous_only": LLM called only when PTDF scope is ambiguous (cheaper, narrower claim)
 # Default: ambiguous_only (Option B per master prompt).
 LLM_MODE = os.environ.get("LLM_MODE", "ambiguous_only")
+NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY")
 

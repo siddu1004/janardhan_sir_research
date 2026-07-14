@@ -365,7 +365,7 @@ def generate_operator_briefing(log_file: str, api_key: str):
         return
 
     # Check for Gemini API key
-    offline_mode = not api_key
+    offline_mode = not api_key or api_key == "mock"
     if not offline_mode:
         try:
             from google import genai
@@ -412,6 +412,19 @@ Keep the entire response under 200 words, highly professional, and directly usef
 # 7. MAIN ORCHESTRATION LOOP
 # =============================================================================
 def main():
+    import os
+    gemini_key = os.environ.get("GEMINI_API_KEY", "")
+    llm_mode = os.environ.get("LLM_MODE", "")
+    is_live = gemini_key not in ["", "mock"] and llm_mode != "mock"
+    
+    print("=" * 70)
+    print(" MAS-PSO LLM ORCHESTRATION PIPELINE STARTUP")
+    if is_live:
+        print(" WARNING: System is running in LIVE LLM API MODE.")
+    else:
+        print(" WARNING: System is running in OFFLINE MOCK MODE.")
+    print("=" * 70)
+    
     log_file = "llm_orchestrated_log.jsonl"
     
     # Clean previous logs to have a fresh run

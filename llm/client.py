@@ -8,7 +8,10 @@ from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError
-from config.env import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_S, GEMINI_MAX_RETRIES
+from config.env import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_S, GEMINI_MAX_RETRIES, NVIDIA_API_KEY, LLM_MODE
+from openai import OpenAI
+import openai
+import pydantic
 
 # Global state store for worker and manager tools to query
 _current_grid_state = {
@@ -95,54 +98,78 @@ class WorkerDecision(BaseModel):
     justification: str = Field(description="Brief explanation of the proposal")
 
 # ---------------------------------------------------------------------------
-# LLM client invocation wrapper
+# LLM client initialization
 # ---------------------------------------------------------------------------
 _client = None
-if GEMINI_API_KEY and GEMINI_API_KEY != "mock":
-    _client = genai.Client(api_key=GEMINI_API_KEY)
+if GEMINI_API_KEY and GEMINI_API_KEY != "mock" and LLM_MODE != "mock":
+    _client = genai.Client(http_options={"timeout": 8.0})
 
-def _call_nemotron_fallback(system_prompt: str, user_payload: dict, response_schema=None) -> str:
-    api_key = os.environ.get("NVIDIA_API_KEY")
-    if not api_key:
-        raise ValueError("NVIDIA_API_KEY is not set. Cannot run Nemotron fallback.")
-    
-    print("[Nemotron Fallback] Contacting integrate.api.nvidia.com...")
-    url = "https://integrate.api.nvidia.com/v1/chat/completions"
-    
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": json.dumps(user_payload)}
-    ]
-    
-    payload = {
-        "model": "nvidia/llama-3.1-nemotron-70b-instruct",
-        "messages": messages,
-        "temperature": 0.1,
-        "max_tokens": 300
-    }
-    
-    if response_schema and response_schema != "raw":
-        payload["response_format"] = {"type": "json_object"}
-        
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        },
-        method="POST"
+_openai_client = None
+if NVIDIA_API_KEY and NVIDIA_API_KEY != "mock" and LLM_MODE != "mock":
+    _openai_client = OpenAI(
+        base_url="https://integrate.api.nvidia.com/v1",
+        api_key=NVIDIA_API_KEY,
+        timeout=8.0
     )
-    
-    with urllib.request.urlopen(req, timeout=12) as res:
-        resp_data = json.loads(res.read().decode("utf-8"))
-        content = resp_data["choices"][0]["message"]["content"]
-        usage = resp_data.get("usage")
-        if usage:
-            in_t = usage.get("prompt_tokens", 0)
-            out_t = usage.get("completion_tokens", 0)
-            print(f"[Nemotron Token Usage] Prompt: {in_t} | Completion: {out_t} | Total: {in_t + out_t}")
-        return content
+
+def get_error_category(err: Exception) -> str:
+    err_name = type(err).__name__.lower()
+    err_str = str(err).lower()
+    combined = f"{err_name} {err_str}"
+    if "timeout" in combined or "timed out" in combined:
+        return "Timeout"
+    if "429" in combined or "rate limit" in combined or "quota" in combined:
+        return "Rate Limit (429)"
+    if "50" in combined or "503" in combined or "server error" in combined:
+        return "Server Error (5xx)"
+    if "validation" in combined or "json" in combined or "schema" in combined or "decode" in combined:
+        return "Schema Validation Error"
+    return f"API Error: {type(err).__name__}"
+
+def log_llm_call(provider: str, model: str, prompt_tokens: int, completion_tokens: int, latency_s: float, success: bool, error_msg: str = None):
+    os.makedirs("logs", exist_ok=True)
+    log_entry = {
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "provider": provider,
+        "model": model,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": prompt_tokens + completion_tokens,
+        "latency_seconds": latency_s,
+        "success": success,
+        "error": error_msg
+    }
+    with open("logs/llm_calls.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(log_entry) + "\n")
+    print(f"[{provider} Call] {model} | Success: {success} | Latency: {latency_s:.3f}s | Tokens: {prompt_tokens + completion_tokens} (P: {prompt_tokens}, C: {completion_tokens})")
+
+def log_fallback_event(failed_provider: str, error_category: str, target_provider: str):
+    os.makedirs("logs", exist_ok=True)
+    log_entry = {
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "failed_provider": failed_provider,
+        "error_category": error_category,
+        "target_provider": target_provider
+    }
+    with open("logs/llm_fallbacks.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(log_entry) + "\n")
+    print(f"[LLM Fallback Event] {failed_provider} failed due to {error_category} -> falling back to {target_provider}")
+
+def get_deterministic_fallback(user_payload: dict) -> dict:
+    print("[Fallback] Triggering offline deterministic fallback...")
+    gen_states = user_payload.get("generator_states", {})
+    if len(gen_states) == 5:
+        active_scope = ["4"]
+    else:
+        active_scope = ["2", "3", "4"]
+        
+    return {
+        "algorithm": "fallback_deterministic",
+        "scoped_agents": active_scope,
+        "penalty_weight_override": 20.0,
+        "reasoning": "Fallback triggered due to LLM timeout or API failures.",
+        "confidence": 0.5
+    }
 
 def call_agent_llm(system_prompt: str, user_payload: dict, agent_name: str, response_schema=None) -> dict:
     """
@@ -151,7 +178,7 @@ def call_agent_llm(system_prompt: str, user_payload: dict, agent_name: str, resp
     Includes Gemini invocation, token usage logging, and auto fallback to Nemotron.
     """
     # 1. Handle Mock/Offline Mode
-    if not _client:
+    if not _client or GEMINI_API_KEY == "mock" or LLM_MODE == "mock":
         return _get_mock_response(agent_name, user_payload, response_schema)
 
     # 2. Configure Tools & Schema
@@ -161,7 +188,6 @@ def call_agent_llm(system_prompt: str, user_payload: dict, agent_name: str, resp
     elif "Manager" in agent_name:
         tools = [get_active_generator_bids]
 
-    # Prepare generate_content config
     config_args = {
         "temperature": 0.1,
     }
@@ -171,7 +197,6 @@ def call_agent_llm(system_prompt: str, user_payload: dict, agent_name: str, resp
         config_args["response_mime_type"] = "application/json"
         config_args["response_schema"] = response_schema
 
-    # Retry loop with backoff and hard timeout
     contents = [
         types.Content(
             role="user",
@@ -182,89 +207,191 @@ def call_agent_llm(system_prompt: str, user_payload: dict, agent_name: str, resp
         )
     ]
     
-    last_err = None
-    for attempt in range(GEMINI_MAX_RETRIES + 1):
-        try:
-            response = _client.models.generate_content(
-                model=GEMINI_MODEL,
-                contents=contents,
-                config=types.GenerateContentConfig(**config_args)
-            )
-            
-            # Log token usage
-            if hasattr(response, 'usage_metadata') and response.usage_metadata:
-                in_t = response.usage_metadata.prompt_token_count
-                out_t = response.usage_metadata.candidates_token_count
-                print(f"[Gemini Token Usage] Prompt: {in_t} | Candidates: {out_t} | Total: {in_t + out_t}")
-            
-            # Check if model requested function/tool calls
-            if response.function_calls:
-                for call in response.function_calls:
-                    # Execute local tool function
-                    func_name = call.name
-                    func_args = call.args
-                    
-                    # Resolve function reference
-                    if func_name == "get_own_generator_state":
-                        res = get_own_generator_state(**func_args)
-                    elif func_name == "get_ptdf_sensitivity":
-                        res = get_ptdf_sensitivity(**func_args)
-                    elif func_name == "propose_generation_adjustment":
-                        res = propose_generation_adjustment(**func_args)
-                    elif func_name == "get_last_bid_outcome":
-                        res = get_last_bid_outcome(**func_args)
-                    elif func_name == "get_active_generator_bids":
-                        res = get_active_generator_bids()
-                    else:
-                        res = json.dumps({"error": f"Unknown tool: {func_name}"})
-                        
-                    # Feed tool response back to next turn
-                    pass
-            
-            # Parse response text to JSON or raw string
-            if response_schema == "raw":
-                return response.text
-            elif response_schema:
-                return json.loads(response.text)
-            else:
-                # For worker agents, if they called propose_generation_adjustment tool, we extract that bid
-                gen_id_str = agent_name.split()[-1]
-                try:
-                    gen_id = int(gen_id_str)
-                except ValueError:
-                    gen_id = 0
-                
-                bid = _current_grid_state["pending_bids"].get(gen_id, 0.0)
-                just = _current_grid_state["bid_justifications"].get(gen_id, "Standard redispatch bid.")
-                return {"proposed_delta_p_mw": bid, "justification": just}
-                
-        except APIError as e:
-            last_err = e
-            print(f"[LLM Agent API Error] Attempt {attempt+1}/{GEMINI_MAX_RETRIES+1} failed: {e}")
-            time.sleep(2.0 ** attempt)
-        except Exception as e:
-            last_err = e
-            print(f"[LLM Agent Exception] Attempt {attempt+1}/{GEMINI_MAX_RETRIES+1} failed: {e}")
-            time.sleep(1.5 ** attempt)
-            
-    # If Gemini failed, attempt NVIDIA Nemotron NIM Fallback
-    print(f"[Gemini Failed] Triggering Nemotron Fallback client...")
+    # --- GEMINI CALL (Attempt 1 + Schema-repair Retry) ---
+    start_time = time.time()
     try:
-        content = _call_nemotron_fallback(system_prompt, user_payload, response_schema)
+        response = _client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(**config_args)
+        )
+        latency = time.time() - start_time
+        
+        prompt_tokens = 0
+        completion_tokens = 0
+        if hasattr(response, 'usage_metadata') and response.usage_metadata:
+            prompt_tokens = response.usage_metadata.prompt_token_count or 0
+            completion_tokens = response.usage_metadata.candidates_token_count or 0
+            
+        text_output = response.text
+        
+        # Check tool calls
+        if response.function_calls:
+            for call in response.function_calls:
+                func_name = call.name
+                func_args = call.args
+                if func_name == "get_own_generator_state":
+                    get_own_generator_state(**func_args)
+                elif func_name == "get_ptdf_sensitivity":
+                    get_ptdf_sensitivity(**func_args)
+                elif func_name == "propose_generation_adjustment":
+                    propose_generation_adjustment(**func_args)
+                elif func_name == "get_last_bid_outcome":
+                    get_last_bid_outcome(**func_args)
+                elif func_name == "get_active_generator_bids":
+                    get_active_generator_bids()
+
         if response_schema == "raw":
-            return content
+            parsed = text_output
         elif response_schema:
-            return json.loads(content)
+            parsed = json.loads(text_output)
+            if response_schema == ManagerDecision:
+                ManagerDecision(**parsed)
         else:
+            gen_id_str = agent_name.split()[-1]
             try:
-                parsed = json.loads(content)
+                gen_id = int(gen_id_str)
+            except ValueError:
+                gen_id = 0
+            bid = _current_grid_state["pending_bids"].get(gen_id, 0.0)
+            just = _current_grid_state["bid_justifications"].get(gen_id, "Standard redispatch bid.")
+            parsed = {"proposed_delta_p_mw": bid, "justification": just}
+
+        log_llm_call("Gemini", GEMINI_MODEL, prompt_tokens, completion_tokens, latency, True)
+        return parsed
+
+    except Exception as gemini_err:
+        err_cat = get_error_category(gemini_err)
+        # Try ONE repair retry if it's a schema validation error
+        if err_cat == "Schema Validation Error" and 'text_output' in locals():
+            print(f"[Gemini Schema Error] Proposed output failed validation: {gemini_err}. Retrying once...")
+            retry_contents = contents + [
+                types.Content(role="model", parts=[types.Part.from_text(text=text_output)]),
+                types.Content(role="user", parts=[types.Part.from_text(text=f"The previous output failed validation: {str(gemini_err)}. Please correct it and output valid JSON matching the schema.")])
+            ]
+            retry_start = time.time()
+            try:
+                retry_response = _client.models.generate_content(
+                    model=GEMINI_MODEL,
+                    contents=retry_contents,
+                    config=types.GenerateContentConfig(**config_args)
+                )
+                retry_latency = time.time() - retry_start
+                retry_prompt_tokens = 0
+                retry_completion_tokens = 0
+                if hasattr(retry_response, 'usage_metadata') and retry_response.usage_metadata:
+                    retry_prompt_tokens = retry_response.usage_metadata.prompt_token_count or 0
+                    retry_completion_tokens = retry_response.usage_metadata.candidates_token_count or 0
+                
+                retry_text = retry_response.text
+                if response_schema == "raw":
+                    parsed = retry_text
+                elif response_schema:
+                    parsed = json.loads(retry_text)
+                    if response_schema == ManagerDecision:
+                        ManagerDecision(**parsed)
+                else:
+                    parsed = json.loads(retry_text)
+
+                log_llm_call("Gemini", GEMINI_MODEL, retry_prompt_tokens, retry_completion_tokens, retry_latency, True)
                 return parsed
-            except Exception:
-                return {"proposed_delta_p_mw": 0.0, "justification": content}
-    except Exception as fallback_err:
-        print(f"[Fallback Failed] NVIDIA Nemotron NIM failed: {fallback_err}")
-        # Re-raise Gemini's original error to trigger downstream deterministic fallback
-        raise RuntimeError(f"Both LLM providers failed. Gemini: {last_err} | Nemotron: {fallback_err}")
+            except Exception as retry_err:
+                retry_err_cat = get_error_category(retry_err)
+                log_llm_call("Gemini", GEMINI_MODEL, 0, 0, time.time() - retry_start, False, str(retry_err))
+                log_fallback_event("Gemini", f"Schema Validation Error -> Retry failed: {retry_err_cat}", "NVIDIA Nemotron")
+        else:
+            log_llm_call("Gemini", GEMINI_MODEL, 0, 0, time.time() - start_time, False, str(gemini_err))
+            log_fallback_event("Gemini", err_cat, "NVIDIA Nemotron")
+
+    # --- NVIDIA NEMOTRON FALLBACK (Attempt 1 + Schema-repair Retry) ---
+    if not _openai_client:
+        log_fallback_event("NVIDIA Nemotron", "Nemotron client not configured", "Deterministic Fallback")
+        return get_deterministic_fallback(user_payload)
+
+    nem_start = time.time()
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": json.dumps(user_payload)}
+    ]
+    if response_schema == ManagerDecision:
+        schema_desc = ManagerDecision.model_json_schema()
+        messages[0]["content"] += f"\n\nYou MUST return ONLY valid JSON matching this schema: {json.dumps(schema_desc)}. Do not include any markdown formatting or surrounding text."
+
+    try:
+        completion = _openai_client.chat.completions.create(
+            model="nvidia/llama-3.1-nemotron-70b-instruct",
+            messages=messages,
+            temperature=0.6,
+            top_p=0.85,
+            max_tokens=1024
+        )
+        latency = time.time() - nem_start
+        content = completion.choices[0].message.content
+        
+        prompt_tokens = 0
+        completion_tokens = 0
+        if hasattr(completion, 'usage') and completion.usage:
+            prompt_tokens = completion.usage.prompt_tokens or 0
+            completion_tokens = completion.usage.completion_tokens or 0
+
+        if response_schema == "raw":
+            parsed = content
+        elif response_schema:
+            parsed = json.loads(content)
+            if response_schema == ManagerDecision:
+                ManagerDecision(**parsed)
+        else:
+            parsed = json.loads(content)
+
+        log_llm_call("Nemotron", "nvidia/llama-3.1-nemotron-70b-instruct", prompt_tokens, completion_tokens, latency, True)
+        return parsed
+
+    except Exception as nem_err:
+        err_cat = get_error_category(nem_err)
+        if err_cat == "Schema Validation Error" and 'content' in locals():
+            print(f"[Nemotron Schema Error] Output failed validation: {nem_err}. Retrying once...")
+            retry_messages = messages + [
+                {"role": "assistant", "content": content},
+                {"role": "user", "content": f"The output failed validation with error: {str(nem_err)}. Please output valid JSON strictly matching the schema."}
+            ]
+            retry_start = time.time()
+            try:
+                completion_retry = _openai_client.chat.completions.create(
+                    model="nvidia/llama-3.1-nemotron-70b-instruct",
+                    messages=retry_messages,
+                    temperature=0.6,
+                    top_p=0.85,
+                    max_tokens=1024
+                )
+                retry_latency = time.time() - retry_start
+                retry_content = completion_retry.choices[0].message.content
+                
+                retry_prompt_tokens = 0
+                retry_completion_tokens = 0
+                if hasattr(completion_retry, 'usage') and completion_retry.usage:
+                    retry_prompt_tokens = completion_retry.usage.prompt_tokens or 0
+                    retry_completion_tokens = completion_retry.usage.completion_tokens or 0
+
+                if response_schema == "raw":
+                    parsed = retry_content
+                elif response_schema:
+                    parsed = json.loads(retry_content)
+                    if response_schema == ManagerDecision:
+                        ManagerDecision(**parsed)
+                else:
+                    parsed = json.loads(retry_content)
+
+                log_llm_call("Nemotron", "nvidia/llama-3.1-nemotron-70b-instruct", retry_prompt_tokens, retry_completion_tokens, retry_latency, True)
+                return parsed
+            except Exception as retry_err:
+                retry_err_cat = get_error_category(retry_err)
+                log_llm_call("Nemotron", "nvidia/llama-3.1-nemotron-70b-instruct", 0, 0, time.time() - retry_start, False, str(retry_err))
+                log_fallback_event("NVIDIA Nemotron", f"Schema Validation Error -> Retry failed: {retry_err_cat}", "Deterministic Fallback")
+        else:
+            log_llm_call("Nemotron", "nvidia/llama-3.1-nemotron-70b-instruct", 0, 0, time.time() - nem_start, False, str(nem_err))
+            log_fallback_event("NVIDIA Nemotron", err_cat, "Deterministic Fallback")
+
+    return get_deterministic_fallback(user_payload)
 
 def _get_mock_response(agent_name: str, user_payload: dict, response_schema) -> dict:
     """

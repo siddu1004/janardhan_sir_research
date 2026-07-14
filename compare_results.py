@@ -331,9 +331,18 @@ def plot_results(net_name, bl_res, sc_res):
 # 6. MAIN EXPERIMENT EXECUTION
 # =============================================================================
 def main():
+    import os
+    gemini_key = os.environ.get("GEMINI_API_KEY", "")
+    llm_mode = os.environ.get("LLM_MODE", "")
+    is_live = gemini_key not in ["", "mock"] and llm_mode != "mock"
+    
     print("=" * 70)
     print(" HEAD-TO-HEAD PSO CONGESTION COMPARISON RUNNER")
     print(" IEEE 30-bus vs 57-bus | Baseline (Full-team) vs Scoped (PTDF-scoped)")
+    if is_live:
+        print(" WARNING: System is running in LIVE LLM API MODE.")
+    else:
+        print(" WARNING: System is running in OFFLINE MOCK MODE.")
     print("=" * 70)
     
     # Run IEEE 30-bus Experiments
