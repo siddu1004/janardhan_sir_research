@@ -1,0 +1,25 @@
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables (secrets)
+.env
+
+# Python caching & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Pytest cache
+.pytest_cache/
+
+# Local logs & cache
+llm_cache.json
+llm_decision_cache.json
+llm_orchestrated_log.jsonl
+*.log
+report.log
+
+# IDE settings
+.vscode/
+.idea/
