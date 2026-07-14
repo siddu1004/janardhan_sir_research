@@ -339,7 +339,9 @@ const GENS = [
 
 const BUSES = [
   {id:'B11', name:'Bus 11', x:380, y:300, isIntermediate:true},
-  {id:'B12', name:'Bus 12', x:520, y:190, isIntermediate:true}
+  {id:'B12', name:'Bus 12', x:600, y:190, isIntermediate:true},
+  {id:'B15', name:'Bus 15', x:480, y:80, isIntermediate:true},
+  {id:'B24', name:'Bus 24', x:480, y:300, isIntermediate:true}
 ];
 
 const LINES = [
@@ -348,8 +350,10 @@ const LINES = [
   {id:'L2_27',  a:'G2',  b:'G4',  flow:16.07, cap:20.0},
   {id:'L22_23', a:'G3',  b:'G5',  flow:12.56, cap:20.0},
   {id:'L27_13', a:'G4',  b:'G6',  flow:13.79, cap:20.0},
-  {id:'L13_12', a:'G6',  b:'B12', flow:37.00, cap:40.0},
-  {id:'L12_11', a:'B12', b:'B11', flow:-37.00, cap:30.0, isCritical:true}, // Paper Line 15 (Matpower Line 16)
+  {id:'L13_15', a:'G6',  b:'B15', flow:37.00, cap:40.0},
+  {id:'L15_12', a:'B15', b:'B12', flow:37.00, cap:40.0},
+  {id:'L12_24', a:'B12', b:'B24', flow:-37.00, cap:30.0, isCritical:true}, // Paper Line 15 (Matpower Line 16)
+  {id:'L24_11', a:'B24', b:'B11', flow:-37.00, cap:30.0},
   {id:'L11_23', a:'B11', b:'G5',  flow:-19.78, cap:25.0},
 ];
 
@@ -520,10 +524,8 @@ function renderMap(svgId, st, accentColor) {
   LINES.forEach(L => {
     const a = pos(L.a), b = pos(L.b);
     let lineFlow = L.flow;
-    if (L.isCritical) {
+    if (L.isCritical || ['L13_15', 'L15_12', 'L24_11'].includes(L.id)) {
       lineFlow = st.flow16;
-    } else if (L.a === 'G6') {
-      lineFlow = st.gens[4];
     }
     
     const loadingPct = Math.abs(lineFlow) / L.cap * 100;
@@ -659,7 +661,7 @@ function tick() {
 function log(kind, text) {
   const f = document.getElementById('feed');
   if(!f) return;
-  f.insertAdjacentHTML('afterbegin', `<div class="ev \${kind}"><span class="t">\${fmtClock(stA.t % 96)}</span>\${text}</div>`);
+  f.insertAdjacentHTML('afterbegin', `<div class="ev ${kind}"><span class="t">${fmtClock(stA.t % 96)}</span>${text}</div>`);
   while (f.children.length > 50) f.lastChild.remove();
 }
 
@@ -674,7 +676,7 @@ function ask(kind) {
     report: 'Incident report',
     research: 'Research findings'
   };
-  chat.insertAdjacentHTML('beforeend', `<div class="msg user">\${labels[kind]}</div>`);
+  chat.insertAdjacentHTML('beforeend', `<div class="msg user">${labels[kind]}</div>`);
   
   let answer = '';
   if (kind === 'why') {
@@ -694,7 +696,7 @@ function ask(kind) {
   }
   
   setTimeout(() => {
-    chat.insertAdjacentHTML('beforeend', `<div class="msg bot">\${answer}</div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="msg bot">${answer}</div>`);
     chat.scrollTop = chat.scrollHeight;
   }, 400);
   chat.scrollTop = chat.scrollHeight;
