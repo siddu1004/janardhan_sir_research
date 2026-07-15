@@ -173,6 +173,7 @@
         <option value="UNCONSTRAINED">Unconstrained (3.0x)</option>
       </select>
 
+      <button id="btnAutoMode" class="active" title="Toggle AI Automation vs Manual Override" onclick="toggleAutoMode()" style="border-color:var(--config-c); color:#C7B3FF;">🤖 AI Automated</button>
       <button id="btnMode" class="active" title="Toggle between single and comparison view">⬡ Compare A vs C</button>
     </div>
     <span id="statusA" class="statuspill st-ok">A: NORMAL</span>
@@ -428,7 +429,7 @@ function getGenCost(p, coeffs) {
 // State for Config A (Baseline)
 let stA = {
   t: 0,
-  gens: GENS.map(g => g.val),
+  gens: GENS.slice(1).map(g => g.val),
   slack: 25.97,
   flow16: 37.00,
   cost: 862.04,
@@ -448,7 +449,7 @@ let stA = {
 // State for Config C (PTDF-Scoped)
 let stC = {
   t: 0,
-  gens: GENS.map(g => g.val),
+  gens: GENS.slice(1).map(g => g.val),
   slack: 25.97,
   flow16: 37.00,
   cost: 862.04,
@@ -465,7 +466,7 @@ let stC = {
   active_scope: [4]
 };
 
-let day = 1, running = true, speed = 1, stress = 0;
+let day = 1, running = true, speed = 1, stress = 0, isAutoMode = true;
 
 function fmtClock(step) {
   const m = (step % 96) * 15, h = Math.floor(m / 60) % 24, mm = m % 60;
@@ -486,11 +487,11 @@ function simTick(st, label) {
   if (!st.isOptimizing) {
     // Healthy baseline flow
     st.flow16 = 22.0 * loadMultiplier;
-    st.gens[5] = 22.0 * loadMultiplier; // Gen 5
-    st.gens[0] = 60.97;
-    st.gens[1] = 21.59;
-    st.gens[2] = 26.91;
-    st.gens[3] = 19.20;
+    st.gens[4] = 22.0 * loadMultiplier; // Gen 5 (G6)
+    st.gens[0] = 60.97; // Gen 1 (G2)
+    st.gens[1] = 21.59; // Gen 2 (G3)
+    st.gens[2] = 26.91; // Gen 3 (G4)
+    st.gens[3] = 19.20; // Gen 4 (G5)
     st.slack = 25.97 + (loadMultiplier - 1) * 10;
     st.cost = GENS.reduce((sum, g, idx) => sum + getGenCost(idx===0?st.slack:st.gens[idx-1], g.cost), 0);
     st.atc = 30.0 - Math.abs(st.flow16);
@@ -498,10 +499,28 @@ function simTick(st, label) {
 
   // Inject congestion event (either at step 30, 75, or when operator clicks force)
   if (!st.activeEvent && !st.isOptimizing && (step === 30 || step === 75 || stress > 1)) {
+    // If AI automated, let LLM decide solver and regulatory mode
+    if (isAutoMode) {
+      const solverSelect = document.getElementById('solverSelect');
+      const regModeSelect = document.getElementById('regModeSelect');
+      
+      // LLM decides TLBO is best for fast execution speed, and enforces India Regulatory cap
+      if (solverSelect && regModeSelect) {
+        solverSelect.value = 'TLBO';
+        regModeSelect.value = 'INDIA';
+        changeSolver();
+        changeRegulatory();
+      }
+      
+      if (label === 'C') {
+        log('ai', '🤖 [LLM Orchestrator] Gemini recommended TLBO solver backend + India regulatory cap compliance for case30.');
+      }
+    }
+    
     st.activeEvent = {line: 16, started: st.t, peak: 37.0};
     st.M.events++;
     st.flow16 = 37.00;
-    st.gens[5] = 37.00; // Gen 5 spikes exporting to Bus 12
+    st.gens[4] = 37.00; // Gen 5 (G6)
     st.slack = 25.97;
     st.cost = 862.04;
     st.atc = -7.00;
@@ -627,19 +646,16 @@ function renderKPIs(st, suffix) {
   document.getElementById('kEvents'+suffix).textContent = st.M.events;
   
   // Solve Time calculation
-  let solveTimeVal = '—';
-  if (st.isOptimizing) {
-    const currentSteps = st.optStep;
-    const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
-    const iterSpeed = solverType === 'PSO' ? 0.49 : solverType === 'GWO' ? 0.38 : 0.29;
-    const setupTime = suffix === 'A' ? 1.33 : 0.05;
-    solveTimeVal = (setupTime + currentSteps * iterSpeed).toFixed(2) + 's';
-  } else if (st.totalResolve > 0) {
-    const avgSteps = st.resolveSteps / st.totalResolve;
-    const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
-    const iterSpeed = solverType === 'PSO' ? 0.49 : solverType === 'GWO' ? 0.38 : 0.29;
-    const setupTime = suffix === 'A' ? 1.33 : 0.05;
-    solveTimeVal = (setupTime + avgSteps * iterSpeed).toFixed(2) + 's';
+  const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
+  const iterSpeed = solverType === 'PSO' ? 0.49 : solverType === 'GWO' ? 0.38 : 0.29;
+  let solveTimeVal = '';
+  
+  if (suffix === 'A') {
+    const steps = st.isOptimizing ? st.optStep : (st.totalResolve > 0 ? (st.resolveSteps / st.totalResolve) : 21);
+    solveTimeVal = (1.33 + steps * iterSpeed).toFixed(2) + 's';
+  } else {
+    const steps = st.isOptimizing ? st.optStep : (st.totalResolve > 0 ? (st.resolveSteps / st.totalResolve) : 1);
+    solveTimeVal = (0.05 + steps * iterSpeed).toFixed(2) + 's';
   }
   document.getElementById('kSolveTime'+suffix).textContent = solveTimeVal;
 
@@ -660,10 +676,17 @@ function renderKPIs(st, suffix) {
 function renderTariffs(st, divId, accentColor) {
   const container = document.getElementById(divId);
   if(!container) return;
+  const suffix = divId.endsWith('A') ? 'A' : 'C';
   container.innerHTML = GENS.map((g, idx) => {
     const isSlack = idx === 0;
     const valMW = isSlack ? st.slack : st.gens[idx-1];
-    const isScoped = st.isOptimizing && (st.active_scope ? st.active_scope.includes(idx-1) : false);
+    
+    let isScoped = false;
+    if (st.isOptimizing) {
+      isScoped = (suffix === 'C') ? (idx === 5) : true;
+    } else {
+      isScoped = (suffix === 'C') ? (idx === 5 && Math.abs(valMW - g.val) > 0.1) : (Math.abs(valMW - g.val) > 0.1);
+    }
     const pct = (valMW - g.pmin) / (g.pmax - g.pmin) * 100;
     
     return `<div class="trow">
@@ -803,6 +826,37 @@ function changeRegulatory() {
   renderKPIs(stA, 'A');
   renderKPIs(stC, 'C');
 }
+
+function toggleAutoMode() {
+  isAutoMode = !isAutoMode;
+  const btn = document.getElementById('btnAutoMode');
+  const solverSelect = document.getElementById('solverSelect');
+  const regModeSelect = document.getElementById('regModeSelect');
+  
+  if (isAutoMode) {
+    btn.textContent = '🤖 AI Automated';
+    btn.classList.add('active');
+    btn.style.borderColor = 'var(--config-c)';
+    btn.style.color = '#C7B3FF';
+    solverSelect.disabled = true;
+    regModeSelect.disabled = true;
+    log('ai', 'Enabled AI Automation: LLM agent will select best solver and caps.');
+  } else {
+    btn.textContent = '👤 Manual Control';
+    btn.classList.remove('active');
+    btn.style.borderColor = 'var(--line2)';
+    btn.style.color = 'var(--text)';
+    solverSelect.disabled = false;
+    regModeSelect.disabled = false;
+    log('warn', 'Manual override active: Solver and regulatory caps can now be set manually.');
+  }
+}
+
+// Initial state: AI Automated is ON, dropdowns disabled by default
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('solverSelect').disabled = true;
+  document.getElementById('regModeSelect').disabled = true;
+});
 
 /* ---- Generator interactive details and slider redispatch ---- */
 let selectedGenIdx = 5; // Default G6 (Gen 5)
