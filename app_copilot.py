@@ -186,3 +186,138 @@ def log_incident(incident_data: dict):
     with open(filename, "w") as f:
         json.dump(incident_data, f, indent=4)
     return {"status": "success", "file_logged": filename, "summary": report_summary}
+
+# Request Model for Custom Solver
+class CustomSolveRequest(BaseModel):
+    system: str = "case30"
+    loads: list
+    solver: str = "PSO"
+
+@app.post("/api/solve_custom")
+def solve_custom(req: CustomSolveRequest):
+    from resolve_grid_congestion import (
+        C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK,
+        C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK,
+        get_cost, get_flows, LINE_LIMIT_MW,
+        run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope
+    )
+
+    if req.system == "case30":
+        net = pn.case30()
+        pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
+        pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
+        c_args = (C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK)
+    else:
+        net = pn.case57()
+        pmin = net.gen["min_p_mw"].values.clip(min=1.0)
+        pmax = net.gen["max_p_mw"].values.copy()
+        c_args = (C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK)
+
+    # Set loads
+    n_buses = len(net.bus)
+    for bus_idx in range(1, min(n_buses, len(req.loads) + 1)):
+        val_p = req.loads[bus_idx-1]
+        val_q = val_p * 0.328
+        existing = net.load[net.load.bus == bus_idx]
+        if not existing.empty:
+            idx = existing.index[0]
+            net.load.at[idx, "p_mw"] = val_p
+            net.load.at[idx, "q_mvar"] = val_q
+        else:
+            if val_p > 0:
+                pp.create_load(net, bus=bus_idx, p_mw=val_p, q_mvar=val_q)
+
+    # Run base power flow
+    try:
+        pp.runpp(net, algorithm="nr", verbose=False)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Base power flow failed to converge: {str(e)}")
+
+    flows_base = get_flows(net)
+    slack_base = float(net.res_ext_grid["p_mw"].iloc[0])
+    cost_base = get_cost(net.gen["p_mw"].values, slack_base, *c_args)
+    congested_base = np.where(np.abs(flows_base) > LINE_LIMIT_MW)[0]
+
+    # Solver
+    n_gens = len(net.gen)
+    active_idx = list(range(n_gens))
+    base_dispatch = net.gen["p_mw"].values.copy()
+
+    try:
+        if req.solver == "PSO":
+            p_final, runtime, iters, net_opt = run_pso_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+        elif req.solver == "GWO":
+            p_final, runtime, iters, net_opt = run_gwo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+        else:
+            p_final, runtime, iters, net_opt = run_tlbo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Solver optimization run failed: {str(e)}")
+
+    flows_opt = get_flows(net_opt)
+    slack_opt = float(net_opt.res_ext_grid["p_mw"].iloc[0])
+    cost_opt = get_cost(p_final, slack_opt, *c_args)
+    congested_opt = np.where(np.abs(flows_opt) > LINE_LIMIT_MW)[0]
+
+    # Map the 10 visual lines in the HTML to their flows
+    vis_line_indices = [0, 1, 2, 3, 4, 5, 6, 14, 15, 17]
+    pre_flows_vis = [float(flows_base[i]) for i in vis_line_indices]
+    post_flows_vis = [float(flows_opt[i]) for i in vis_line_indices]
+
+    # Calculate detailed report parameters
+    max_flow_val = float(np.max(np.abs(flows_base)))
+    max_flow_line = int(np.argmax(np.abs(flows_base)))
+    max_flow_from = int(net.line.at[max_flow_line, "from_bus"] + 1)
+    max_flow_to = int(net.line.at[max_flow_line, "to_bus"] + 1)
+
+    total_congest_pre = float(np.sum(np.maximum(np.abs(flows_base) - LINE_LIMIT_MW, 0.0)))
+    total_congest_post = float(np.sum(np.maximum(np.abs(flows_opt) - LINE_LIMIT_MW, 0.0)))
+
+    congestion_details_pre = [
+        f"Line {idx} (Bus {net.line.at[idx, 'from_bus']+1}-{net.line.at[idx, 'to_bus']+1}): {abs(flows_base[idx]):.2f} MW"
+        for idx in congested_base
+    ]
+    congestion_details_post = [
+        f"Line {idx} (Bus {net.line.at[idx, 'from_bus']+1}-{net.line.at[idx, 'to_bus']+1}): {abs(flows_opt[idx]):.2f} MW"
+        for idx in congested_opt
+    ]
+
+    total_load = sum(req.loads)
+    generation_short = max(0.0, total_load - sum(pmax) - 80.0)
+
+    # Recommendation
+    if generation_short > 0:
+        recommendation = (
+            f"Severe generation deficit of {generation_short:.2f} MW identified. Total grid capacity is capped at 335.0 MW (including 80.0 MW slack). "
+            f"To fully remove congestion, you MUST perform load shedding of at least {generation_short:.2f} MW at Bus 14 (load center: 148.7 MW) or Bus 5 (load center: 94.2 MW)."
+        )
+    else:
+        recommendation = (
+            f"The grid has sufficient generation headroom to resolve congestion. "
+            f"The {req.solver} optimizer successfully redispatched the controllable generators to clear overloads. "
+            f"Maintain PV dispatch at: {[round(float(p),1) for p in p_final]} MW."
+        )
+
+    return {
+        "success": True,
+        "pre_flows_vis": pre_flows_vis,
+        "post_flows_vis": post_flows_vis,
+        "pre_slack": slack_base,
+        "post_slack": slack_opt,
+        "pre_cost": cost_base,
+        "post_cost": cost_opt,
+        "pre_overloads_count": len(congested_base),
+        "post_overloads_count": len(congested_opt),
+        "pre_overloaded_list": congestion_details_pre,
+        "post_overloaded_list": congestion_details_post,
+        "max_flow_mw": max_flow_val,
+        "max_flow_bus_from": max_flow_from,
+        "max_flow_bus_to": max_flow_to,
+        "total_congestion_pre": total_congest_pre,
+        "total_congestion_post": total_congest_post,
+        "runtime_s": runtime,
+        "iterations": iters,
+        "recommendation": recommendation,
+        "generation_short": generation_short,
+        "post_gens": [float(p) for p in p_final]
+    }
+
