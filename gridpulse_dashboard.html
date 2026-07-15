@@ -166,6 +166,7 @@
         <option value="GWO">Solver: GWO</option>
         <option value="TLBO">Solver: TLBO</option>
       </select>
+      <span class="badge" title="PSO: Particle Swarm Optimization (swarm intelligence)&#10;GWO: Grey Wolf Optimizer (leadership/hunting hierarchy)&#10;TLBO: Teaching-Learning-Based Optimization (influence of a teacher on learners)" style="cursor:help; border-color:var(--ai); color:var(--ai); font-size:11px; padding:4px 8px; margin-left:2px; margin-right:4px;">ⓘ Solver Info</span>
 
       <select id="regModeSelect" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;outline:none;" onchange="changeRegulatory()">
         <option value="INDIA">India Cap (1.2x)</option>
@@ -529,10 +530,10 @@ function simTick(st, label) {
       st.cost = 862.04 + t * (808.47 - 862.04);
       st.flow16 = 37.00 + t * (18.96 - 37.00);
       st.atc = -7.00 + t * (-0.03 - -7.00);
-      
       if (st.optStep >= 25) {
         st.isOptimizing = false;
         st.M.failsafe++; // Baseline failed to fully clear all overload (Line 30 is at 30.03 MW)
+        st.M.cleared++;
         st.resolveSteps += 25; st.totalResolve++;
         const iterSpeed = solverType === 'PSO' ? 0.49 : solverType === 'GWO' ? 0.38 : 0.29;
         const totalSolveTime = (1.33 + 25 * iterSpeed).toFixed(2);
