@@ -157,6 +157,11 @@
       <span class="badge">LIVE SIM · DUAL COMPARISON</span>
     </div>
     <div class="controls">
+      <select id="simModeSelect" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;outline:none;" onchange="changeSimMode()">
+        <option value="DYNAMIC">🔄 Live Dynamic Tickers</option>
+        <option value="CUSTOM">⚡ Custom Load Profiler</option>
+      </select>
+
       <button id="btnPlay" class="primary">Pause</button>
       <button id="btnSpeed">1×</button>
       <button id="btnStress" class="danger">⚡ TRIGGER CONGESTION</button>
@@ -264,14 +269,18 @@
 
   <!-- ===== CUSTOM GRID SOLVER CONTROL PANEL ===== -->
   <!-- ===== CUSTOM GRID SOLVER CONTROL PANEL ===== -->
-  <div id="customSolverPanel" class="panel" style="margin-top:12px; border-color:var(--ok);">
+  <div id="customSolverPanel" class="panel" style="margin-top:12px; border-color:var(--ok); display:none;">
     <h2 style="color:var(--ok); margin-bottom:12px; text-transform:none;"><span class="dot" style="background:var(--ok);"></span> Interactive Custom Grid Load Analyzer & Resolver</h2>
     <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:15px;">
       <div>
         <p style="margin-bottom:12px; line-height:1.6; color:var(--muted)">Paste a comma-separated list of 29 active loads (in MW) for Bus 2 to Bus 30. The backend will run a real power flow model, find maximum flows, list congested branches, and run OPF.</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
           <textarea id="customLoadsInput" style="width:100%; height:54px; font-family:var(--mono); font-size:12px; background:var(--panel2); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:8px; outline:none; resize:none;" placeholder="Loads e.g. 21.7, 2.4, 7.6..."></textarea>
-          <div style="display:flex; gap:10px;">
+          <div style="display:flex; gap:10px; align-items:center;">
+            <select id="customFlowType" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;outline:none;">
+              <option value="AC">AC Newton-Raphson</option>
+              <option value="DC">DC Linear Flow</option>
+            </select>
             <button onclick="loadUserCustomPreset()" class="primary" style="background:var(--warn); border-color:var(--warn); color:var(--bg);">Load Preset (420 MW)</button>
             <button onclick="solveCustomGrid()" class="primary" style="background:var(--ok); border-color:var(--ok); color:var(--bg);">⚡ RUN SOLVER</button>
             <button onclick="resetToNormalSim()">Reset Simulation</button>
@@ -1031,7 +1040,8 @@ function solveCustomGrid() {
   document.getElementById('customTotalLoad').textContent = totalLoad.toFixed(1) + ' MW';
   
   const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
-  log('warn', `⚡ Connecting to backend power flow model... Solving via ${solverType}...`);
+  const flowType = document.getElementById('customFlowType') ? document.getElementById('customFlowType').value : 'AC';
+  log('warn', `⚡ Connecting to backend power flow model... Solving via ${solverType} (${flowType})...`);
 
   // Call backend API
   fetch('/api/solve_custom', {
@@ -1040,7 +1050,8 @@ function solveCustomGrid() {
     body: JSON.stringify({
       system: 'case30',
       loads: loads,
-      solver: solverType
+      solver: solverType,
+      flow_type: flowType
     })
   })
   .then(res => {
@@ -1175,6 +1186,33 @@ function resetToNormalSim() {
   
   if (!running) {
     document.getElementById('btnPlay').click();
+  }
+}
+
+function changeSimMode() {
+  const mode = document.getElementById('simModeSelect').value;
+  const playBtn = document.getElementById('btnPlay');
+  const speedBtn = document.getElementById('btnSpeed');
+  const stressBtn = document.getElementById('btnStress');
+  const customPanel = document.getElementById('customSolverPanel');
+  
+  if (mode === 'CUSTOM') {
+    playBtn.style.display = 'none';
+    speedBtn.style.display = 'none';
+    stressBtn.style.display = 'none';
+    customPanel.style.display = 'block';
+    
+    if (running) {
+      playBtn.click();
+    }
+    log('ok', 'Switched to Custom Load Profiler mode. Dynamic cycle paused. Enter custom load values below.');
+  } else {
+    playBtn.style.display = 'inline-flex';
+    speedBtn.style.display = 'inline-flex';
+    stressBtn.style.display = 'inline-flex';
+    customPanel.style.display = 'none';
+    
+    resetToNormalSim();
   }
 }
 

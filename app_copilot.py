@@ -192,13 +192,14 @@ class CustomSolveRequest(BaseModel):
     system: str = "case30"
     loads: list
     solver: str = "PSO"
+    flow_type: str = "AC"
 
 @app.post("/api/solve_custom")
 def solve_custom(req: CustomSolveRequest):
     from resolve_grid_congestion import (
         C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK,
         C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK,
-        get_cost, get_flows, LINE_LIMIT_MW,
+        get_cost, get_flows, LINE_LIMIT_MW, run_pf_generic,
         run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope
     )
 
@@ -229,9 +230,9 @@ def solve_custom(req: CustomSolveRequest):
 
     # Run base power flow
     try:
-        pp.runpp(net, algorithm="nr", verbose=False)
+        run_pf_generic(net, req.flow_type)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Base power flow failed to converge: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Base {req.flow_type} power flow failed to converge: {str(e)}")
 
     flows_base = get_flows(net)
     slack_base = float(net.res_ext_grid["p_mw"].iloc[0])
@@ -245,13 +246,13 @@ def solve_custom(req: CustomSolveRequest):
 
     try:
         if req.solver == "PSO":
-            p_final, runtime, iters, net_opt = run_pso_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+            p_final, runtime, iters, net_opt = run_pso_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
         elif req.solver == "GWO":
-            p_final, runtime, iters, net_opt = run_gwo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+            p_final, runtime, iters, net_opt = run_gwo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
         else:
-            p_final, runtime, iters, net_opt = run_tlbo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args)
+            p_final, runtime, iters, net_opt = run_tlbo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Solver optimization run failed: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Solver optimization run failed under {req.flow_type} flow: {str(e)}")
 
     flows_opt = get_flows(net_opt)
     slack_opt = float(net_opt.res_ext_grid["p_mw"].iloc[0])
@@ -284,18 +285,45 @@ def solve_custom(req: CustomSolveRequest):
     total_load = sum(req.loads)
     generation_short = max(0.0, total_load - sum(pmax) - 80.0)
 
-    # Recommendation
-    if generation_short > 0:
-        recommendation = (
-            f"Severe generation deficit of {generation_short:.2f} MW identified. Total grid capacity is capped at 335.0 MW (including 80.0 MW slack). "
-            f"To fully remove congestion, you MUST perform load shedding of at least {generation_short:.2f} MW at Bus 14 (load center: 148.7 MW) or Bus 5 (load center: 94.2 MW)."
-        )
-    else:
-        recommendation = (
-            f"The grid has sufficient generation headroom to resolve congestion. "
-            f"The {req.solver} optimizer successfully redispatched the controllable generators to clear overloads. "
-            f"Maintain PV dispatch at: {[round(float(p),1) for p in p_final]} MW."
-        )
+    # NVIDIA Nemotron Intelligent Analyzer call
+    system_prompt = (
+        "You are the NVIDIA Nemotron Grid Analyst. Analyze the following grid state parameters and generate a concise operational plan. "
+        "Summarize which lines have the worst overloads, explain the physical limitations (generation deficit vs total load mismatch), "
+        "advise the operator on necessary corrective actions (load shedding vs generator dispatch adjustments), "
+        "and explain how the selected power flow method (AC Newton-Raphson vs DC Linearized Flow) affects the flow calculation (DCPF ignores reactive power Q and losses, while ACPF includes them)."
+    )
+    user_payload = {
+        "system": req.system,
+        "flow_type": req.flow_type,
+        "total_load_mw": total_load,
+        "slack_pre_mw": slack_base,
+        "slack_post_mw": slack_opt,
+        "pre_overloads_count": len(congested_base),
+        "post_overloads_count": len(congested_opt),
+        "pre_overloaded_list": congestion_details_pre,
+        "post_overloaded_list": congestion_details_post,
+        "max_flow_mw": max_flow_val,
+        "max_flow_bus_from": max_flow_from,
+        "max_flow_bus_to": max_flow_to,
+        "generation_short_mw": generation_short
+    }
+    
+    try:
+        recommendation = call_agent_llm(system_prompt, user_payload, "NVIDIA Nemotron Analyzer", response_schema="raw")
+    except Exception as llm_err:
+        if generation_short > 0:
+            recommendation = (
+                f"NVIDIA Nemotron Fallback Report:\n"
+                f"Identified severe generation deficit of {generation_short:.2f} MW. Total grid capacity is capped at 335.0 MW (including 80.0 MW slack). "
+                f"Line overloads pre-optimization are concentrated around Line 20/22 and Line 0. "
+                f"Action plan: Shed at least {generation_short:.2f} MW of load at Bus 14 (load: 148.7 MW) to stabilize grid flows. "
+                f"Note: {req.flow_type} method was used. DCPF ignores reactive powers and losses, whereas AC Newton-Raphson includes active and reactive line losses."
+            )
+        else:
+            recommendation = (
+                f"NVIDIA Nemotron Fallback Report:\n"
+                f"The grid has sufficient capacity to resolve congestion. Solved via {req.solver} with {req.flow_type} flow model."
+            )
 
     return {
         "success": True,
