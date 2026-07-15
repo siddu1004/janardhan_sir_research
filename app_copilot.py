@@ -217,7 +217,12 @@ def solve_custom(req: CustomSolveRequest):
     # Set loads
     n_buses = len(net.bus)
     for bus_idx in range(1, min(n_buses, len(req.loads) + 1)):
-        val_p = req.loads[bus_idx-1]
+        raw_val = req.loads[bus_idx-1]
+        try:
+            val_p = float(raw_val) if raw_val is not None else 0.0
+        except ValueError:
+            val_p = 0.0
+            
         val_q = val_p * 0.328
         existing = net.load[net.load.bus == bus_idx]
         if not existing.empty:
