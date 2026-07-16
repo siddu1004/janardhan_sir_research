@@ -415,13 +415,13 @@ def solve_custom(req: CustomSolveRequest):
     try:
         if solver_name in ("PSO",):
             p_final, runtime, iters, net_opt = run_pso_with_scope(
-                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type, max_iter=12, swarm_size=20)
         elif solver_name == "GWO":
             p_final, runtime, iters, net_opt = run_gwo_with_scope(
-                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type, max_iter=12, swarm_size=20)
         elif solver_name == "TLBO":
             p_final, runtime, iters, net_opt = run_tlbo_with_scope(
-                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type, max_iter=12, swarm_size=20)
         else:
             # newton-raphson means just the AC power flow result, no meta-heuristic
             p_final = base_dispatch.copy()
