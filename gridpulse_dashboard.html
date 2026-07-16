@@ -557,8 +557,8 @@ let stA = {
   optStep: 0,
   overloadedLine: null,
   active_scope: [0, 1, 2, 3, 4],
-  // Default roles: all 5 generators (idx 1-5 in GENS) — baseline uses all
-  agent_roles: {'0':'Primary','1':'Primary','2':'Primary','3':'Primary','4':'Primary'}
+  // Default roles: G1 slack is Exempt, all 5 PV generators are Primary
+  agent_roles: {'-1':'Exempt','0':'Primary','1':'Primary','2':'Primary','3':'Primary','4':'Primary'}
 };
 
 // State for Config C (PTDF-Scoped)
@@ -579,8 +579,8 @@ let stC = {
   optStep: 0,
   overloadedLine: null,
   active_scope: [4],
-  // Default roles from case30 mock: G2, G4, G6 as Primary
-  agent_roles: {'0':'Primary','1':'Monitor-only','2':'Primary','3':'Support','4':'Primary'}
+  // Default roles from case30 mock: G1 is Exempt, G2, G4, G6 as Primary
+  agent_roles: {'-1':'Exempt','0':'Primary','1':'Monitor-only','2':'Primary','3':'Support','4':'Primary'}
 };
 
 let day = 1, running = true, speed = 1, stress = 0, isAutoMode = true;

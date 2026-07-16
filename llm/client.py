@@ -446,11 +446,12 @@ def _get_mock_response(agent_name: str, user_payload: dict, response_schema) -> 
                 "reasoning": "Line 16 has a severe overload at 37 MW. PTDF shows Gen 5 has a direct -1.0 sensitivity, so we isolate the active scope to Gen 5.",
                 "confidence": 0.95,
                 "agent_roles": {
-                    "0": "Monitor-only",  # Slack — never redispatched
-                    "1": "Monitor-only",  # Low sensitivity to Line 16
-                    "2": "Monitor-only",  # Low sensitivity to Line 16
-                    "3": "Support",       # Moderate sensitivity — first expansion pool
-                    "4": "Primary"        # Highest PTDF (-1.0) to Line 16 — primary redispatch
+                    "-1": "Exempt",       # G1 Slack (Bus 1)
+                    "0": "Primary",       # G2 Gen 1 (Bus 2)
+                    "1": "Monitor-only",  # G3 Gen 2 (Bus 22)
+                    "2": "Monitor-only",  # G4 Gen 3 (Bus 27)
+                    "3": "Support",       # G5 Gen 4 (Bus 23)
+                    "4": "Primary"        # G6 Gen 5 (Bus 13)
                 }
             }
         else:
@@ -462,7 +463,8 @@ def _get_mock_response(agent_name: str, user_payload: dict, response_schema) -> 
                 "reasoning": "Primary overload on Line 8 at 175 MW. PTDF shows highest sensitivities on Gens 2, 3, 4, so we scope to [2, 3, 4].",
                 "confidence": 0.88,
                 "agent_roles": {
-                    "0": "Monitor-only",  # Slack
+                    "-1": "Exempt",       # G1 Slack (Bus 1)
+                    "0": "Monitor-only",  # G2 Gen 1 (Bus 2)
                     "1": "Support",       # Moderate sensitivity to Line 8
                     "2": "Primary",       # High PTDF to Line 8
                     "3": "Primary",       # High PTDF to Line 8

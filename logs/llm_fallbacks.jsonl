@@ -22,3 +22,9 @@
 {"timestamp": "2026-07-16 09:01:54", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
 {"timestamp": "2026-07-16 09:01:54", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
 {"timestamp": "2026-07-16 09:01:54", "failed_provider": "NVIDIA Nemotron", "error_category": "Timeout", "target_provider": "Deterministic Fallback"}
+{"timestamp": "2026-07-16 09:20:05", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
+{"timestamp": "2026-07-16 09:20:05", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
+{"timestamp": "2026-07-16 09:20:05", "failed_provider": "NVIDIA Nemotron", "error_category": "Timeout", "target_provider": "Deterministic Fallback"}
+{"timestamp": "2026-07-16 09:45:04", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
+{"timestamp": "2026-07-16 09:45:04", "failed_provider": "Gemini", "error_category": "Timeout", "target_provider": "NVIDIA Nemotron"}
+{"timestamp": "2026-07-16 09:45:04", "failed_provider": "NVIDIA Nemotron", "error_category": "Timeout", "target_provider": "Deterministic Fallback"}

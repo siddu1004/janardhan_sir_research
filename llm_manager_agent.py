@@ -340,6 +340,7 @@ class LLMManagerAgent:
         primary_set = set(g_id for g_id, _ in scoped_scores[:k])
 
         # Phase 4: Assign roles
+        roles["-1"] = "Exempt"  # Slack bus (Bus 1) is always Exempt
         for g_id_str in ptdf_matrix.keys():
             g_id = int(g_id_str)
 
@@ -372,7 +373,7 @@ class LLMManagerAgent:
                 ),
                 "confidence": 0.95,
                 "agent_roles": {
-                    "0": "Monitor-only", "1": "Monitor-only",
+                    "-1": "Exempt", "0": "Primary", "1": "Monitor-only",
                     "2": "Monitor-only", "3": "Support", "4": "Primary"
                 }
             }
@@ -387,7 +388,7 @@ class LLMManagerAgent:
                 ),
                 "confidence": 0.88,
                 "agent_roles": {
-                    "0": "Monitor-only", "1": "Support",
+                    "-1": "Exempt", "0": "Monitor-only", "1": "Support",
                     "2": "Primary", "3": "Primary", "4": "Primary",
                     "5": "Monitor-only", "6": "Monitor-only"
                 }
@@ -678,7 +679,7 @@ class ComplianceAgent:
 
         proposed_scope = normalize_scope(proposed_scope)
         violated = []
-        n_gens = len(gen_states)
+        n_gens = len([k for k in gen_states.keys() if k != "-1"])
 
         # Rule 1: Non-empty scope
         if not proposed_scope:

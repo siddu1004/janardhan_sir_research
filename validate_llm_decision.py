@@ -115,7 +115,7 @@ def validate_llm_decision(
       (validated_scope, fallback_used, reason)
     """
     proposed_scope = _normalize_scope(proposed_scope)
-    n_gens = len(gen_states)
+    n_gens = len([k for k in gen_states.keys() if k != "-1"])
 
     # Rule 1: Reject if proposed scope is empty
     if not proposed_scope:
