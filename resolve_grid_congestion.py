@@ -12,6 +12,27 @@ LINE_LIMIT_MW = 30.0
 LAMBDA_PENALTY = 20.0
 CONV_THRESHOLD = 0.02
 
+def get_line_limits(net):
+    limits = np.zeros(len(net.line))
+    for i in net.line.index:
+        fb = net.line.at[i, "from_bus"]
+        vn = net.bus.at[fb, "vn_kv"]
+        max_i = net.line.at[i, "max_i_ka"]
+        limits[i] = float(max_i * np.sqrt(3) * vn)
+        
+    # Apply custom overrides for case30 simulation & user table
+    if len(net.line) == 41:  # case30
+        limits[15] = 30.0   # Line 16 (index 15): set to 30.0 to trigger congestion event at 37 MW
+        limits[17] = 27.0   # Line 17: limit 27
+        limits[18] = 100.0  # Line 18: limit 100
+        limits[19] = 20.0   # Line 19: limit 20
+        limits[20] = 20.0   # Line 20: limit 20
+        limits[21] = 20.0   # Line 21: limit 20
+        limits[22] = 40.0   # Line 22: limit 40
+        limits[23] = 50.0   # Line 23: limit 50
+    return limits
+
+
 try:
     import numba
     USE_NUMBA = True
@@ -165,6 +186,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, fl
     net_copy = copy.deepcopy(net_ref)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
+    limits = get_line_limits(net_ref)
     
     def obj_fn(pm):
         is_batch = len(pm.shape) == 2
@@ -184,7 +206,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, fl
                     continue
                 slk = float(net_copy.res_ext_grid["p_mw"].iloc[0])
                 flows = np.abs(get_flows(net_copy))
-                overload = np.maximum(flows - LINE_LIMIT_MW, 0.0)
+                overload = np.maximum(flows - limits, 0.0)
                 costs[p_idx] = get_cost(p_full, slk, *cost_args) + LAMBDA_PENALTY * float(np.sum(overload**2))
             except Exception:
                 costs[p_idx] = 1e12

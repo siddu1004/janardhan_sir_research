@@ -310,14 +310,15 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2, slack_b
 
 
 
-def _build_line_detail_table(net, flows_base, flows_opt, LINE_LIMIT_MW):
+def _build_line_detail_table(net, flows_base, flows_opt, limits):
     """Returns a list of per-line loading detail dicts with pre/post comparison."""
     rows = []
     for idx in range(len(net.line)):
         pre_flow = float(abs(flows_base[idx]))
         post_flow = float(abs(flows_opt[idx]))
-        limit_pct_pre = round(pre_flow / LINE_LIMIT_MW * 100, 1)
-        limit_pct_post = round(post_flow / LINE_LIMIT_MW * 100, 1)
+        limit_val = float(limits[idx])
+        limit_pct_pre = round(pre_flow / limit_val * 100, 1)
+        limit_pct_post = round(post_flow / limit_val * 100, 1)
         rows.append({
             "line_id": idx,
             "from_bus": int(net.line.at[idx, "from_bus"] + 1),
@@ -326,8 +327,8 @@ def _build_line_detail_table(net, flows_base, flows_opt, LINE_LIMIT_MW):
             "post_flow_mw": round(post_flow, 3),
             "limit_pct_pre": limit_pct_pre,
             "limit_pct_post": limit_pct_post,
-            "overloaded_pre": pre_flow > LINE_LIMIT_MW,
-            "overloaded_post": post_flow > LINE_LIMIT_MW,
+            "overloaded_pre": pre_flow > limit_val,
+            "overloaded_post": post_flow > limit_val,
         })
     return rows
 
@@ -389,7 +390,8 @@ def get_pf_diagnostics(net):
 def solve_custom(req: CustomSolveRequest):
     from resolve_grid_congestion import (
         get_cost, get_flows, LINE_LIMIT_MW, run_pf_generic,
-        run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope
+        run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope,
+        get_line_limits
     )
     import math
 
@@ -427,7 +429,8 @@ def solve_custom(req: CustomSolveRequest):
     flows_base = get_flows(net)
     slack_base = float(net.res_ext_grid["p_mw"].iloc[0])
     cost_base = get_cost(net.gen["p_mw"].values, slack_base, *c_args)
-    congested_base = np.where(np.abs(flows_base) > LINE_LIMIT_MW)[0]
+    limits = get_line_limits(net)
+    congested_base = np.where(np.abs(flows_base) > limits)[0]
 
     # Run optimization solver
     n_gens = len(net.gen)
@@ -457,10 +460,10 @@ def solve_custom(req: CustomSolveRequest):
     flows_opt = get_flows(net_opt)
     slack_opt = float(net_opt.res_ext_grid["p_mw"].iloc[0])
     cost_opt = get_cost(p_final, slack_opt, *c_args)
-    congested_opt = np.where(np.abs(flows_opt) > LINE_LIMIT_MW)[0]
+    congested_opt = np.where(np.abs(flows_opt) > limits)[0]
 
     # Per-line detail table
-    line_detail_table = _build_line_detail_table(net, flows_base, flows_opt, LINE_LIMIT_MW)
+    line_detail_table = _build_line_detail_table(net, flows_base, flows_opt, limits)
 
     # Visual line mapping
     vis_line_indices = [0, 1, 2, 3, 4, 5, 6, 14, 15, 17]
@@ -473,19 +476,19 @@ def solve_custom(req: CustomSolveRequest):
     max_flow_from = int(net.line.at[max_flow_line, "from_bus"] + 1)
     max_flow_to = int(net.line.at[max_flow_line, "to_bus"] + 1)
 
-    total_congest_pre = float(np.sum(np.maximum(np.abs(flows_base) - LINE_LIMIT_MW, 0.0)))
-    total_congest_post = float(np.sum(np.maximum(np.abs(flows_opt) - LINE_LIMIT_MW, 0.0)))
+    total_congest_pre = float(np.sum(np.maximum(np.abs(flows_base) - limits, 0.0)))
+    total_congest_post = float(np.sum(np.maximum(np.abs(flows_opt) - limits, 0.0)))
 
     congestion_details_pre = [
         {"line": int(i), "from_bus": int(net.line.at[i, "from_bus"]+1),
          "to_bus": int(net.line.at[i, "to_bus"]+1), "flow_mw": round(float(abs(flows_base[i])), 2),
-         "loading_pct": round(float(abs(flows_base[i]))/LINE_LIMIT_MW*100, 1)}
+         "loading_pct": round(float(abs(flows_base[i]))/limits[i]*100, 1)}
         for i in congested_base
     ]
     congestion_details_post = [
         {"line": int(i), "from_bus": int(net_opt.line.at[i, "from_bus"]+1),
          "to_bus": int(net_opt.line.at[i, "to_bus"]+1), "flow_mw": round(float(abs(flows_opt[i])), 2),
-         "loading_pct": round(float(abs(flows_opt[i]))/LINE_LIMIT_MW*100, 1)}
+         "loading_pct": round(float(abs(flows_opt[i]))/limits[i]*100, 1)}
         for i in congested_opt
     ]
     # Legacy string format for backward compat

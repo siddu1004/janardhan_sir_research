@@ -2,6 +2,7 @@ import copy
 import time
 import numpy as np
 import pandapower as pp
+from resolve_grid_congestion import get_line_limits
 
 # Constants matching PSO setup
 LINE_LIMIT_MW = 30.0
@@ -26,6 +27,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args):
     net_copy = copy.deepcopy(net_ref)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
+    limits = get_line_limits(net_ref)
     
     def obj_fn(pm):
         # pm can be a single position (1D) or a batch of positions (2D)
@@ -48,7 +50,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args):
                     continue
                 slk = float(net_copy.res_ext_grid["p_mw"].iloc[0])
                 flows = np.abs(get_flows(net_copy))
-                overload = np.maximum(flows - LINE_LIMIT_MW, 0.0)
+                overload = np.maximum(flows - limits, 0.0)
                 costs[p_idx] = get_cost(p_full, slk, *cost_args) + LAMBDA_PENALTY * float(np.sum(overload**2))
             except Exception:
                 costs[p_idx] = 1e12
@@ -176,8 +178,9 @@ def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
         net_final.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
     pp.runpp(net_final, algorithm="nr", numba=USE_NUMBA, verbose=False)
     
+    limits = get_line_limits(net_ref)
     flows = np.abs(get_flows(net_final))
-    n_over = int((flows > LINE_LIMIT_MW).sum())
+    n_over = int((flows > limits).sum())
     converged = net_final.converged and (n_over == 0)
     slk_final = float(net_final.res_ext_grid["p_mw"].iloc[0])
     cost_final = get_cost(p_final, slk_final, *cost_args)
@@ -185,7 +188,8 @@ def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
     # Calculate ATC on critical line
     crit_line = 15 if len(pmin) == 5 else 7
     flow_after = net_final.res_line["p_from_mw"].iloc[crit_line]
-    atc_final = (LINE_LIMIT_MW - abs(flow_after)) / LINE_LIMIT_MW * 100.0
+    limit_crit = limits[crit_line]
+    atc_final = (limit_crit - abs(flow_after)) / limit_crit * 100.0
     
     ci = len(cost_history)
     for it in range(1, len(cost_history)):
@@ -277,8 +281,9 @@ def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_arg
         net_final.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
     pp.runpp(net_final, algorithm="nr", numba=USE_NUMBA, verbose=False)
     
+    limits = get_line_limits(net_ref)
     flows = np.abs(get_flows(net_final))
-    n_over = int((flows > LINE_LIMIT_MW).sum())
+    n_over = int((flows > limits).sum())
     converged = net_final.converged and (n_over == 0)
     slk_final = float(net_final.res_ext_grid["p_mw"].iloc[0])
     cost_final = get_cost(p_final, slk_final, *cost_args)
@@ -286,7 +291,8 @@ def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_arg
     # Calculate ATC on critical line
     crit_line = 15 if len(pmin) == 5 else 7
     flow_after = net_final.res_line["p_from_mw"].iloc[crit_line]
-    atc_final = (LINE_LIMIT_MW - abs(flow_after)) / LINE_LIMIT_MW * 100.0
+    limit_crit = limits[crit_line]
+    atc_final = (limit_crit - abs(flow_after)) / limit_crit * 100.0
     
     ci = len(cost_history)
     for it in range(1, len(cost_history)):
