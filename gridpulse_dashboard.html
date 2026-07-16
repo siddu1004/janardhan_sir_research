@@ -273,14 +273,28 @@
     <h2 style="color:var(--ok); margin-bottom:12px; text-transform:none;"><span class="dot" style="background:var(--ok);"></span> Interactive Custom Grid Load Analyzer & Resolver</h2>
     <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;margin-bottom:15px;">
       <div>
-        <p style="margin-bottom:12px; line-height:1.6; color:var(--muted)">Paste a comma-separated list of 29 active loads (in MW) for Bus 2 to Bus 30. The backend will run a real power flow model, find maximum flows, list congested branches, and run OPF.</p>
+        <p style="margin-bottom:12px; line-height:1.6; color:var(--muted)">Paste 29 loads (Bus 2-30, MW). Optionally set Bus 1 &amp; Bus 2 generation. Upload an image of the problem for AI-OCR extraction. The backend runs Newton-Raphson power flow + OPF optimization.</p>
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <textarea id="customLoadsInput" style="width:100%; height:54px; font-family:var(--mono); font-size:12px; background:var(--panel2); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:8px; outline:none; resize:none;" placeholder="Loads e.g. 21.7, 2.4, 7.6..."></textarea>
-          <div style="display:flex; gap:10px; align-items:center;">
+          <!-- Generation inputs row -->
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label style="color:var(--muted);font-size:12px;">Bus 1 Gen (MW): <input id="genBus1Input" type="number" min="0" max="600" step="0.1" placeholder="383.9" style="width:85px;font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;"></label>
+            <label style="color:var(--muted);font-size:12px;">Bus 2 Gen (MW): <input id="genBus2Input" type="number" min="0" max="200" step="0.1" placeholder="40.0" style="width:85px;font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;"></label>
             <select id="customFlowType" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;outline:none;">
               <option value="AC">AC Newton-Raphson</option>
+              <option value="NR_CUSTOM">AC Custom NR (from-scratch)</option>
               <option value="DC">DC Linear Flow</option>
             </select>
+          </div>
+          <!-- Load textarea -->
+          <textarea id="customLoadsInput" style="width:100%; height:54px; font-family:var(--mono); font-size:12px; background:var(--panel2); color:var(--text); border:1px solid var(--line2); border-radius:8px; padding:8px; outline:none; resize:none;" placeholder="29 loads e.g. 21.7, 2.4, 7.6, 94.2, 0, 22.8, 30, 0, 5.8, 0, 11.2, 0, 6.2, 148.7, 3.5, 9, 3.2, 9.5, 2.2, 17.5, 0, 3.2, 8.7, 0, 3.5, 0, 0, 2.4, 10.6"></textarea>
+          <!-- Image upload OCR row -->
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px;background:rgba(124,140,248,0.07);border:1px dashed rgba(124,140,248,0.3);border-radius:8px;">
+            <span style="color:var(--ai);font-size:12px;">🖼️ OCR Extract:</span>
+            <input id="imageOcrInput" type="file" accept="image/*" style="font-size:11px;color:var(--muted);" onchange="uploadImageData()">
+            <span id="ocrStatus" style="font-size:11px;color:var(--muted);"></span>
+          </div>
+          <!-- Action buttons row -->
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <button onclick="loadUserCustomPreset()" class="primary" style="background:var(--warn); border-color:var(--warn); color:var(--bg);">Load Preset (420 MW)</button>
             <button onclick="solveCustomGrid()" class="primary" style="background:var(--ok); border-color:var(--ok); color:var(--bg);">⚡ RUN SOLVER</button>
             <button onclick="resetToNormalSim()">Reset Simulation</button>
@@ -294,11 +308,14 @@
         <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted)">Overloaded Lines:</span><span id="customOverloadsCount" style="font-family:var(--mono)">—</span></div>
         <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted)">Total Overload (Pre/Post):</span><span id="customCongestionAmount" style="font-family:var(--mono); color:var(--crit);">—</span></div>
         <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted)">Maximum Line Flow:</span><span id="customMaxFlow" style="font-family:var(--mono); color:var(--warn);">—</span></div>
+        <div style="display:flex; justify-content:space-between;"><span style="color:var(--muted)">Gen Deficit:</span><span id="customGenShort" style="font-family:var(--mono); color:var(--crit);">—</span></div>
       </div>
     </div>
 
     <!-- ===== EXPANDED REPORT SECTIONS ===== -->
     <div id="customAnalysisResults" style="display:none; margin-top:15px; border-top:1px solid var(--line); padding-top:15px;">
+      <!-- Infeasibility banner -->
+      <div id="infeasibleBanner" style="display:none;background:rgba(240,86,74,0.15);border:1px solid var(--crit);padding:10px 14px;border-radius:8px;margin-bottom:12px;color:var(--crit);font-size:13px;line-height:1.5;"></div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:15px;">
         <div style="background:rgba(240,86,74,0.05); border:1px solid rgba(240,86,74,0.2); padding:12px; border-radius:8px;">
           <h3 style="color:var(--crit); font-size:12px; text-transform:uppercase; margin-bottom:8px;">Pre-Optimization Overloaded Lines</h3>
@@ -309,8 +326,25 @@
           <ul id="postOverloadsList" style="list-style:none; font-family:var(--mono); font-size:11px; color:var(--muted); line-height:1.6;"></ul>
         </div>
       </div>
+      <!-- Line Loading Table -->
+      <div style="margin-bottom:15px;overflow-x:auto;">
+        <h3 style="color:var(--text);font-size:12px;text-transform:uppercase;margin-bottom:8px;">📊 All-Line Loading Table (Pre vs Post Optimization)</h3>
+        <table id="lineDetailTable" style="width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px;">
+          <thead><tr style="color:var(--muted);text-align:left;border-bottom:1px solid var(--line);">
+            <th style="padding:4px 8px;">Line</th>
+            <th style="padding:4px 8px;">From</th>
+            <th style="padding:4px 8px;">To</th>
+            <th style="padding:4px 8px;">Pre Flow</th>
+            <th style="padding:4px 8px;">Pre %</th>
+            <th style="padding:4px 8px;">Post Flow</th>
+            <th style="padding:4px 8px;">Post %</th>
+            <th style="padding:4px 8px;">Loading Bar (Pre→Post)</th>
+          </tr></thead>
+          <tbody id="lineDetailBody"></tbody>
+        </table>
+      </div>
       <div style="background:rgba(124,140,248,0.1); border:1px solid rgba(124,140,248,0.3); padding:12px; border-radius:8px; margin-bottom:15px;">
-        <h3 style="color:var(--ai); font-size:13px; margin-bottom:6px;">💡 Grid Corrective Action Recommendation Plan</h3>
+        <h3 style="color:var(--ai); font-size:13px; margin-bottom:6px;">💡 AI Grid Corrective Action Plan (Nemotron / Gemini)</h3>
         <p id="customRecommendationPlan" style="font-size:13px; line-height:1.6; color:var(--text);"></p>
       </div>
     </div>
@@ -522,7 +556,9 @@ let stA = {
   isOptimizing: false,
   optStep: 0,
   overloadedLine: null,
-  active_scope: [0, 1, 2, 3, 4]
+  active_scope: [0, 1, 2, 3, 4],
+  // Default roles: all 5 generators (idx 1-5 in GENS) — baseline uses all
+  agent_roles: {'0':'Primary','1':'Primary','2':'Primary','3':'Primary','4':'Primary'}
 };
 
 // State for Config C (PTDF-Scoped)
@@ -542,7 +578,9 @@ let stC = {
   isOptimizing: false,
   optStep: 0,
   overloadedLine: null,
-  active_scope: [4]
+  active_scope: [4],
+  // Default roles from case30 mock: Gen 4 (idx 4) is Primary, Gen 3 is Support
+  agent_roles: {'0':'Monitor-only','1':'Monitor-only','2':'Monitor-only','3':'Support','4':'Primary'}
 };
 
 let day = 1, running = true, speed = 1, stress = 0, isAutoMode = true;
@@ -754,14 +792,24 @@ function renderKPIs(st, suffix) {
   document.getElementById('kMeanMult'+suffix).textContent = meanMult.toFixed(2) + 'x';
 }
 
+// Role badge colors and labels
+const ROLE_STYLES = {
+  'Primary':      {bg:'rgba(52,211,153,0.18)', border:'#34D399', text:'#34D399', label:'● Primary'},
+  'Support':      {bg:'rgba(96,165,250,0.18)', border:'#60A5FA', text:'#60A5FA', label:'◉ Support'},
+  'Monitor-only': {bg:'rgba(100,116,139,0.18)', border:'#64748b', text:'#94a3b8', label:'○ Monitor'},
+  'Exempt':       {bg:'rgba(239,68,68,0.18)',  border:'#EF4444', text:'#EF4444', label:'✕ Exempt'},
+};
+
 function renderTariffs(st, divId, accentColor) {
   const container = document.getElementById(divId);
   if(!container) return;
   const suffix = divId.endsWith('A') ? 'A' : 'C';
+  const agentRoles = st.agent_roles || {};  // {genId (0-based str): role}
+
   container.innerHTML = GENS.map((g, idx) => {
     const isSlack = idx === 0;
     const valMW = isSlack ? st.slack : st.gens[idx-1];
-    
+
     let isScoped = false;
     if (st.isOptimizing) {
       isScoped = (suffix === 'C') ? (idx === 5) : true;
@@ -769,14 +817,31 @@ function renderTariffs(st, divId, accentColor) {
       isScoped = (suffix === 'C') ? (idx === 5 && Math.abs(valMW - g.val) > 0.1) : (Math.abs(valMW - g.val) > 0.1);
     }
     const pct = (valMW - g.pmin) / (g.pmax - g.pmin) * 100;
-    
+
+    // Determine role: prefer agent_roles from backend, fall back to scope-based inference
+    // GENS[0] = G1 (slack, idx=0); backend gen IDs are 0-based (gen index in pandapower)
+    // Dashboard GENS indices 0-5 map to backend gen IDs 0-4 (slack is ext_grid, not in ptdf scope)
+    const backendGenId = String(idx > 0 ? idx - 1 : -1);
+    let role = agentRoles[backendGenId];
+    if (!role) {
+      // Fallback: infer from scope
+      if (isSlack) role = 'Monitor-only';
+      else if (isScoped) role = 'Primary';
+      else role = 'Monitor-only';
+    }
+    const rs = ROLE_STYLES[role] || ROLE_STYLES['Monitor-only'];
+
     return `<div class="trow">
       <div class="tz">${g.id}<small>${g.name}</small></div>
       <div class="tbar"><div class="tfill" style="width:${Math.max(0, Math.min(100, pct))}%;background:${isScoped ? accentColor : '#1a2a50'}"></div></div>
       <div class="tval" style="color:${isScoped ? accentColor : 'inherit'}; font-family:'IBM Plex Mono',monospace">${valMW.toFixed(1)} MW</div>
+      <div style="margin-left:6px;padding:1px 6px;border-radius:4px;font-size:9px;font-weight:600;letter-spacing:.4px;
+                  background:${rs.bg};border:1px solid ${rs.border};color:${rs.text};white-space:nowrap;
+                  font-family:'IBM Plex Mono',monospace;">${rs.label}</div>
     </div>`;
   }).join('');
 }
+
 
 function updateLiveBars() {
   // Speed comparison (based on iterations)
@@ -1019,149 +1084,182 @@ function loadUserCustomPreset() {
 
 function solveCustomGrid() {
   const input = document.getElementById('customLoadsInput').value.trim();
-  if (!input) {
-    alert("Please enter comma-separated load values or load the preset first.");
-    return;
-  }
-  
-  // Pause simulation if running
-  if (running) {
-    document.getElementById('btnPlay').click();
-  }
-  
-  // Parse input
-  const loads = input.split(',').map(x => parseFloat(x.trim()));
-  if (loads.length < 29) {
-    alert("Loads list must contain exactly 29 values for IEEE 30-bus.");
-    return;
-  }
-  
+  if (!input) { alert('Please enter load values or load the preset first.'); return; }
+  if (running) document.getElementById('btnPlay').click();
+
+  const loads = input.split(',').map(x => parseFloat(x.trim())).filter(v => !isNaN(v));
+  if (loads.length < 29) { alert(`Need exactly 29 load values. Got ${loads.length}.`); return; }
+
+  const genBus1Raw = document.getElementById('genBus1Input').value.trim();
+  const genBus2Raw = document.getElementById('genBus2Input').value.trim();
+  const gen_bus1 = genBus1Raw !== '' ? parseFloat(genBus1Raw) : null;
+  const gen_bus2 = genBus2Raw !== '' ? parseFloat(genBus2Raw) : null;
+
   const totalLoad = loads.reduce((a, b) => a + b, 0);
   document.getElementById('customTotalLoad').textContent = totalLoad.toFixed(1) + ' MW';
-  
+
   const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
   const flowType = document.getElementById('customFlowType') ? document.getElementById('customFlowType').value : 'AC';
-  log('warn', `⚡ Connecting to backend power flow model... Solving via ${solverType} (${flowType})...`);
+  const sysType = document.getElementById('simModeSelect') ? (document.getElementById('simModeSelect').value === 'CUSTOM57' ? 'case57' : 'case30') : 'case30';
 
-  // Call backend API
+  log('warn', `⚡ Solving ${sysType} via ${solverType} (${flowType}) | Load=${totalLoad.toFixed(1)} MW | G1=${gen_bus1??'auto'} G2=${gen_bus2??'auto'} MW...`);
+
+  const payload = { system: sysType, loads, solver: solverType, flow_type: flowType };
+  if (gen_bus1 !== null) payload.gen_bus1 = gen_bus1;
+  if (gen_bus2 !== null) payload.gen_bus2 = gen_bus2;
+
   fetch('/api/solve_custom', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system: 'case30',
-      loads: loads,
-      solver: solverType,
-      flow_type: flowType
-    })
+    body: JSON.stringify(payload)
   })
-  .then(res => {
-    if (!res.ok) {
-      return res.json().then(err => { throw new Error(err.detail || 'Solve failed'); });
-    }
-    return res.json();
-  })
+  .then(res => res.ok ? res.json() : res.json().then(e => { throw new Error(e.detail || 'Solve failed'); }))
   .then(data => {
-    log('ok', `✓ Power flow converged! Slack (Pre/Post): ${data.pre_slack.toFixed(1)} MW / ${data.post_slack.toFixed(1)} MW. Pre-cost: $${data.pre_cost.toFixed(2)}/h.`);
-    
-    // Update summary metrics
-    document.getElementById('customSolveTime').textContent = `${data.runtime_s.toFixed(4)}s (${data.iterations} iters)`;
-    document.getElementById('customSlackPower').textContent = `${data.pre_slack.toFixed(1)} MW / ${data.post_slack.toFixed(1)} MW`;
-    document.getElementById('customOverloadsCount').textContent = `${data.pre_overloads_count} lines / ${data.post_overloads_count} lines`;
-    document.getElementById('customCongestionAmount').textContent = `${data.total_congestion_pre.toFixed(1)} MW / ${data.total_congestion_post.toFixed(1)} MW`;
-    document.getElementById('customMaxFlow').textContent = `${data.max_flow_mw.toFixed(1)} MW (Bus ${data.max_flow_bus_from}-${data.max_flow_bus_to})`;
-    
-    // Display report lists
+    // Show infeasibility banner
+    const banner = document.getElementById('infeasibleBanner');
+    if (data.infeasible && data.infeasible_message) {
+      banner.style.display = 'block';
+      banner.textContent = data.infeasible_message;
+    } else {
+      banner.style.display = 'none';
+    }
+
+    // KPI fill
+    const fmt = (v, d=1) => v !== undefined && v !== null ? v.toFixed(d) : '—';
+    const baseDiag = data.base_diagnostics || {};
+    const optDiag = data.opt_diagnostics || {};
+    document.getElementById('customSolveTime').innerHTML = `
+      <div style="font-family:var(--mono); text-align:right;">
+        <div>${fmt(data.runtime_s, 4)}s (${data.iterations ?? '?'} solver iters)</div>
+        <div style="font-size:10px; color:var(--muted); line-height:1.3; margin-top:2px;">
+          Pre-NR: ${baseDiag.iterations} iters (err: ${baseDiag.max_mismatch ? baseDiag.max_mismatch.toExponential(2) : '0'} MW)<br/>
+          Post-NR: ${optDiag.iterations} iters (err: ${optDiag.max_mismatch ? optDiag.max_mismatch.toExponential(2) : '0'} MW, tol: ${baseDiag.tolerance_mva} MVA)
+        </div>
+      </div>
+    `;
+    document.getElementById('customSlackPower').textContent = `${fmt(data.pre_slack)} / ${fmt(data.post_slack)} MW`;
+    document.getElementById('customOverloadsCount').textContent = `${data.pre_overloads_count ?? '?'} lines → ${data.post_overloads_count ?? '?'} lines`;
+    document.getElementById('customCongestionAmount').textContent = `${fmt(data.total_congestion_pre)} / ${fmt(data.total_congestion_post)} MW`;
+    document.getElementById('customMaxFlow').textContent = `${fmt(data.max_flow_mw)} MW (Bus ${data.max_flow_bus_from}-${data.max_flow_bus_to})`;
+    const gs = document.getElementById('customGenShort');
+    if (gs) gs.textContent = data.generation_short > 0 ? `⚠️ ${fmt(data.generation_short)} MW short` : '✅ Sufficient';
+
     document.getElementById('customAnalysisResults').style.display = 'block';
-    
-    const preList = document.getElementById('preOverloadsList');
-    preList.innerHTML = data.pre_overloaded_list.map(l => `<li>⚠️ ${l}</li>`).join('') || '<li>None</li>';
-    
-    const postList = document.getElementById('postOverloadsList');
-    postList.innerHTML = data.post_overloaded_list.map(l => `<li>⚠️ ${l}</li>`).join('') || '<li>None (Fully Cleared)</li>';
-    
-    document.getElementById('customRecommendationPlan').textContent = data.recommendation;
 
-    // Load visual line flows into Config C instantly
-    stC.isOptimizing = false;
-    stC.slack = data.post_slack;
-    stC.gens = data.post_gens;
-    stC.cost = data.post_cost;
-    stC.customLineFlows = data.post_flows_vis;
-    stC.flow16 = data.post_flows_vis[7]; // map Critical Line (Matpower Line 16)
-    stC.atc = 30.0 - Math.abs(stC.flow16);
-    stC.M.events++;
-    stC.M.cleared++;
-    stC.resolveSteps += 1;
-    stC.totalResolve++;
+    // Overload lists
+    const mkList = (items) => {
+      if (!items || items.length === 0) return '<li style="color:var(--ok)">✅ None</li>';
+      return items.map(l => {
+        const txt = typeof l === 'string' ? l : `Line ${l.line} (Bus ${l.from_bus}-${l.to_bus}): ${l.flow_mw?.toFixed(2)} MW (${l.loading_pct}%)`;
+        return `<li>⚠️ ${txt}</li>`;
+      }).join('');
+    };
+    document.getElementById('preOverloadsList').innerHTML = mkList(data.pre_overloaded_list);
+    document.getElementById('postOverloadsList').innerHTML = mkList(data.post_overloaded_list);
+    document.getElementById('customRecommendationPlan').textContent = data.recommendation || '—';
 
-    // Load pre-optimization flows into Config A to animate towards post-optimization
-    stA.isOptimizing = true;
-    stA.optStep = 0;
-    stA.slack = data.pre_slack;
-    stA.gens = [40.0, 21.59, 26.91, 19.20, 37.00]; // initial
-    stA.cost = data.pre_cost;
-    stA.customLineFlows = data.pre_flows_vis;
-    stA.flow16 = data.pre_flows_vis[7];
-    stA.atc = 30.0 - Math.abs(stA.flow16);
+    // Per-line loading table
+    const tbody = document.getElementById('lineDetailBody');
+    if (data.line_detail_table && data.line_detail_table.length) {
+      tbody.innerHTML = data.line_detail_table.map(row => {
+        const overPre = row.overloaded_pre;
+        const overPost = row.overloaded_post;
+        const barPre = Math.min(row.limit_pct_pre, 200);
+        const barPost = Math.min(row.limit_pct_post, 200);
+        const rowStyle = overPre ? 'background:rgba(240,86,74,0.07);' : '';
+        return `<tr style="border-bottom:1px solid var(--line);${rowStyle}">
+          <td style="padding:3px 8px;">${row.line_id}</td>
+          <td style="padding:3px 8px;">${row.from_bus}</td>
+          <td style="padding:3px 8px;">${row.to_bus}</td>
+          <td style="padding:3px 8px;color:${overPre?'var(--crit)':'var(--text)'}">${row.pre_flow_mw.toFixed(1)} MW</td>
+          <td style="padding:3px 8px;color:${overPre?'var(--crit)':'var(--muted)'}">${row.limit_pct_pre}%</td>
+          <td style="padding:3px 8px;color:${overPost?'var(--crit)':'var(--ok)'}">${row.post_flow_mw.toFixed(1)} MW</td>
+          <td style="padding:3px 8px;color:${overPost?'var(--crit)':'var(--ok)'}">${row.limit_pct_post}%</td>
+          <td style="padding:3px 8px;min-width:100px;">
+            <div style="position:relative;height:10px;background:var(--panel2);border-radius:4px;overflow:hidden;">
+              <div style="position:absolute;top:0;left:0;height:100%;width:${Math.min(barPre,100)}%;background:${overPre?'var(--crit)':'var(--warn)'};opacity:0.5;border-radius:4px;"></div>
+              <div style="position:absolute;top:0;left:0;height:100%;width:${Math.min(barPost,100)}%;background:${overPost?'var(--crit)':'var(--ok)'};opacity:0.8;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    } else {
+      tbody.innerHTML = '<tr><td colspan="8" style="padding:6px 8px;color:var(--muted);">No line data available.</td></tr>';
+    }
 
-    log('ai', `🤖 [LLM Orchestrator] Scoped active scope based on PTDF sensitivities. Running custom dispatch.`);
+    log('ok', `✓ Solved! Slack: ${fmt(data.pre_slack)}→${fmt(data.post_slack)} MW | Overloads: ${data.pre_overloads_count}→${data.post_overloads_count} | Cost: $${fmt(data.pre_cost,2)}→$${fmt(data.post_cost,2)}/h`);
 
-    // Run animation loop for Config A
-    let stepCount = 0;
-    const optTimer = setInterval(() => {
-      if (stepCount >= 25) {
-        clearInterval(optTimer);
-        stA.isOptimizing = false;
-        stA.slack = data.post_slack;
-        stA.gens = data.post_gens;
-        stA.cost = data.post_cost;
-        stA.customLineFlows = data.post_flows_vis;
-        stA.flow16 = data.post_flows_vis[7];
-        stA.atc = 30.0 - Math.abs(stA.flow16);
-        stA.M.events++;
-        if (data.post_overloads_count === 0) {
-          stA.M.cleared++;
-        } else {
-          stA.M.failsafe++;
-          stA.M.cleared++;
-        }
-        stA.resolveSteps += 25;
-        stA.totalResolve++;
-        
-        if (data.post_overloads_count === 0) {
-          log('ok', `[Config A] ✓ SOLVED (Congestion Cleared): Optimization completed successfully in 25 iterations.`);
-        } else {
-          log('crit', `[Config A] ✖ SOLVED (Overload remains): Full-swarm ${solverType} completed in 25 iterations. Deficit remains.`);
-        }
-        tick();
-        return;
-      }
-      
-      stepCount++;
-      stA.optStep = stepCount;
-      const t = stepCount / 25;
-      stA.slack = data.pre_slack - t * (data.pre_slack - data.post_slack);
-      stA.gens = [
-        40.0 + t * (data.post_gens[0] - 40.0),
-        21.59 + t * (data.post_gens[1] - 21.59),
-        26.91 + t * (data.post_gens[2] - 26.91),
-        19.20 + t * (data.post_gens[3] - 19.20),
-        37.00 + t * (data.post_gens[4] - 37.00)
-      ];
-      stA.cost = data.pre_cost - t * (data.pre_cost - data.post_cost);
-      
-      // Interpolate line flows
-      stA.customLineFlows = data.pre_flows_vis.map((f_pre, idx) => f_pre - t * (f_pre - data.post_flows_vis[idx]));
-      stA.flow16 = stA.customLineFlows[7];
+    // Animate Config A/C with results
+    if (data.post_flows_vis && data.post_flows_vis.length) {
+      stC.isOptimizing = false;
+      stC.slack = data.post_slack || stC.slack;
+      stC.gens = data.post_gens || stC.gens;
+      stC.cost = data.post_cost || stC.cost;
+      stC.customLineFlows = data.post_flows_vis;
+      stC.flow16 = data.post_flows_vis[7] || stC.flow16;
+      stC.atc = 30.0 - Math.abs(stC.flow16);
+      stC.M.events++; stC.M.cleared++; stC.resolveSteps += 1; stC.totalResolve++;
+
+      stA.isOptimizing = true; stA.optStep = 0;
+      stA.slack = data.pre_slack || stA.slack;
+      stA.cost = data.pre_cost || stA.cost;
+      stA.customLineFlows = data.pre_flows_vis || [];
+      stA.flow16 = (data.pre_flows_vis || [])[7] || stA.flow16;
       stA.atc = 30.0 - Math.abs(stA.flow16);
 
-      tick();
-    }, 100);
+      let stepCount = 0;
+      const optTimer = setInterval(() => {
+        if (stepCount >= 25) {
+          clearInterval(optTimer);
+          stA.isOptimizing = false;
+          stA.slack = data.post_slack; stA.gens = data.post_gens; stA.cost = data.post_cost;
+          stA.customLineFlows = data.post_flows_vis;
+          stA.flow16 = data.post_flows_vis[7]; stA.atc = 30.0 - Math.abs(stA.flow16);
+          stA.M.events++;
+          if (data.post_overloads_count === 0) stA.M.cleared++;
+          else { stA.M.failsafe++; stA.M.cleared++; }
+          stA.resolveSteps += 25; stA.totalResolve++;
+          const msg = data.post_overloads_count === 0 ? '✓ SOLVED (Congestion Cleared)' : '✖ PARTIAL (Deficit remains)';
+          log(data.post_overloads_count === 0 ? 'ok' : 'crit', `[Config A] ${msg}: ${solverType} completed in 25 iters.`);
+          tick(); return;
+        }
+        stepCount++;
+        const t = stepCount / 25;
+        stA.slack = data.pre_slack - t * (data.pre_slack - data.post_slack);
+        stA.cost = data.pre_cost - t * (data.pre_cost - data.post_cost);
+        stA.customLineFlows = data.pre_flows_vis.map((f, i) => f - t * (f - data.post_flows_vis[i]));
+        stA.flow16 = stA.customLineFlows[7]; stA.atc = 30.0 - Math.abs(stA.flow16);
+        tick();
+      }, 100);
+    }
   })
-  .catch(err => {
-    log('crit', `Error running solver: ${err.message}`);
-    alert(`Error: ${err.message}`);
-  });
+  .catch(err => { log('crit', `Solver error: ${err.message}`); alert(`Error: ${err.message}`); });
+}
+
+async function uploadImageData() {
+  const fileInput = document.getElementById('imageOcrInput');
+  const status = document.getElementById('ocrStatus');
+  if (!fileInput.files[0]) return;
+  status.textContent = '⏳ OCR extracting...';
+  status.style.color = 'var(--ai)';
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  try {
+    const res = await fetch('/api/image-to-data', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = '❌ ' + (data.detail || 'OCR failed'); status.style.color = 'var(--crit)'; return; }
+    // Fill fields
+    if (data.loads && data.loads.length === 29) {
+      document.getElementById('customLoadsInput').value = data.loads.join(', ');
+    }
+    if (data.gen_bus1 !== null && data.gen_bus1 !== undefined) document.getElementById('genBus1Input').value = data.gen_bus1;
+    if (data.gen_bus2 !== null && data.gen_bus2 !== undefined) document.getElementById('genBus2Input').value = data.gen_bus2;
+    status.textContent = `✅ Extracted! ${data.warning || ''}`.trim();
+    status.style.color = 'var(--ok)';
+    log('ai', `🖼️ OCR extracted ${data.loads.length} loads. G1=${data.gen_bus1}, G2=${data.gen_bus2}. Review values then click RUN SOLVER.`);
+  } catch(e) {
+    status.textContent = '❌ ' + e.message; status.style.color = 'var(--crit)';
+  }
 }
 
 function resetToNormalSim() {

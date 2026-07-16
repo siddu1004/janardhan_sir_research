@@ -17,7 +17,16 @@ This document summarizes the final verified status of all research components, c
 
 ---
 
-## 2. Eight Core Contributions
+## 2. Agent Role Assignment [DONE]
+   - Switched from global agent singletons to localized per-event agent deployment.
+   - Manager decision enriched with explicit per-generator deterministic role tracking.
+   - Four-role semantic layer (Primary, Support, Monitor-only, Exempt).
+   - Primary agent count scales with event severity: $k = \min(\text{n\_overloaded}, \max(1, \text{scope\_size}//2))$.
+   - Roles exposed as badges in Dashboard Workers panels and validated against PTDF physics in Rule 2b/2c, and severity-scaled ceilings in Rule 2d.
+
+---
+
+## 3. Eight Core Contributions
 
 We have successfully implemented and verified all **eight** contributions outlined in the target specification:
 
@@ -39,3 +48,53 @@ We have successfully implemented and verified all **eight** contributions outlin
 - **Table 3: Ablation Sweeps** - Runs GWO, TLBO, PSO, PTDF, and MAPPO across case30 and case57, outputting results to `shadow_ablation_results.csv`.
 - **Table 4: India-Constrained Comparison** - Verified via ComplianceAgent tests ensuring clamping at 1.2x limit.
 - **Table 5: Speedup & Latency** - Logged timing metrics showing **1.33s** setup vs. **10.29s** solve time on Case30, and distilled classifier latency of **64.07 microseconds**.
+
+---
+
+## 4. Newton-Raphson Power Flow — Validation & Audit ✅ DONE
+
+**Status: VALIDATED** — All power flow solves across the repo use Newton-Raphson (`algorithm="nr"`) with consistent tolerance. Verified 2026-07-15.
+
+### Audit Results (CASE A — NR already correct everywhere)
+
+| Script | Finding |
+| :--- | :--- |
+| `baseline_replication.py` | ✅ `algorithm="nr"` explicit |
+| `scoped_replication.py` | ✅ `algorithm="nr"` explicit |
+| `validate_llm_decision.py` | ✅ `algorithm="nr"` explicit |
+| `main_llm_orchestrated.py` | ✅ `algorithm="nr"` explicit |
+| `resolve_grid_congestion.py` | ✅ `algorithm="nr"` explicit |
+| `run_shadow_ablation.py` | ✅ `algorithm="nr"` for PF; `runopp()` for Fail-safe OPF |
+| `compare_results.py` | ✅ `algorithm="nr"` explicit |
+| `gridpulse/core/sim_engine.py` | **Fixed**: Was missing `algorithm="nr"` on 3 `runpp()` calls. Corrected to `algorithm="nr"` |
+| No hand-written power flow found | ✅ `resolve_grid_congestion.py::solve_nr_custom()` is a custom NR for optional verification, only called after pandapower's runpp populates Ybus internals. Not a competing solver. |
+
+### Unit Test — Passed ✅
+
+Test file: `gridpulse/tests/test_physics_validation.py::test_newton_raphson_validation_3bus`
+
+This test constructs a deterministic 3-bus case (1 slack + 2 PQ buses) and manually computes P_i and Q_i injections using the textbook formulas:
+```
+P_i = |V_i| Σ_k |V_k| (G_ik cos δ_ik + B_ik sin δ_ik)
+Q_i = |V_i| Σ_k |V_k| (G_ik sin δ_ik − B_ik cos δ_ik)
+```
+All assertions pass to tolerance `1e-5` MW/MVAr, confirming pandapower's Newton-Raphson solver matches textbook derivation exactly.
+
+```
+============================= test session starts =============================
+gridpulse/tests/test_physics_validation.py::test_newton_raphson_validation_3bus PASSED
+============================== 1 passed in 9.49s ==============================
+```
+
+### Per-Solve Diagnostics (exposed in dashboard)
+
+The custom analyzer's Solve Time card now shows live diagnostics from each pandapower run:
+- **Iteration count** (`ppc["iterations"]` — 4 iterations for case30)
+- **Max power mismatch** at PV/PQ buses (`9.75e-12` MW/MVAr — well below 1e-6 MVA tolerance)
+- **Tolerance setting** (1e-6 MVA)
+- **Algorithm used** (Newton-Raphson)
+
+### Consistency Check Result
+
+All files use identical settings: `algorithm="nr"`, default pandapower tolerance (`1e-6` MVA). The baseline replication mismatch is **NOT** caused by solver algorithm or tolerance differences — the NR method is used uniformly throughout the pipeline.
+

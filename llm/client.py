@@ -3,7 +3,7 @@ import json
 import time
 import urllib.request
 import numpy as np
-from typing import List, Optional
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
@@ -86,12 +86,26 @@ def get_active_generator_bids() -> str:
 # ---------------------------------------------------------------------------
 # Structured output schema models
 # ---------------------------------------------------------------------------
+# Four dispatch roles assigned per generator per congestion event.
+# Primary   — actively redispatched to resolve congestion (union-scoped set).
+# Support   — within sensitivity threshold but secondary; first expansion pool for Rule 4b.
+# Monitor-only — reports status; not dispatched (line/gen loaded but under threshold).
+# Exempt    — explicitly excluded from dispatch regardless of sensitivity (Rule 2b gate).
+AgentRole = Literal["Primary", "Support", "Monitor-only", "Exempt"]
+
 class ManagerDecision(BaseModel):
     algorithm: str = Field(description="Algorithm to invoke: PSO, PSO_penalty_adjusted, or fallback_deterministic")
     scoped_agents: List[str] = Field(description="Active generator IDs (as strings) to include in the scope")
     penalty_weight_override: Optional[float] = Field(None, description="Optional override for the penalty weight lambda")
     reasoning: str = Field(description="Plain-text justification for the scoping and algorithm selection")
     confidence: float = Field(description="Confidence score between 0.0 and 1.0")
+    agent_roles: Dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Per-generator role assignment. Keys are generator ID strings. "
+            "Values are one of: Primary, Support, Monitor-only, Exempt."
+        )
+    )
 
 class WorkerDecision(BaseModel):
     proposed_delta_p_mw: float = Field(description="Proposed change in generation output (MW)")
@@ -424,22 +438,38 @@ def _get_mock_response(agent_name: str, user_payload: dict, response_schema) -> 
     if "Manager" in agent_name:
         # Check system type (IEEE 30 vs 57)
         if len(user_payload.get("generator_states", {})) == 5:
-            # case30 mock
+            # case30 mock — 5 generators (IDs 0-4)
             return {
                 "algorithm": "PSO",
                 "scoped_agents": ["4"],
                 "penalty_weight_override": 20.0,
                 "reasoning": "Line 16 has a severe overload at 37 MW. PTDF shows Gen 5 has a direct -1.0 sensitivity, so we isolate the active scope to Gen 5.",
-                "confidence": 0.95
+                "confidence": 0.95,
+                "agent_roles": {
+                    "0": "Monitor-only",  # Slack — never redispatched
+                    "1": "Monitor-only",  # Low sensitivity to Line 16
+                    "2": "Monitor-only",  # Low sensitivity to Line 16
+                    "3": "Support",       # Moderate sensitivity — first expansion pool
+                    "4": "Primary"        # Highest PTDF (-1.0) to Line 16 — primary redispatch
+                }
             }
         else:
-            # case57 mock
+            # case57 mock — 7 generators (IDs 0-6)
             return {
                 "algorithm": "PSO",
                 "scoped_agents": ["2", "3", "4"],
                 "penalty_weight_override": 20.0,
                 "reasoning": "Primary overload on Line 8 at 175 MW. PTDF shows highest sensitivities on Gens 2, 3, 4, so we scope to [2, 3, 4].",
-                "confidence": 0.88
+                "confidence": 0.88,
+                "agent_roles": {
+                    "0": "Monitor-only",  # Slack
+                    "1": "Support",       # Moderate sensitivity to Line 8
+                    "2": "Primary",       # High PTDF to Line 8
+                    "3": "Primary",       # High PTDF to Line 8
+                    "4": "Primary",       # High PTDF to Line 8
+                    "5": "Monitor-only",  # Low sensitivity
+                    "6": "Monitor-only"   # Low sensitivity
+                }
             }
     else:
         # Worker agent mock

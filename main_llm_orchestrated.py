@@ -289,13 +289,16 @@ def run_llm_orchestration(net_name, agent: LLMManagerAgent, log_file: str):
     reasoning = decision.get("reasoning", "")
     confidence = decision.get("confidence", "medium")
     anomaly = decision.get("anomaly_flag", False)
+    agent_roles = decision.get("agent_roles", {})
+    line_reports = decision.get("line_reports", {})
     
     print(f"[LLM Decision] Proposed Scope: {proposed_scope} | Threshold: {proposed_thr}%")
     print(f"[LLM Decision] Reasoning: {reasoning}")
     
     # 5. Pass to Validator (Deterministic Guardrail)
     validated_scope, fallback_used, val_reason = validate_llm_decision(
-        proposed_scope, ptdf_matrix_dict, gen_states_dict, net, p_base, pmin, pmax, cost_args, congested_lines
+        proposed_scope, ptdf_matrix_dict, gen_states_dict, net, p_base, pmin, pmax, cost_args,
+        congested_lines, proposed_roles=agent_roles
     )
     
     if fallback_used:
@@ -327,6 +330,8 @@ def run_llm_orchestration(net_name, agent: LLMManagerAgent, log_file: str):
         "llm_reasoning": reasoning,
         "llm_confidence": confidence,
         "anomaly_flag": anomaly,
+        "agent_roles": agent_roles,
+        "line_reports": {str(k): v for k, v in line_reports.items()},
         "converged": converged,
         "iterations": iters,
         "runtime": rt,

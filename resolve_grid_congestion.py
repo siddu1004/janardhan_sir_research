@@ -42,7 +42,126 @@ def get_flows(net):
         return np.full(len(net.line), 9999.0)
     return net.res_line["p_from_mw"].values.copy()
 
-def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args):
+def run_pf_generic(net, flow_type):
+    if flow_type == "DC":
+        pp.rundcpp(net)
+    elif flow_type == "NR_CUSTOM":
+        # Custom Newton-Raphson implementation based on the Jacobian method from the PDF
+        # First run standard AC PF to populate Ybus and internal bus data
+        pp.runpp(net, algorithm="nr", numba=USE_NUMBA, verbose=False)
+        # Then re-solve from flat start using our custom NR
+        solve_nr_custom(net)
+    else:
+        pp.runpp(net, algorithm="nr", numba=USE_NUMBA, verbose=False)
+
+def solve_nr_custom(net, max_iter=25, tol=1e-6):
+    """
+    Custom Newton-Raphson AC Power Flow solver.
+    Implements the Jacobian-based iterative method for solving:
+        P_i = sum_j(V_i * V_j * (G_ij * cos(theta_ij) + B_ij * sin(theta_ij)))
+        Q_i = sum_j(V_i * V_j * (G_ij * sin(theta_ij) - B_ij * cos(theta_ij)))
+    
+    Jacobian sub-matrices:
+        J1 = dP/ddelta (for PV and PQ buses)
+        J2 = dP/dVmag  (for PQ buses only)
+        J3 = dQ/ddelta (for PQ buses)
+        J4 = dQ/dVmag  (for PQ buses)
+    """
+    ppc = net._ppc
+    Ybus = ppc["internal"]["Ybus"]
+    ref = ppc["internal"]["ref"]   # Slack buses
+    pv  = ppc["internal"]["pv"]    # PV buses
+    pq  = ppc["internal"]["pq"]    # PQ buses
+    Sbus = ppc["internal"]["Sbus"] # Scheduled complex power injections
+
+    n = Ybus.shape[0]
+    G = Ybus.real.toarray()
+    B = Ybus.imag.toarray()
+    P_spec = Sbus.real
+    Q_spec = Sbus.imag
+
+    # Flat-start initialization: Vmag=1 pu, Vang=0 rad
+    Vmag = np.ones(n)
+    Vang = np.zeros(n)
+
+    # Keep voltage magnitudes at Slack and PV buses as specified
+    V_target = np.abs(ppc["internal"]["V"])
+    for bus in ref: Vmag[bus] = V_target[bus]
+    for bus in pv:  Vmag[bus] = V_target[bus]
+
+    pv_pq = np.concatenate([pv, pq])
+    n_pv_pq = len(pv_pq)
+    n_pq    = len(pq)
+
+    converged = False
+    for iteration in range(max_iter):
+        # Calculate power injections
+        P_calc = np.zeros(n)
+        Q_calc = np.zeros(n)
+        for i in range(n):
+            Vi = Vmag[i]
+            for j in range(n):
+                theta_ij = Vang[i] - Vang[j]
+                P_calc[i] += Vi * Vmag[j] * (G[i,j] * np.cos(theta_ij) + B[i,j] * np.sin(theta_ij))
+                Q_calc[i] += Vi * Vmag[j] * (G[i,j] * np.sin(theta_ij) - B[i,j] * np.cos(theta_ij))
+
+        dP = P_spec - P_calc
+        dQ = Q_spec - Q_calc
+        mismatch = np.concatenate([dP[pv_pq], dQ[pq]])
+        max_err = np.max(np.abs(mismatch))
+        if max_err < tol:
+            converged = True
+            break
+
+        # Build Jacobian
+        J1 = np.zeros((n_pv_pq, n_pv_pq))
+        J2 = np.zeros((n_pv_pq, n_pq))
+        J3 = np.zeros((n_pq,    n_pv_pq))
+        J4 = np.zeros((n_pq,    n_pq))
+
+        for ri, i in enumerate(pv_pq):
+            for ci, j in enumerate(pv_pq):
+                if i != j:
+                    t = Vang[i] - Vang[j]
+                    J1[ri, ci] = Vmag[i] * Vmag[j] * (G[i,j]*np.sin(t) - B[i,j]*np.cos(t))
+                else:
+                    J1[ri, ci] = -Q_calc[i] - (Vmag[i]**2) * B[i,i]
+
+        for ri, i in enumerate(pv_pq):
+            for ci, j in enumerate(pq):
+                if i != j:
+                    t = Vang[i] - Vang[j]
+                    J2[ri, ci] = Vmag[i] * (G[i,j]*np.cos(t) + B[i,j]*np.sin(t))
+                else:
+                    J2[ri, ci] = (P_calc[i]/Vmag[i]) + G[i,i]*Vmag[i]
+
+        for ri, i in enumerate(pq):
+            for ci, j in enumerate(pv_pq):
+                if i != j:
+                    t = Vang[i] - Vang[j]
+                    J3[ri, ci] = -Vmag[i] * Vmag[j] * (G[i,j]*np.cos(t) + B[i,j]*np.sin(t))
+                else:
+                    J3[ri, ci] = P_calc[i] - (Vmag[i]**2) * G[i,i]
+
+        for ri, i in enumerate(pq):
+            for ci, j in enumerate(pq):
+                if i != j:
+                    t = Vang[i] - Vang[j]
+                    J4[ri, ci] = Vmag[i] * (G[i,j]*np.sin(t) - B[i,j]*np.cos(t))
+                else:
+                    J4[ri, ci] = (Q_calc[i]/Vmag[i]) - B[i,i]*Vmag[i]
+
+        J  = np.block([[J1, J2], [J3, J4]])
+        dx = np.linalg.solve(J, mismatch)
+
+        Vang[pv_pq] += dx[:n_pv_pq]
+        Vmag[pq]    += dx[n_pv_pq:]
+
+    # Write custom solution back into pandapower results
+    V_complex = Vmag * np.exp(1j * Vang)
+    ppc["internal"]["V"] = V_complex
+
+def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type="AC"):
     net_copy = copy.deepcopy(net_ref)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
@@ -59,7 +178,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args):
             for i, p in enumerate(p_full):
                 net_copy.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
             try:
-                pp.runpp(net_copy, algorithm="nr", numba=USE_NUMBA, verbose=False)
+                run_pf_generic(net_copy, flow_type)
                 if not net_copy.converged:
                     costs[p_idx] = 1e12
                     continue
@@ -73,7 +192,7 @@ def make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args):
     return obj_fn
 
 # SWAPPABLE OPTIMIZATION BACKENDS
-def run_pso_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, max_iter=25, swarm_size=50):
+def run_pso_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type="AC", max_iter=25, swarm_size=50):
     dim = len(active_idx)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
@@ -89,7 +208,7 @@ def run_pso_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
     gbest_pos = np.zeros(dim)
     gbest_score = 1e12
     
-    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args)
+    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type)
     scores = obj_fn(Positions)
     for i in range(swarm_size):
         pbest_score[i] = scores[i]
@@ -130,10 +249,10 @@ def run_pso_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
     net_final = copy.deepcopy(net_ref)
     for i, p in enumerate(p_final):
         net_final.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
-    pp.runpp(net_final, algorithm="nr", numba=USE_NUMBA, verbose=False)
+    run_pf_generic(net_final, flow_type)
     return p_final, runtime, len(cost_history), net_final
 
-def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, max_iter=25, swarm_size=50):
+def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type="AC", max_iter=25, swarm_size=50):
     dim = len(active_idx)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
@@ -150,7 +269,7 @@ def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
     Delta_pos = np.zeros(dim)
     Delta_score = 1e12
     
-    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args)
+    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type)
     scores = obj_fn(Positions)
     for i in range(swarm_size):
         if scores[i] < Alpha_score:
@@ -228,10 +347,10 @@ def run_gwo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args
     net_final = copy.deepcopy(net_ref)
     for i, p in enumerate(p_final):
         net_final.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
-    pp.runpp(net_final, algorithm="nr", numba=USE_NUMBA, verbose=False)
+    run_pf_generic(net_final, flow_type)
     return p_final, runtime, len(cost_history), net_final
 
-def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, max_iter=25, swarm_size=50):
+def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type="AC", max_iter=25, swarm_size=50):
     dim = len(active_idx)
     pmin_a = pmin[active_idx]
     pmax_a = pmax[active_idx]
@@ -241,7 +360,7 @@ def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_arg
     for i in range(swarm_size):
         Positions[i] = np.random.uniform(pmin_a, pmax_a)
         
-    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args)
+    obj_fn = make_objective(net_ref, active_idx, base_dispatch, pmin, pmax, cost_args, flow_type)
     scores = obj_fn(Positions)
     
     cost_history = []
@@ -298,7 +417,7 @@ def run_tlbo_with_scope(net_ref, active_idx, base_dispatch, pmin, pmax, cost_arg
     net_final = copy.deepcopy(net_ref)
     for i, p in enumerate(p_final):
         net_final.gen.at[i, "p_mw"] = float(np.clip(p, pmin[i], pmax[i]))
-    pp.runpp(net_final, algorithm="nr", numba=USE_NUMBA, verbose=False)
+    run_pf_generic(net_final, flow_type)
     return p_final, runtime, len(cost_history), net_final
 
 def main():
@@ -307,6 +426,7 @@ def main():
     parser.add_argument("--loads", type=str, required=True, help="Comma-separated MW loads list from Bus 2 to end bus")
     parser.add_argument("--gens", type=str, required=True, help="Comma-separated initial generator active power outputs (MW) excluding Slack")
     parser.add_argument("--solver", type=str, default="PSO", choices=["PSO", "GWO", "TLBO"], help="Swappable solver backend")
+    parser.add_argument("--flow_type", type=str, default="AC", choices=["AC", "DC"], help="AC (Newton-Raphson) vs DC (Linearized) power flow mode")
     parser.add_argument("--max_iter", type=int, default=25, help="Max iterations")
     parser.add_argument("--swarm_size", type=int, default=50, help="Swarm size")
     parser.add_argument("--scope", type=str, default="full", choices=["full", "scoped"], help="Optimization active scope mode")
@@ -320,7 +440,6 @@ def main():
         cost_args = (C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK)
     else:
         net = pn.case57()
-        # Clamped PV generator limits
         pmin = net.gen["min_p_mw"].values.clip(min=1.0)
         pmax = net.gen["max_p_mw"].values.copy()
         cost_args = (C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK)
@@ -329,10 +448,9 @@ def main():
     loads = [float(x.strip()) for x in args.loads.split(",")]
     n_buses = len(net.bus)
     
-    # Overwrite loads at buses 1 to n_buses-1 (which is Bus 2 to Bus N)
     for bus_idx in range(1, min(n_buses, len(loads) + 1)):
         val_p = loads[bus_idx-1]
-        val_q = val_p * 0.328 # 0.95 power factor
+        val_q = val_p * 0.328
         
         existing = net.load[net.load.bus == bus_idx]
         if not existing.empty:
@@ -346,17 +464,16 @@ def main():
     # Parse PV generations
     pv_gens = [float(x.strip()) for x in args.gens.split(",")]
     n_gens = len(net.gen)
-    
     for g_idx in range(min(n_gens, len(pv_gens))):
         net.gen.at[g_idx, "p_mw"] = pv_gens[g_idx]
 
-    print(f"=== Resolving Congestion for {args.system.upper()} Grid topology ===")
+    print(f"=== Resolving Congestion for {args.system.upper()} Grid topology ({args.flow_type} flow method) ===")
     print(f"Loads parsed: {len(loads)} buses configured.")
     print(f"Initial PV Gens configured: {net.gen['p_mw'].values} MW")
     
     # Run base load flow
     try:
-        pp.runpp(net, algorithm="nr", numba=USE_NUMBA, verbose=False)
+        run_pf_generic(net, args.flow_type)
         print("Base Power Flow: CONVERGED")
     except Exception as e:
         print("Base Power Flow failed to converge. Mismatches may be too large:", e)
@@ -379,7 +496,6 @@ def main():
 
     # Active optimization scope setting
     if args.scope == "scoped":
-        # Compute numerical PTDF sensitivities to find which generators affect the overloaded lines
         print("\nComputing numerical PTDF sensitivities to prune active scope...")
         ptdf = np.zeros((len(net.line), n_gens))
         delta = 5.0
@@ -387,13 +503,12 @@ def main():
             n_ptdf = copy.deepcopy(net)
             n_ptdf.gen.at[g, "p_mw"] = float(net.gen.at[g, "p_mw"]) + delta
             try:
-                pp.runpp(n_ptdf, algorithm="nr", numba=USE_NUMBA, verbose=False)
+                run_pf_generic(n_ptdf, args.flow_type)
                 if n_ptdf.converged:
                     ptdf[:, g] = (get_flows(n_ptdf) - flows_base) / delta
             except Exception:
                 pass
         
-        # Scoped active index list
         active_set = set()
         for line in congested_base:
             sensitivities = ptdf[line]
@@ -417,17 +532,17 @@ def main():
     if args.solver == "PSO":
         p_final, runtime, iters, net_opt = run_pso_with_scope(
             net, active_idx, base_dispatch, pmin, pmax, cost_args, 
-            max_iter=args.max_iter, swarm_size=args.swarm_size
+            flow_type=args.flow_type, max_iter=args.max_iter, swarm_size=args.swarm_size
         )
     elif args.solver == "GWO":
         p_final, runtime, iters, net_opt = run_gwo_with_scope(
             net, active_idx, base_dispatch, pmin, pmax, cost_args, 
-            max_iter=args.max_iter, swarm_size=args.swarm_size
+            flow_type=args.flow_type, max_iter=args.max_iter, swarm_size=args.swarm_size
         )
     else:
         p_final, runtime, iters, net_opt = run_tlbo_with_scope(
             net, active_idx, base_dispatch, pmin, pmax, cost_args, 
-            max_iter=args.max_iter, swarm_size=args.swarm_size
+            flow_type=args.flow_type, max_iter=args.max_iter, swarm_size=args.swarm_size
         )
 
     # Post-optimization check

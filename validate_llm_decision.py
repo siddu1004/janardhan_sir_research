@@ -135,19 +135,80 @@ def validate_llm_decision(
             print(f"LLM_SCOPE_REJECTED: {reason}")
             return None, True, reason
 
-    # Rule 2b: Exempt-zone check — reject any role assignment that prices a zone flagged exempt
+    # Rule 2b: Exempt-role check — reject if any Exempt-role generator appears in proposed_scope
     if proposed_roles is not None:
         for g_id_str, role in proposed_roles.items():
             try:
                 g_id = int(g_id_str)
             except ValueError:
                 continue
-            if g_id in protected and role in ["Primary reducer", "Support reducer"]:
-                reason = f"Proposed role assignment prices exempt generator {g_id} (role: {role})"
+            # Exempt generators must never appear in proposed_scope with an active role
+            if role == "Exempt" and g_id in proposed_scope:
+                reason = (
+                    f"Exempt generator {g_id} (role: {role}) cannot be included in proposed_scope"
+                )
+                print(f"LLM_ROLE_REJECTED: {reason}")
+                return None, True, reason
+            # Legacy label check (backward compat)
+            if g_id in protected and role in ["Primary reducer", "Support reducer", "Primary", "Support"]:
+                reason = f"Proposed role assignment prices protected/exempt generator {g_id} (role: {role})"
                 print(f"LLM_ROLE_REJECTED: {reason}")
                 return None, True, reason
 
+    # Rule 2c: PTDF consistency — reject if Support-role gen has HIGHER sensitivity than
+    # ALL Primary-role gens to the same congested line (silent downgrade error).
+    if proposed_roles is not None and ptdf_matrix and congested_line_ids:
+        primary_gens = [int(g) for g, r in proposed_roles.items() if r == "Primary"]
+        support_gens = [int(g) for g, r in proposed_roles.items() if r == "Support"]
+        if primary_gens and support_gens:
+            for l_id in congested_line_ids:
+                max_primary_sens = max(
+                    abs(float(ptdf_matrix.get(str(g), {}).get(str(l_id), 0.0)))
+                    for g in primary_gens
+                )
+                for s_g in support_gens:
+                    s_sens = abs(float(ptdf_matrix.get(str(s_g), {}).get(str(l_id), 0.0)))
+                    if s_sens > max_primary_sens + 1e-6:
+                        reason = (
+                            f"Support-role generator {s_g} has higher PTDF sensitivity "
+                            f"({s_sens:.4f}) than all Primary-role generators "
+                            f"(max={max_primary_sens:.4f}) to line {l_id}. "
+                            "Should be Primary, not Support."
+                        )
+                        print(f"LLM_ROLE_REJECTED: {reason}")
+                        return None, True, reason
+
+    # Rule 2d: Primary count ceiling — severity-scaled validation
+    # The number of Primary agents must be between 1 and the deterministic ceiling.
+    if proposed_roles is not None and congested_line_ids:
+        primary_gens = [int(g) for g, r in proposed_roles.items() if r == "Primary"]
+        num_primary = len(primary_gens)
+        scope_size = len(proposed_scope)
+        n_congested = len(congested_line_ids)
+        ceiling = max(1, scope_size // 2)
+        max_k = max(1, min(n_congested, ceiling))
+        max_k = min(max_k, scope_size)
+
+        if num_primary == 0:
+            reason = (
+                f"Zero Primary agents assigned despite {n_congested} congested line(s). "
+                f"At least 1 Primary agent is always required."
+            )
+            print(f"LLM_ROLE_REJECTED: {reason}")
+            return None, True, reason
+
+        if num_primary > max_k:
+            reason = (
+                f"Primary count ({num_primary}) exceeds severity-scaled ceiling "
+                f"(k_max={max_k}, severity={n_congested}, scope_size={scope_size}). "
+                f"Ceiling = max(1, min(severity, scope_size//2))."
+            )
+            print(f"LLM_ROLE_REJECTED: {reason}")
+            return None, True, reason
+
+
     # Rule 3: Highest PTDF generator must be in scope
+
     highest_sens_gen = -1
     max_ptdf_val = -1.0
     for g_id, line_sens in ptdf_matrix.items():

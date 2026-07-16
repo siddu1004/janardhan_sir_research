@@ -15,8 +15,9 @@ import json
 import time
 import warnings
 import numpy as np
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
+import concurrent.futures
 
 # Import client wrapper and tools state
 from llm.client import call_agent_llm, _current_grid_state, ManagerDecision
@@ -106,12 +107,11 @@ class LLMManagerAgent:
                 active_scope.append(g_idx)
 
         # LOOP 1 — Fast-path: skip LLM entirely when scope resolves to a single agent.
-        # The LLM has nothing meaningful to decide with a 1D scope — PTDF already
-        # identifies the only relevant generator deterministically. Measured overhead
-        # reduction: ~0ms (mock) to ~1-3s (live API) per event on 30-bus.
-        # Keep/revert: KEEP — 30-bus Config C runtime unchanged in mock mode;
-        # live-API benefit: eliminates 1-3s per event with no loss of decision quality.
         if len(active_scope) == 1:
+            # Still assign roles deterministically for the fast-path case
+            agent_roles = self._compute_roles(
+                active_scope, ptdf_matrix, gen_states, congested_ids, threshold, max_ptdf_val
+            )
             print(f"[Orchestrator] Fast-path: 1D scope {active_scope} — skipping LLM, using closed-form PTDF scope directly.")
             return {
                 "congested_lines": congested_ids,
@@ -127,12 +127,40 @@ class LLMManagerAgent:
                 "algorithm": "PSO",
                 "penalty_weight_override": 20.0,
                 "pending_bids": {},
-                "bid_justifications": {}
+                "bid_justifications": {},
+                "agent_roles": agent_roles,
+                "line_reports": {}
             }
 
-        # 4. Invoke Worker Generator Agents concurrently (multi-agent scope only)
+        # -----------------------------------------------------------------------
+        # STEP 1a — Per-event Line Agent dispatch (one per congested line)
+        # Each instantiated fresh, runs concurrently, discarded at scope end.
+        # -----------------------------------------------------------------------
+        line_agents = [LineAgent() for _ in congested_ids]  # per-event instances
+        line_reports: Dict[int, dict] = {}
+
+        def _run_line_agent(idx: int, line_id: int) -> None:
+            flow = float(line_flows.get(str(line_id), 0.0))
+            limit = float(line_limits.get(str(line_id), 30.0))
+            report = line_agents[idx].analyze(line_id, flow, limit)
+            line_reports[line_id] = report
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(congested_ids))) as ex:
+            list(ex.map(lambda args: _run_line_agent(*args), enumerate(congested_ids)))
+
+        del line_agents  # explicit teardown — no accumulation across events
+
+        # -----------------------------------------------------------------------
+        # STEP 1b — DER/Storage agents (conditional — only when assets provided)
+        # Not applicable to standard case30/case57 (pure thermal generator networks).
+        # -----------------------------------------------------------------------
+        der_reports: Dict[str, dict] = {}
+        storage_reports: Dict[str, dict] = {}
+        # der_assets and storage_assets are optional kwargs; default to empty.
+        # Callers with DER-capable networks should pass them in via kwargs.
+        # (No change to the existing case30/case57 pipeline.)
+
         print(f"[Orchestrator] Running concurrent Generator Agent bidding loop for active scope: {active_scope}")
-        import concurrent.futures
 
         def run_worker_bid(gen_id):
             system_prompt = (
@@ -203,6 +231,24 @@ class LLMManagerAgent:
                 )
 
         scoped_ints = [int(g) for g in decision["scoped_agents"]]
+
+        # -----------------------------------------------------------------------
+        # STEP 3 — Deterministic role assignment
+        # Override/supplement LLM roles with physics-grounded roles.
+        # The LLM's agent_roles is a hint; our deterministic pass is authoritative.
+        # -----------------------------------------------------------------------
+        agent_roles = self._compute_roles(
+            scoped_ints, ptdf_matrix, gen_states, congested_ids, threshold, max_ptdf_val,
+            exempt_gen_ids=list(decision.get("agent_roles", {}).keys())
+            # extract any Exempt annotations the LLM provided
+            if False else None  # placeholder — actual exempt list is from caller
+        )
+        # Merge: LLM Exempt labels take precedence over our computed roles
+        llm_roles = decision.get("agent_roles", {})
+        for g_id_str, llm_role in llm_roles.items():
+            if llm_role == "Exempt":
+                agent_roles[g_id_str] = "Exempt"
+
         return {
             "congested_lines": congested_ids,
             "proposed_scope": scoped_ints,
@@ -214,8 +260,102 @@ class LLMManagerAgent:
             "algorithm": decision.get("algorithm", "PSO"),
             "penalty_weight_override": decision.get("penalty_weight_override", 20.0),
             "pending_bids": _current_grid_state["pending_bids"].copy(),
-            "bid_justifications": _current_grid_state["bid_justifications"].copy()
+            "bid_justifications": _current_grid_state["bid_justifications"].copy(),
+            "agent_roles": agent_roles,
+            "line_reports": line_reports
         }
+
+    @staticmethod
+    def compute_primary_ceiling(active_scope_size: int, n_congested_lines: int) -> int:
+        """
+        Deterministic severity-to-k mapping for Primary agent count.
+
+        k = min(severity, ceiling)
+        where:
+          severity = n_congested_lines  (event severity measure)
+          ceiling  = max(1, active_scope_size // 2)
+
+        Invariants:
+          - k >= 1 always (at least one Primary agent per event)
+          - k <= ceiling (Support/Monitor tiers always exist as fallback)
+          - k <= active_scope_size (can't have more Primary than scoped agents)
+        """
+        ceiling = max(1, active_scope_size // 2)
+        k = max(1, min(n_congested_lines, ceiling))
+        return min(k, active_scope_size)
+
+    def _compute_roles(
+        self,
+        active_scope: list,
+        ptdf_matrix: dict,
+        gen_states: dict,
+        congested_ids: list,
+        threshold: float,
+        max_ptdf_val: float,
+        exempt_gen_ids: list = None
+    ) -> Dict[str, str]:
+        """
+        Deterministic four-role assignment with severity-scaled Primary count.
+
+        Within the active_scope, generators are ranked by a composite score:
+            score = max_relative_sensitivity × current_dispatch_MW
+        The top-k by that score become Primary, the rest become Support.
+        k is computed by compute_primary_ceiling(len(active_scope), len(congested_ids)).
+
+        Outside active_scope:
+          Support      : max relative sensitivity >= 50% of threshold
+          Monitor-only : below that bar
+          Exempt       : in exempt_gen_ids
+        """
+        exempt_set = set(int(g) for g in (exempt_gen_ids or []))
+        roles: Dict[str, str] = {}
+
+        # Phase 1: Compute max relative sensitivity for every generator
+        gen_max_rel: Dict[int, float] = {}
+        for g_id_str, line_sens in ptdf_matrix.items():
+            g_id = int(g_id_str)
+            max_rel = 0.0
+            for l_id in congested_ids:
+                sens_val = abs(line_sens.get(str(l_id), 0.0))
+                rel = (sens_val / max_ptdf_val * 100.0) if max_ptdf_val > 0 else 0.0
+                if rel > max_rel:
+                    max_rel = rel
+            gen_max_rel[g_id] = max_rel
+
+        # Phase 2: Rank scoped agents by sensitivity × current load
+        scoped_scores: List[tuple] = []
+        for g_id in active_scope:
+            if g_id in exempt_set:
+                continue
+            max_rel = gen_max_rel.get(g_id, 0.0)
+            current_p = float(gen_states.get(str(g_id), {}).get("P", 1.0))
+            score = max_rel * max(current_p, 0.1)  # floor at 0.1 to avoid zeroing out
+            scoped_scores.append((g_id, score))
+
+        # Sort descending by composite score
+        scoped_scores.sort(key=lambda x: x[1], reverse=True)
+
+        # Phase 3: Determine k (severity-scaled Primary count)
+        k = self.compute_primary_ceiling(len(active_scope), len(congested_ids))
+        primary_set = set(g_id for g_id, _ in scoped_scores[:k])
+
+        # Phase 4: Assign roles
+        for g_id_str in ptdf_matrix.keys():
+            g_id = int(g_id_str)
+
+            if g_id in exempt_set:
+                roles[g_id_str] = "Exempt"
+            elif g_id in primary_set:
+                roles[g_id_str] = "Primary"
+            elif g_id in active_scope:
+                # In scope but didn't make the top-k cut → Support (active fallback)
+                roles[g_id_str] = "Support"
+            elif gen_max_rel.get(g_id, 0.0) >= threshold * 0.5:
+                roles[g_id_str] = "Support"
+            else:
+                roles[g_id_str] = "Monitor-only"
+
+        return roles
 
     def _get_offline_response(
         self, net_name, congested_lines, ptdf_matrix, gen_states, history
@@ -230,7 +370,11 @@ class LLMManagerAgent:
                     "Line 16 has a severe overload at 37 MW. PTDF shows Gen 5 has a direct -1.0 "
                     "sensitivity, so we isolate the active scope to Gen 5."
                 ),
-                "confidence": 0.95
+                "confidence": 0.95,
+                "agent_roles": {
+                    "0": "Monitor-only", "1": "Monitor-only",
+                    "2": "Monitor-only", "3": "Support", "4": "Primary"
+                }
             }
         else:
             return {
@@ -241,7 +385,12 @@ class LLMManagerAgent:
                     "Primary overload on Line 8 at 175 MW. PTDF shows highest sensitivities on "
                     "Gens 2, 3, 4, so we scope to [2, 3, 4]."
                 ),
-                "confidence": 0.88
+                "confidence": 0.88,
+                "agent_roles": {
+                    "0": "Monitor-only", "1": "Support",
+                    "2": "Primary", "3": "Primary", "4": "Primary",
+                    "5": "Monitor-only", "6": "Monitor-only"
+                }
             }
 
     def _save_cache(self):

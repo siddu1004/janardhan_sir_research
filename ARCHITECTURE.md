@@ -41,9 +41,8 @@ This document describes the design, relationships, mathematical foundations, and
 ---
 
 ### `llm_manager_agent.py`
-* **What it does**: Implements the Multi-Agent System (MAS) orchestrating layer. Defines the central coordinator `LLMManagerAgent` and five specialist worker agents (`LineAgent`, `ForecastAgent`, `DERAgent`, `StorageAgent`, `ComplianceAgent`) that communicate via structured prompt payloads to coordinate scoping.
-* **Dependencies**:
-  - `llm/client.py` (LLM communication gateway)
+* **`llm_manager_agent.py`**: The cognitive orchestrator. It receives a grid state payload, computes a deterministic PTDF `active_scope` of Controllable Gens, and instantiates localized agents per-event (e.g. `LineAgent`, `ForecastAgent`). It also computes a deterministic 4-role assignment (`Primary`, `Support`, `Monitor-only`, `Exempt`) where the number of Primary agents (`k`) scales with event severity (number of congested lines): $k = \min(\text{severity}, \max(1, |\text{active\_scope}| // 2))$. Finally, it formats this context and delegates algorithm and tariff adjustments to Gemini 2.5 Flash.
+* **`validate_llm_decision.py`**: The failsafe layer. Enforces 6 deterministic rules (Rule 1: non-empty scope, Rule 2: valid bounds/exempt scope, Rule 2b: exempt roles, Rule 2c: PTDF consistency, Rule 2d: severity-scaled Primary count limit, Rule 3: highest sensitivity inclusion, Rule 4: headroom check) plus a Newton-Raphson feasibility check (Rule 5) that acts as the ultimate physical guardrail before the heavy optimization solvers run.way)
   - `config/env.py`
 * **Mathematical Formulas**:
   - Implements **Union Scoping**: The LLM forms the active agent scope by selecting agents that satisfy $g \in \{g \mid \exists l \in L_{\text{congested}} \text{ s.t. } \frac{|M_{l, g}|}{\max_k |M_{k}|} \ge \theta\}$.
@@ -177,3 +176,25 @@ graph TD
 5. **Safety Gate Validation**: [`validate_llm_decision.py`](file:///c:/Users/saisi/OneDrive/Desktop/janardhan_sir_grid_pricing_agent_reserch/validate_llm_decision.py) intercepts the LLM output and executes 4 physical guardrail checks. If a check fails, it forces a fallback to the offline deterministic PTDF-threshold scope.
 6. **PSO Optimization**: [`main_llm_orchestrated.py`](file:///c:/Users/saisi/OneDrive/Desktop/janardhan_sir_grid_pricing_agent_reserch/main_llm_orchestrated.py) runs PSO on the active generator subset, initializing 20% of particles around the workers' proposed bids. Early stopping terminates the solver immediately once cost convergence criteria are met.
 7. **Execution & Reporting**: The final dispatch is updated in the pandapower network, a final AC verification load flow is executed, and logs are saved.
+
+---
+
+## 3. Newton-Raphson AC Power Flow Configuration
+
+Across the MAS-PSO repository, grid physics calculations are solved using consistent power flow settings to prevent numerical drift or mismatched optimization baselines. The table below details the explicit solver configurations used in each script:
+
+| Script / Component | Solver Function | Explicit Algorithm | Target Tolerance | Numba Compilation |
+| :--- | :--- | :--- | :--- | :--- |
+| `baseline_replication.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `scoped_replication.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `validate_llm_decision.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `main_llm_orchestrated.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `resolve_grid_congestion.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `app_copilot.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `compare_results.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Default) | Enabled (`numba=USE_NUMBA`) |
+| `run_shadow_ablation.py` | `pp.runpp()`, `pp.runopp()` | Newton-Raphson (`algorithm="nr"`), Default OPF | `1e-6` MVA (Default) | Enabled for PF, Disabled for OPF |
+| `gridpulse/core/sim_engine.py` | `pp.runpp()`, `pp.runopp()` | Newton-Raphson (`algorithm="nr"`), Default OPF | `1e-6` MVA (Default) | Disabled (`numba=False`) |
+| `gridpulse/tests/test_physics_validation.py` | `pp.runpp()` | Newton-Raphson (`algorithm="nr"`) | `1e-6` MVA (Explicit) | Disabled (Standard run) |
+
+**Consistency Check Verification**: All transmission-level load flows solved on `case30` and `case57` call Newton-Raphson (`algorithm="nr"`) explicitly, utilizing the same default convergence tolerance (`1e-6` MVA). This rules out numerical algorithm mismatch or tolerance relaxation as the source of replication deviations.
+

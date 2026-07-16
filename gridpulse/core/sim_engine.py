@@ -31,7 +31,7 @@ class GridSim:
             raise ValueError(f"Unknown network name: {self.net_name}")
             
         # Calibrate line capacities max_i_ka to provide 1.35x headroom on nominal load
-        pp.runpp(self.net, numba=False)
+        pp.runpp(self.net, algorithm="nr", numba=False)
         self.net.line["max_i_ka"] = self.net.res_line.i_ka * 1.35
             
         # Extract zone mappings
@@ -113,7 +113,7 @@ class GridSim:
     def run_power_flow(self):
         """Run AC power flow and return convergence status."""
         try:
-            pp.runpp(self.net, numba=False)
+            pp.runpp(self.net, algorithm="nr", numba=False)
             self.last_load_flow_converged = True
         except Exception:
             self.last_load_flow_converged = False
@@ -139,7 +139,7 @@ class GridSim:
         """
         if not self.last_load_flow_converged:
             # Run a quick backup run to make sure _ppc is populated
-            pp.runpp(self.net, numba=False)
+            pp.runpp(self.net, algorithm="nr", numba=False)
             
         ppc = self.net._ppc
         baseMVA = ppc["baseMVA"]

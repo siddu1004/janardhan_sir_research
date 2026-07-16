@@ -334,7 +334,7 @@ class TestComplianceAgent:
             proposed_roles={"0": "Primary reducer", "4": "Support reducer"}
         )
         assert fallback is True, "Priced role assigned to exempt gen must be rejected"
-        assert "prices exempt generator" in reason.lower()
+        assert "prices protected/exempt generator" in reason.lower()
 
     @patch("validate_llm_decision.run_pso_validation", return_value=True)
     def test_coverage_check_and_auto_expansion(self, mock_pso, simple_ptdf_matrix, simple_gen_states, pmin, pmax, p_base):

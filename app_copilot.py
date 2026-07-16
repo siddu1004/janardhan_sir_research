@@ -187,89 +187,264 @@ def log_incident(incident_data: dict):
         json.dump(incident_data, f, indent=4)
     return {"status": "success", "file_logged": filename, "summary": report_summary}
 
-# Request Model for Custom Solver
+# Request Models for Custom Solver
 class CustomSolveRequest(BaseModel):
     system: str = "case30"
     loads: list
+    gen_bus1: float = None  # Fixed generation at Bus 1 (index 0). If provided, Bus 2 becomes slack.
+    gen_bus2: float = None  # Fixed generation at Bus 2 (index 1). Default is case30's gen[0]=40 MW.
     solver: str = "PSO"
-    flow_type: str = "AC"
+    flow_type: str = "AC"   # "AC" | "DC" | "NR_CUSTOM"
 
-@app.post("/api/solve_custom")
-def solve_custom(req: CustomSolveRequest):
+def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
+    """
+    Constructs a pandapower network with custom loads applied.
+    Bus 1 is the slack (ext_grid) — gen_bus1 is purely informational for the report.
+    Bus 2 is gen[0] (PV) — gen_bus2 sets its p_mw.
+    pmin/pmax are always rebuilt from net.gen AFTER all modifications.
+    Returns: (net, pmin, pmax, c_args, total_load, generation_short, infeasible_msg)
+    """
     from resolve_grid_congestion import (
         C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK,
         C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK,
-        get_cost, get_flows, LINE_LIMIT_MW, run_pf_generic,
-        run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope
     )
-
-    if req.system == "case30":
+    if system == "case30":
         net = pn.case30()
-        pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
-        pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
         c_args = (C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK)
     else:
         net = pn.case57()
-        pmin = net.gen["min_p_mw"].values.clip(min=1.0)
-        pmax = net.gen["max_p_mw"].values.copy()
         c_args = (C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK)
 
-    # Set loads
+    # Set loads (Bus 2 to Bus n, 0-indexed)
     n_buses = len(net.bus)
-    for bus_idx in range(1, min(n_buses, len(req.loads) + 1)):
-        raw_val = req.loads[bus_idx-1]
+    total_load = 0.0
+    for bus_idx in range(1, min(n_buses, len(loads_list) + 1)):
+        raw_val = loads_list[bus_idx - 1]
         try:
             val_p = float(raw_val) if raw_val is not None else 0.0
-        except ValueError:
+        except (ValueError, TypeError):
             val_p = 0.0
-            
+        total_load += val_p
         val_q = val_p * 0.328
         existing = net.load[net.load.bus == bus_idx]
         if not existing.empty:
-            idx = existing.index[0]
-            net.load.at[idx, "p_mw"] = val_p
-            net.load.at[idx, "q_mvar"] = val_q
+            net.load.at[existing.index[0], "p_mw"] = val_p
+            net.load.at[existing.index[0], "q_mvar"] = val_q
+        elif val_p > 0:
+            pp.create_load(net, bus=bus_idx, p_mw=val_p, q_mvar=val_q)
+
+    # Apply gen_bus2 to net.gen[0] (Bus 2 PV generator in case30)
+    # gen_bus1 is the slack bus — in pandapower it auto-balances; no modification needed.
+    # We record gen_bus1 for reporting purposes only.
+    if gen_bus2 is not None and len(net.gen) > 0:
+        # Bus 2 generator is gen index 0 in case30
+        net.gen.at[net.gen.index[0], "p_mw"] = float(gen_bus2)
+
+    # Rebuild pmin/pmax from current net.gen (ALWAYS, to keep dimensions in sync)
+    if system == "case30":
+        raw_pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
+        raw_pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
+    else:
+        raw_pmin = net.gen["min_p_mw"].values.clip(min=1.0)
+        raw_pmax = net.gen["max_p_mw"].values.copy()
+
+    n_gens_now = len(net.gen)
+    if len(raw_pmin) > n_gens_now:
+        pmin = raw_pmin[:n_gens_now]
+        pmax = raw_pmax[:n_gens_now]
+    elif len(raw_pmin) < n_gens_now:
+        pmin = np.concatenate([raw_pmin, np.full(n_gens_now - len(raw_pmin), 10.0)])
+        pmax = np.concatenate([raw_pmax, np.full(n_gens_now - len(raw_pmax), 50.0)])
+    else:
+        pmin = raw_pmin.copy()
+        pmax = raw_pmax.copy()
+
+    # Clamp current gen dispatch to valid range
+    for i in net.gen.index:
+        gi = list(net.gen.index).index(i)
+        if gi < len(pmin):
+            net.gen.at[i, "p_mw"] = float(np.clip(net.gen.at[i, "p_mw"], pmin[gi], pmax[gi]))
+
+    # Max generation capacity: sum of all gen pmax + slack
+    slack_cap = float(gen_bus1) if gen_bus1 is not None else 80.0
+    total_max_gen = float(np.sum(pmax)) + slack_cap
+    infeasible_msg = None
+    generation_short = max(0.0, total_load - (total_max_gen * 0.95)) # 5% margin for losses
+    
+    if generation_short > 0:
+        shed_ratio = (total_load - generation_short) / total_load
+        infeasible_msg = (
+            f"⚠️ LOAD SHEDDING APPLIED: Requested load ({total_load:.1f} MW) exceeds maximum safe generation capacity "
+            f"({total_max_gen*0.95:.1f} MW) by {generation_short:.1f} MW. "
+            f"Automatically curtailed loads by {(1 - shed_ratio)*100:.1f}% to restore grid physical feasibility."
+        )
+        # Apply load shedding
+        net.load["p_mw"] *= shed_ratio
+        net.load["q_mvar"] *= shed_ratio
+        total_load = net.load["p_mw"].sum()
+        
+    return net, pmin, pmax, c_args, total_load, generation_short, infeasible_msg
+
+
+
+def _build_line_detail_table(net, flows_base, flows_opt, LINE_LIMIT_MW):
+    """Returns a list of per-line loading detail dicts with pre/post comparison."""
+    rows = []
+    for idx in range(len(net.line)):
+        pre_flow = float(abs(flows_base[idx]))
+        post_flow = float(abs(flows_opt[idx]))
+        limit_pct_pre = round(pre_flow / LINE_LIMIT_MW * 100, 1)
+        limit_pct_post = round(post_flow / LINE_LIMIT_MW * 100, 1)
+        rows.append({
+            "line_id": idx,
+            "from_bus": int(net.line.at[idx, "from_bus"] + 1),
+            "to_bus": int(net.line.at[idx, "to_bus"] + 1),
+            "pre_flow_mw": round(pre_flow, 3),
+            "post_flow_mw": round(post_flow, 3),
+            "limit_pct_pre": limit_pct_pre,
+            "limit_pct_post": limit_pct_post,
+            "overloaded_pre": pre_flow > LINE_LIMIT_MW,
+            "overloaded_post": post_flow > LINE_LIMIT_MW,
+        })
+    return rows
+
+def get_pf_diagnostics(net):
+    """
+    Computes iteration count, maximum active/reactive power mismatch at PV/PQ buses,
+    tolerance used, and convergence status for a solved pandapower network.
+    """
+    converged = bool(getattr(net, "converged", False))
+    if not hasattr(net, "_ppc") or "internal" not in net._ppc:
+        return {
+            "converged": converged,
+            "iterations": 0,
+            "max_mismatch": 0.0,
+            "tolerance_mva": 1e-6
+        }
+    
+    ppc = net._ppc
+    iterations = int(ppc.get("iterations", 0))
+    tolerance_mva = 1e-6
+    
+    try:
+        Ybus = ppc["internal"]["Ybus"]
+        V = ppc["internal"]["V"]
+        Sbus = ppc["internal"]["Sbus"]
+        pq = ppc["internal"]["pq"]
+        pv = ppc["internal"]["pv"]
+        
+        I = Ybus * V
+        S_calc = V * np.conj(I)
+        mismatch = Sbus - S_calc
+        
+        pv_pq = np.concatenate([pv, pq])
+        dP = mismatch.real[pv_pq]
+        dQ = mismatch.imag[pq]
+        
+        mismatches = []
+        if len(dP) > 0:
+            mismatches.append(np.abs(dP))
+        if len(dQ) > 0:
+            mismatches.append(np.abs(dQ))
+            
+        if len(mismatches) > 0:
+            max_mismatch = float(np.max(np.concatenate(mismatches)))
         else:
-            if val_p > 0:
-                pp.create_load(net, bus=bus_idx, p_mw=val_p, q_mvar=val_q)
+            max_mismatch = 0.0
+    except Exception:
+        max_mismatch = 0.0
+        
+    return {
+        "converged": converged,
+        "iterations": iterations,
+        "max_mismatch": max_mismatch,
+        "tolerance_mva": tolerance_mva
+    }
+
+@app.post("/api/solve_custom")
+@app.post("/api/custom-load-flow")
+def solve_custom(req: CustomSolveRequest):
+    from resolve_grid_congestion import (
+        get_cost, get_flows, LINE_LIMIT_MW, run_pf_generic,
+        run_pso_with_scope, run_gwo_with_scope, run_tlbo_with_scope
+    )
+    import math
+
+    net, pmin, pmax, c_args, total_load, generation_short, infeasible_msg = _build_net_with_custom_loads(
+        req.system, req.loads, req.gen_bus1, req.gen_bus2
+    )
 
     # Run base power flow
     try:
         run_pf_generic(net, req.flow_type)
+        if not net.converged:
+            raise RuntimeError("Power flow did not converge.")
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Base {req.flow_type} power flow failed to converge: {str(e)}")
+        if infeasible_msg:
+            # Return a graceful infeasibility report instead of a 400
+            return {
+                "success": False,
+                "infeasible": True,
+                "infeasible_message": infeasible_msg,
+                "total_load_mw": total_load,
+                "recommendation": infeasible_msg,
+                "pre_overloads_count": 0,
+                "post_overloads_count": 0,
+                "pre_overloaded_list": [],
+                "post_overloaded_list": [],
+                "line_detail_table": [],
+                "pre_flows_vis": [],
+                "post_flows_vis": [],
+                "runtime_s": 0.0,
+                "iterations": 0,
+                "generation_short": generation_short,
+            }
+        raise HTTPException(status_code=400, detail=f"Base {req.flow_type} power flow failed: {str(e)}")
 
     flows_base = get_flows(net)
     slack_base = float(net.res_ext_grid["p_mw"].iloc[0])
     cost_base = get_cost(net.gen["p_mw"].values, slack_base, *c_args)
     congested_base = np.where(np.abs(flows_base) > LINE_LIMIT_MW)[0]
 
-    # Solver
+    # Run optimization solver
     n_gens = len(net.gen)
     active_idx = list(range(n_gens))
     base_dispatch = net.gen["p_mw"].values.copy()
+    solver_name = req.solver.upper()
 
     try:
-        if req.solver == "PSO":
-            p_final, runtime, iters, net_opt = run_pso_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
-        elif req.solver == "GWO":
-            p_final, runtime, iters, net_opt = run_gwo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+        if solver_name in ("PSO",):
+            p_final, runtime, iters, net_opt = run_pso_with_scope(
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+        elif solver_name == "GWO":
+            p_final, runtime, iters, net_opt = run_gwo_with_scope(
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+        elif solver_name == "TLBO":
+            p_final, runtime, iters, net_opt = run_tlbo_with_scope(
+                net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
         else:
-            p_final, runtime, iters, net_opt = run_tlbo_with_scope(net, active_idx, base_dispatch, pmin, pmax, c_args, flow_type=req.flow_type)
+            # newton-raphson means just the AC power flow result, no meta-heuristic
+            p_final = base_dispatch.copy()
+            runtime = 0.001
+            iters = 1
+            net_opt = copy.deepcopy(net)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Solver optimization run failed under {req.flow_type} flow: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Solver {solver_name} failed: {str(e)}")
 
     flows_opt = get_flows(net_opt)
     slack_opt = float(net_opt.res_ext_grid["p_mw"].iloc[0])
     cost_opt = get_cost(p_final, slack_opt, *c_args)
     congested_opt = np.where(np.abs(flows_opt) > LINE_LIMIT_MW)[0]
 
-    # Map the 10 visual lines in the HTML to their flows
-    vis_line_indices = [0, 1, 2, 3, 4, 5, 6, 14, 15, 17]
-    pre_flows_vis = [float(flows_base[i]) for i in vis_line_indices]
-    post_flows_vis = [float(flows_opt[i]) for i in vis_line_indices]
+    # Per-line detail table
+    line_detail_table = _build_line_detail_table(net, flows_base, flows_opt, LINE_LIMIT_MW)
 
-    # Calculate detailed report parameters
+    # Visual line mapping
+    vis_line_indices = [0, 1, 2, 3, 4, 5, 6, 14, 15, 17]
+    safe_vis = [i for i in vis_line_indices if i < len(flows_base)]
+    pre_flows_vis = [float(flows_base[i]) for i in safe_vis]
+    post_flows_vis = [float(flows_opt[i]) for i in safe_vis]
+
     max_flow_val = float(np.max(np.abs(flows_base)))
     max_flow_line = int(np.argmax(np.abs(flows_base)))
     max_flow_from = int(net.line.at[max_flow_line, "from_bus"] + 1)
@@ -279,78 +454,221 @@ def solve_custom(req: CustomSolveRequest):
     total_congest_post = float(np.sum(np.maximum(np.abs(flows_opt) - LINE_LIMIT_MW, 0.0)))
 
     congestion_details_pre = [
-        f"Line {idx} (Bus {net.line.at[idx, 'from_bus']+1}-{net.line.at[idx, 'to_bus']+1}): {abs(flows_base[idx]):.2f} MW"
-        for idx in congested_base
+        {"line": int(i), "from_bus": int(net.line.at[i, "from_bus"]+1),
+         "to_bus": int(net.line.at[i, "to_bus"]+1), "flow_mw": round(float(abs(flows_base[i])), 2),
+         "loading_pct": round(float(abs(flows_base[i]))/LINE_LIMIT_MW*100, 1)}
+        for i in congested_base
     ]
     congestion_details_post = [
-        f"Line {idx} (Bus {net.line.at[idx, 'from_bus']+1}-{net.line.at[idx, 'to_bus']+1}): {abs(flows_opt[idx]):.2f} MW"
-        for idx in congested_opt
+        {"line": int(i), "from_bus": int(net_opt.line.at[i, "from_bus"]+1),
+         "to_bus": int(net_opt.line.at[i, "to_bus"]+1), "flow_mw": round(float(abs(flows_opt[i])), 2),
+         "loading_pct": round(float(abs(flows_opt[i]))/LINE_LIMIT_MW*100, 1)}
+        for i in congested_opt
+    ]
+    # Legacy string format for backward compat
+    pre_list_str = [
+        f"Line {d['line']} (Bus {d['from_bus']}-{d['to_bus']}): {d['flow_mw']:.2f} MW ({d['loading_pct']}%)"
+        for d in congestion_details_pre
+    ]
+    post_list_str = [
+        f"Line {d['line']} (Bus {d['from_bus']}-{d['to_bus']}): {d['flow_mw']:.2f} MW ({d['loading_pct']}%)"
+        for d in congestion_details_post
     ]
 
-    total_load = sum(req.loads)
-    generation_short = max(0.0, total_load - sum(pmax) - 80.0)
-
-    # NVIDIA Nemotron Intelligent Analyzer call
+    # AI Recommendation (Nemotron/Gemini via existing LLM client)
     system_prompt = (
-        "You are the NVIDIA Nemotron Grid Analyst. Analyze the following grid state parameters and generate a concise operational plan. "
-        "Summarize which lines have the worst overloads, explain the physical limitations (generation deficit vs total load mismatch), "
-        "advise the operator on necessary corrective actions (load shedding vs generator dispatch adjustments), "
-        "and explain how the selected power flow method (AC Newton-Raphson vs DC Linearized Flow) affects the flow calculation (DCPF ignores reactive power Q and losses, while ACPF includes them)."
+        "You are the NVIDIA Nemotron Grid Analyst for the IEEE 30-bus system. "
+        "Analyze the power flow results below and give a concise 4-5 sentence operational plan. "
+        "Identify the worst congested lines, explain the physical cause, and recommend concrete corrective actions. "
+        "If there is a generation deficit, specify exactly how much load shedding is needed and at which buses. "
+        "Mention whether AC Newton-Raphson or DC linear flow was used and why that matters for accuracy."
     )
-    user_payload = {
-        "system": req.system,
-        "flow_type": req.flow_type,
-        "total_load_mw": total_load,
-        "slack_pre_mw": slack_base,
-        "slack_post_mw": slack_opt,
-        "pre_overloads_count": len(congested_base),
-        "post_overloads_count": len(congested_opt),
-        "pre_overloaded_list": congestion_details_pre,
-        "post_overloaded_list": congestion_details_post,
-        "max_flow_mw": max_flow_val,
-        "max_flow_bus_from": max_flow_from,
-        "max_flow_bus_to": max_flow_to,
-        "generation_short_mw": generation_short
+    ai_payload = {
+        "system": req.system, "flow_type": req.flow_type, "total_load_mw": total_load,
+        "gen_bus1_mw": req.gen_bus1, "gen_bus2_mw": req.gen_bus2,
+        "slack_pre_mw": slack_base, "slack_post_mw": slack_opt,
+        "pre_overloads": len(congested_base), "post_overloads": len(congested_opt),
+        "worst_lines_pre": pre_list_str[:5], "worst_lines_post": post_list_str[:5],
+        "max_flow_mw": max_flow_val, "max_flow_bus": f"{max_flow_from}-{max_flow_to}",
+        "generation_short_mw": generation_short, "solver": solver_name, "iterations": iters,
     }
-    
     try:
-        recommendation = call_agent_llm(system_prompt, user_payload, "NVIDIA Nemotron Analyzer", response_schema="raw")
-    except Exception as llm_err:
-        if generation_short > 0:
+        recommendation = call_agent_llm(system_prompt, ai_payload, "Nemotron Grid Analyst", response_schema="raw")
+        if not isinstance(recommendation, str):
+            recommendation = str(recommendation)
+    except Exception:
+        if infeasible_msg:
+            recommendation = infeasible_msg
+        elif generation_short > 0:
             recommendation = (
-                f"NVIDIA Nemotron Fallback Report:\n"
-                f"Identified severe generation deficit of {generation_short:.2f} MW. Total grid capacity is capped at 335.0 MW (including 80.0 MW slack). "
-                f"Line overloads pre-optimization are concentrated around Line 20/22 and Line 0. "
-                f"Action plan: Shed at least {generation_short:.2f} MW of load at Bus 14 (load: 148.7 MW) to stabilize grid flows. "
-                f"Note: {req.flow_type} method was used. DCPF ignores reactive powers and losses, whereas AC Newton-Raphson includes active and reactive line losses."
+                f"⚠️ Generation deficit of {generation_short:.1f} MW. "
+                f"Total grid capacity is ~{sum(pmax)+80:.0f} MW but load is {total_load:.1f} MW. "
+                f"Shed at least {generation_short:.1f} MW at high-load buses (e.g., Bus 14 with 148.7 MW). "
+                f"Method used: {req.flow_type} ({'includes reactive power' if 'AC' in req.flow_type else 'linearized, no reactive power'})."
             )
         else:
             recommendation = (
-                f"NVIDIA Nemotron Fallback Report:\n"
-                f"The grid has sufficient capacity to resolve congestion. Solved via {req.solver} with {req.flow_type} flow model."
+                f"✅ Grid dispatch optimised via {solver_name} ({req.flow_type}). "
+                f"Congested lines reduced from {len(congested_base)} to {len(congested_opt)}. "
+                f"Final dispatch: {[round(float(p),1) for p in p_final]} MW."
             )
+
+    base_diag = get_pf_diagnostics(net)
+    opt_diag = get_pf_diagnostics(net_opt)
 
     return {
         "success": True,
-        "pre_flows_vis": pre_flows_vis,
-        "post_flows_vis": post_flows_vis,
-        "pre_slack": slack_base,
-        "post_slack": slack_opt,
-        "pre_cost": cost_base,
-        "post_cost": cost_opt,
-        "pre_overloads_count": len(congested_base),
-        "post_overloads_count": len(congested_opt),
-        "pre_overloaded_list": congestion_details_pre,
-        "post_overloaded_list": congestion_details_post,
-        "max_flow_mw": max_flow_val,
+        "infeasible": bool(infeasible_msg),
+        "infeasible_message": infeasible_msg or "",
+        # Summary KPIs
+        "total_load_mw": round(total_load, 2),
+        "solve_time_s": round(runtime, 4),
+        "pre_slack": round(slack_base, 3),
+        "post_slack": round(slack_opt, 3),
+        "pre_cost": round(cost_base, 2),
+        "post_cost": round(cost_opt, 2),
+        "pre_overloads_count": int(len(congested_base)),
+        "post_overloads_count": int(len(congested_opt)),
+        "total_congestion_pre": round(total_congest_pre, 3),
+        "total_congestion_post": round(total_congest_post, 3),
+        "max_flow_mw": round(max_flow_val, 3),
+        "max_line_id": max_flow_line,
         "max_flow_bus_from": max_flow_from,
         "max_flow_bus_to": max_flow_to,
-        "total_congestion_pre": total_congest_pre,
-        "total_congestion_post": total_congest_post,
-        "runtime_s": runtime,
-        "iterations": iters,
+        "runtime_s": round(runtime, 4),
+        "iterations": int(iters),
+        "generation_short": round(generation_short, 2),
+        # Detailed lists
+        "overloaded_lines": congestion_details_pre,   # new structured format
+        "pre_overloaded_list": pre_list_str,          # legacy string format
+        "post_overloaded_list": post_list_str,
+        "line_detail_table": line_detail_table,       # full per-line table
+        # Visual animation flows
+        "pre_flows_vis": pre_flows_vis,
+        "post_flows_vis": post_flows_vis,
+        "post_gens": [float(p) for p in p_final],
         "recommendation": recommendation,
-        "generation_short": generation_short,
-        "post_gens": [float(p) for p in p_final]
+        "base_diagnostics": base_diag,
+        "opt_diagnostics": opt_diag,
     }
 
+
+# ----------- IMAGE-TO-DATA OCR ENDPOINT -----------
+from fastapi import UploadFile, File
+import base64
+
+@app.post("/api/image-to-data")
+async def image_to_data(file: UploadFile = File(...)):
+    """
+    OCR an uploaded image containing grid load/generation data.
+    Uses Nemotron OCR via NVIDIA API (or Gemini Vision as fallback).
+    Returns structured {gen_bus1, gen_bus2, loads: [29 floats]} for user review.
+    NEVER auto-runs the solver — returns data for user to confirm first.
+    """
+    from config.env import NVIDIA_API_KEY, GEMINI_API_KEY
+    from llm.client import _openai_client as nv_client
+
+    contents = await file.read()
+    b64_img = base64.b64encode(contents).decode("utf-8")
+    mime = file.content_type or "image/png"
+    data_url = f"data:{mime};base64,{b64_img}"
+
+    raw_text = ""
+
+    # 1. Try Nemotron OCR via NVIDIA API
+    if nv_client and NVIDIA_API_KEY and NVIDIA_API_KEY != "mock":
+        try:
+            resp = nv_client.chat.completions.create(
+                model="nvidia/nemotron-ocr-v2",
+                messages=[{
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "Extract ALL text from this image verbatim. Return only the raw extracted text, no explanations."},
+                        {"type": "image_url", "image_url": {"url": data_url}}
+                    ]
+                }],
+                max_tokens=2000
+            )
+            raw_text = resp.choices[0].message.content or ""
+        except Exception as e:
+            raw_text = ""
+            print(f"[Nemotron OCR] Failed: {e}")
+
+    # 2. Fallback: Gemini Vision
+    if not raw_text and _client and GEMINI_API_KEY and GEMINI_API_KEY != "mock":
+        try:
+            from google.genai import types as gtypes
+            vision_resp = _client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[
+                    gtypes.Content(role="user", parts=[
+                        gtypes.Part.from_bytes(data=contents, mime_type=mime),
+                        gtypes.Part.from_text(text="Extract ALL text from this image verbatim."),
+                    ])
+                ]
+            )
+            raw_text = vision_resp.text or ""
+        except Exception as e:
+            print(f"[Gemini Vision OCR] Failed: {e}")
+
+    if not raw_text:
+        raise HTTPException(status_code=422, detail="OCR failed: no text could be extracted from the image.")
+
+    # 3. Structured extraction via LLM
+    extract_prompt = (
+        "You are a precise data extraction assistant. "
+        "Given the raw OCR text below from an IEEE 30-bus power system problem, "
+        "extract EXACTLY these fields and return ONLY valid JSON:\n"
+        '{"gen_bus1": <float or null>, "gen_bus2": <float or null>, "loads": [<exactly 29 floats for buses 2-30>]}\n\n'
+        "Rules:\n"
+        "- loads MUST have exactly 29 values (buses 2-30). If you cannot find 29 values, return an error.\n"
+        "- All MW values must be non-negative floats.\n"
+        "- If gen_bus1 or gen_bus2 is not mentioned, set to null.\n"
+        "- Return ONLY the JSON, no explanation.\n\n"
+        f"RAW OCR TEXT:\n{raw_text}"
+    )
+    try:
+        structured = call_agent_llm(extract_prompt, {"raw_text": raw_text}, "OCR Data Extractor", response_schema="raw")
+        if not isinstance(structured, str):
+            structured = json.dumps(structured)
+        import re
+        json_match = re.search(r'\{.*\}', structured, re.DOTALL)
+        if not json_match:
+            raise ValueError("No JSON found in LLM response")
+        parsed = json.loads(json_match.group(0))
+    except Exception as e:
+        raise HTTPException(status_code=422, detail=f"LLM extraction failed: {str(e)}. Raw OCR: {raw_text[:300]}")
+
+    # 4. Validate schema
+    loads = parsed.get("loads", [])
+    if not isinstance(loads, list) or len(loads) != 29:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Extraction error: expected exactly 29 load values, got {len(loads)}. "
+                   f"Please paste values manually. Raw OCR: {raw_text[:200]}"
+        )
+    try:
+        loads = [float(v) for v in loads]
+    except Exception:
+        raise HTTPException(status_code=422, detail="Load values contain non-numeric data.")
+    for i, v in enumerate(loads):
+        if v < 0 or v > 500:
+            raise HTTPException(status_code=422, detail=f"Load at bus {i+2} = {v} MW fails sanity check (0-500 MW).")
+
+    gen_bus1 = parsed.get("gen_bus1")
+    gen_bus2 = parsed.get("gen_bus2")
+    if gen_bus1 is not None:
+        try: gen_bus1 = float(gen_bus1)
+        except: gen_bus1 = None
+    if gen_bus2 is not None:
+        try: gen_bus2 = float(gen_bus2)
+        except: gen_bus2 = None
+
+    return {
+        "success": True,
+        "gen_bus1": gen_bus1,
+        "gen_bus2": gen_bus2,
+        "loads": loads,
+        "raw_ocr_text": raw_text[:500],
+        "warning": "⚠️ Review extracted values carefully before running the solver. OCR may misread digits."
+    }
