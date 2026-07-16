@@ -193,16 +193,16 @@ class CustomSolveRequest(BaseModel):
     loads: list
     gen_bus1: float = None  # Fixed generation at Bus 1 (index 0). If provided, Bus 2 becomes slack.
     gen_bus2: float = None  # Fixed generation at Bus 2 (index 1). Default is case30's gen[0]=40 MW.
+    slack_bus: int = 1      # 1 or 2
     solver: str = "PSO"
     flow_type: str = "AC"   # "AC" | "DC" | "NR_CUSTOM"
 
-def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
+def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2, slack_bus=1):
     """
     Constructs a pandapower network with custom loads applied.
-    Bus 1 is the slack (ext_grid) — gen_bus1 is purely informational for the report.
-    Bus 2 is gen[0] (PV) — gen_bus2 sets its p_mw.
-    pmin/pmax are always rebuilt from net.gen AFTER all modifications.
-    Returns: (net, pmin, pmax, c_args, total_load, generation_short, infeasible_msg)
+    Slack Bus configuration:
+    - If slack_bus == 1 (default): Bus 1 is slack (ext_grid). gen_bus2 sets Gen 1 (Bus 2) p_mw.
+    - If slack_bus == 2: Bus 2 becomes the slack bus (ext_grid at Bus 2). Bus 1 becomes PV generator with dispatch gen_bus1.
     """
     from resolve_grid_congestion import (
         C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK,
@@ -210,7 +210,30 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
     )
     if system == "case30":
         net = pn.case30()
-        c_args = (C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK)
+        if slack_bus == 2:
+            # Swap Slack bus to Bus 2 (index 1)
+            bus1_idx = net.bus.index[0]
+            bus2_idx = net.bus.index[1]
+            g2_idx = net.gen[net.gen.bus == bus2_idx].index
+            
+            p_bus1 = float(gen_bus1) if gen_bus1 is not None else 80.0
+            
+            # Delete Slack at Bus 1 using standard pandas drop
+            net.ext_grid = net.ext_grid.drop(0)
+            # Create Slack at Bus 2
+            pp.create_ext_grid(net, bus=bus2_idx, vm_pu=1.0, name="Slack Bus 2")
+            # Create PV Generator at Bus 1 (old Slack)
+            pp.create_gen(net, bus=bus1_idx, p_mw=p_bus1, min_p_mw=0.0, max_p_mw=100.0, vm_pu=1.0, name="Gen at Bus 1")
+            # Drop G2 at Bus 2 (now the Slack bus) using standard pandas drop
+            if not g2_idx.empty:
+                net.gen = net.gen.drop(g2_idx[0])
+                
+            new_a = np.array([C30_A_SLACK, C30_A[1], C30_A[2], C30_A[3], C30_A[4]])
+            new_b = np.array([C30_B_SLACK, C30_B[1], C30_B[2], C30_B[3], C30_B[4]])
+            new_c = np.array([C30_C_SLACK, C30_C[1], C30_C[2], C30_C[3], C30_C[4]])
+            c_args = (new_a, new_b, new_c, C30_A[0], C30_B[0], C30_C[0])
+        else:
+            c_args = (C30_A, C30_B, C30_C, C30_A_SLACK, C30_B_SLACK, C30_C_SLACK)
     else:
         net = pn.case57()
         c_args = (C57_A, C57_B, C57_C, C57_A_SLACK, C57_B_SLACK, C57_C_SLACK)
@@ -233,17 +256,18 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
         elif val_p > 0:
             pp.create_load(net, bus=bus_idx, p_mw=val_p, q_mvar=val_q)
 
-    # Apply gen_bus2 to net.gen[0] (Bus 2 PV generator in case30)
-    # gen_bus1 is the slack bus — in pandapower it auto-balances; no modification needed.
-    # We record gen_bus1 for reporting purposes only.
-    if gen_bus2 is not None and len(net.gen) > 0:
-        # Bus 2 generator is gen index 0 in case30
+    # If slack_bus == 1, set gen_bus2 to Gen 1 (Bus 2)
+    if slack_bus == 1 and gen_bus2 is not None and len(net.gen) > 0:
         net.gen.at[net.gen.index[0], "p_mw"] = float(gen_bus2)
 
-    # Rebuild pmin/pmax from current net.gen (ALWAYS, to keep dimensions in sync)
+    # Rebuild pmin/pmax from current net.gen
     if system == "case30":
-        raw_pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
-        raw_pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
+        if slack_bus == 2:
+            raw_pmin = np.array([0.0, 15.0, 10.0, 10.0, 12.0])
+            raw_pmax = np.array([100.0, 50.0, 55.0, 30.0, 40.0])
+        else:
+            raw_pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
+            raw_pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
     else:
         raw_pmin = net.gen["min_p_mw"].values.clip(min=1.0)
         raw_pmax = net.gen["max_p_mw"].values.copy()
@@ -266,10 +290,10 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
             net.gen.at[i, "p_mw"] = float(np.clip(net.gen.at[i, "p_mw"], pmin[gi], pmax[gi]))
 
     # Max generation capacity: sum of all gen pmax + slack
-    slack_cap = float(gen_bus1) if gen_bus1 is not None else 80.0
+    slack_cap = float(gen_bus1) if (slack_bus == 2 and gen_bus1 is not None) else 80.0
     total_max_gen = float(np.sum(pmax)) + slack_cap
     infeasible_msg = None
-    generation_short = max(0.0, total_load - (total_max_gen * 0.95)) # 5% margin for losses
+    generation_short = max(0.0, total_load - (total_max_gen * 0.95))
     
     if generation_short > 0:
         shed_ratio = (total_load - generation_short) / total_load
@@ -278,7 +302,6 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2):
             f"({total_max_gen*0.95:.1f} MW) by {generation_short:.1f} MW. "
             f"Automatically curtailed loads by {(1 - shed_ratio)*100:.1f}% to restore grid physical feasibility."
         )
-        # Apply load shedding
         net.load["p_mw"] *= shed_ratio
         net.load["q_mvar"] *= shed_ratio
         total_load = net.load["p_mw"].sum()
@@ -371,7 +394,7 @@ def solve_custom(req: CustomSolveRequest):
     import math
 
     net, pmin, pmax, c_args, total_load, generation_short, infeasible_msg = _build_net_with_custom_loads(
-        req.system, req.loads, req.gen_bus1, req.gen_bus2
+        req.system, req.loads, req.gen_bus1, req.gen_bus2, slack_bus=req.slack_bus
     )
 
     # Run base power flow

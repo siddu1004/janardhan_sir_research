@@ -277,7 +277,13 @@
         <div style="display:flex; flex-direction:column; gap:10px;">
           <!-- Generation inputs row -->
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <label style="color:var(--muted);font-size:12px;">Bus 1 Gen (MW): <input id="genBus1Input" type="number" min="0" max="600" step="0.1" placeholder="383.9" style="width:85px;font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;"></label>
+            <label style="color:var(--muted);font-size:12px;">Slack Bus: 
+              <select id="slackBusSelect" onchange="toggleSlackInputs()" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;cursor:pointer;">
+                <option value="1" selected>Bus 1</option>
+                <option value="2">Bus 2</option>
+              </select>
+            </label>
+            <label style="color:var(--muted);font-size:12px;">Bus 1 Gen (MW): <input id="genBus1Input" type="number" min="0" max="600" step="0.1" placeholder="Slack (Auto)" disabled style="width:90px;font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;"></label>
             <label style="color:var(--muted);font-size:12px;">Bus 2 Gen (MW): <input id="genBus2Input" type="number" min="0" max="200" step="0.1" placeholder="40.0" style="width:85px;font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:6px;padding:4px 8px;outline:none;"></label>
             <select id="customFlowType" style="font-family:var(--sans);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:6px 12px;cursor:pointer;outline:none;">
               <option value="AC">AC Newton-Raphson</option>
@@ -1077,6 +1083,28 @@ function adjustGenDispatch(value) {
 }
 
 /* ---- Custom Grid Solver ---- */
+function toggleSlackInputs() {
+  const slackBus = document.getElementById('slackBusSelect').value;
+  const genBus1 = document.getElementById('genBus1Input');
+  const genBus2 = document.getElementById('genBus2Input');
+  
+  if (slackBus === '1') {
+    genBus1.disabled = true;
+    genBus1.placeholder = 'Slack (Auto)';
+    genBus1.value = '';
+    
+    genBus2.disabled = false;
+    genBus2.placeholder = '40.0';
+  } else {
+    genBus1.disabled = false;
+    genBus1.placeholder = '383.9';
+    
+    genBus2.disabled = true;
+    genBus2.placeholder = 'Slack (Auto)';
+    genBus2.value = '';
+  }
+}
+
 function loadUserCustomPreset() {
   document.getElementById('customLoadsInput').value = "21.7, 2.4, 7.6, 94.2, 0.0, 22.8, 30.0, 0.0, 5.8, 0.0, 11.2, 0.0, 6.2, 148.7, 3.5, 9.0, 3.2, 9.5, 2.2, 17.5, 0.0, 3.2, 8.7, 0.0, 3.5, 0.0, 0.0, 2.4, 10.6";
   log('warn', 'Loaded user custom load profile preset (Total load: 420.1 MW)');
@@ -1101,10 +1129,12 @@ function solveCustomGrid() {
   const solverType = document.getElementById('solverSelect') ? document.getElementById('solverSelect').value : 'PSO';
   const flowType = document.getElementById('customFlowType') ? document.getElementById('customFlowType').value : 'AC';
   const sysType = document.getElementById('simModeSelect') ? (document.getElementById('simModeSelect').value === 'CUSTOM57' ? 'case57' : 'case30') : 'case30';
+  const slackBusRaw = document.getElementById('slackBusSelect') ? document.getElementById('slackBusSelect').value : '1';
+  const slack_bus = parseInt(slackBusRaw);
 
-  log('warn', `⚡ Solving ${sysType} via ${solverType} (${flowType}) | Load=${totalLoad.toFixed(1)} MW | G1=${gen_bus1??'auto'} G2=${gen_bus2??'auto'} MW...`);
+  log('warn', `⚡ Solving ${sysType} via ${solverType} (${flowType}) | Slack Bus=${slack_bus} | Load=${totalLoad.toFixed(1)} MW...`);
 
-  const payload = { system: sysType, loads, solver: solverType, flow_type: flowType };
+  const payload = { system: sysType, loads, solver: solverType, flow_type: flowType, slack_bus: slack_bus };
   if (gen_bus1 !== null) payload.gen_bus1 = gen_bus1;
   if (gen_bus2 !== null) payload.gen_bus2 = gen_bus2;
 

@@ -75,3 +75,24 @@ def test_opf_failsafe_pp():
     success, p_opf, net_opf = run_opf_failsafe_pp(net, pmin, pmax, cost_args)
     assert success is True
     assert len(p_opf) == 5
+
+def test_custom_slack_bus_solver():
+    """Verify that topological slack bus swapping to Bus 2 works correctly."""
+    from app_copilot import _build_net_with_custom_loads
+    import pandapower as pp
+    
+    loads = [0.0] * 29
+    net, pmin, pmax, c_args, total_load, gen_short, msg = _build_net_with_custom_loads(
+        "case30", loads, gen_bus1=50.0, gen_bus2=None, slack_bus=2
+    )
+    
+    # 1. Verify that Slack bus is at Bus 2 (bus index 1 in case30)
+    assert net.ext_grid.bus.iloc[0] == 1
+    # 2. Verify that there is a generator at Bus 1 (bus index 0 in case30)
+    assert 0 in net.gen.bus.values
+    # 3. Verify that the generator at Bus 2 is removed (to avoid dual slack conflict)
+    assert 1 not in net.gen.bus.values
+    # 4. Verify that power flow converges
+    pp.runpp(net, algorithm="nr")
+    assert net.converged is True
+
