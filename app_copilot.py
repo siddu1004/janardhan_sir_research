@@ -2,6 +2,7 @@ import os
 import json
 import time
 import copy
+from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import numpy as np
@@ -191,8 +192,8 @@ def log_incident(incident_data: dict):
 class CustomSolveRequest(BaseModel):
     system: str = "case30"
     loads: list
-    gen_bus1: float = None  # Fixed generation at Bus 1 (index 0). If provided, Bus 2 becomes slack.
-    gen_bus2: float = None  # Fixed generation at Bus 2 (index 1). Default is case30's gen[0]=40 MW.
+    gen_bus1: Optional[float] = None  # Fixed generation at Bus 1 (index 0). If provided, Bus 2 becomes slack.
+    gen_bus2: Optional[float] = None  # Fixed generation at Bus 2 (index 1). Default is case30's gen[0]=40 MW.
     slack_bus: int = 1      # 1 or 2
     solver: str = "PSO"
     flow_type: str = "AC"   # "AC" | "DC" | "NR_CUSTOM"
