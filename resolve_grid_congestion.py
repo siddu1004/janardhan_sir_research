@@ -12,6 +12,51 @@ LINE_LIMIT_MW = 30.0
 LAMBDA_PENALTY = 20.0
 CONV_THRESHOLD = 0.02
 
+# Exact Line Limits (MW) for IEEE 30-bus from Image 1 table:
+IEEE30_IMAGE_LINE_LIMITS = np.array([
+    500.0, # Line 1
+    200.0, # Line 2
+    100.0, # Line 3
+    150.0, # Line 4
+    150.0, # Line 5
+    150.0, # Line 6
+    150.0, # Line 7
+    40.0,  # Line 8
+    50.0,  # Line 9
+    50.0,  # Line 10
+    100.0, # Line 11
+    50.0,  # Line 12
+    25.0,  # Line 13
+    100.0, # Line 14
+    150.0, # Line 15
+    25.0,  # Line 16
+    27.0,  # Line 17
+    100.0, # Line 18
+    20.0,  # Line 19
+    20.0,  # Line 20
+    20.0,  # Line 21
+    40.0,  # Line 22
+    50.0,  # Line 23
+    50.0,  # Line 24
+    50.0,  # Line 25
+    50.0,  # Line 26
+    25.0,  # Line 27
+    25.0,  # Line 28
+    25.0,  # Line 29
+    40.0,  # Line 30
+    40.0,  # Line 31
+    40.0,  # Line 32
+    40.0,  # Line 33
+    40.0,  # Line 34
+    40.0,  # Line 35
+    50.0,  # Line 36
+    40.0,  # Line 37
+    25.0,  # Line 38
+    25.0,  # Line 39
+    25.0,  # Line 40
+    50.0   # Line 41
+])
+
 def get_line_limits(net):
     limits = np.zeros(len(net.line))
     for i in net.line.index:
@@ -20,16 +65,9 @@ def get_line_limits(net):
         max_i = net.line.at[i, "max_i_ka"]
         limits[i] = float(max_i * np.sqrt(3) * vn)
         
-    # Apply custom overrides for case30 simulation & user table
+    # Apply exact paper line limits table for case30
     if len(net.line) == 41:  # case30
-        limits[15] = 30.0   # Line 16 (index 15): set to 30.0 to trigger congestion event at 37 MW
-        limits[17] = 27.0   # Line 17: limit 27
-        limits[18] = 100.0  # Line 18: limit 100
-        limits[19] = 20.0   # Line 19: limit 20
-        limits[20] = 20.0   # Line 20: limit 20
-        limits[21] = 20.0   # Line 21: limit 20
-        limits[22] = 40.0   # Line 22: limit 40
-        limits[23] = 50.0   # Line 23: limit 50
+        return IEEE30_IMAGE_LINE_LIMITS.copy()
     return limits
 
 

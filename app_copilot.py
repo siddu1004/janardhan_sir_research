@@ -257,17 +257,19 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2, slack_b
         elif val_p > 0:
             pp.create_load(net, bus=bus_idx, p_mw=val_p, q_mvar=val_q)
 
-    # If slack_bus == 1, set gen_bus2 to Gen 1 (Bus 2)
+    # If slack_bus == 1, set gen_bus2 to Gen 1 (Bus 2), and other PV generators to 0 MW (synchronous condensers)
     if slack_bus == 1 and gen_bus2 is not None and len(net.gen) > 0:
         net.gen.at[net.gen.index[0], "p_mw"] = float(gen_bus2)
+        for gi in list(net.gen.index)[1:]:
+            net.gen.at[gi, "p_mw"] = 0.0
 
     # Rebuild pmin/pmax from current net.gen
     if system == "case30":
         if slack_bus == 2:
-            raw_pmin = np.array([0.0, 15.0, 10.0, 10.0, 12.0])
+            raw_pmin = np.array([0.0, 0.0, 0.0, 0.0, 0.0])
             raw_pmax = np.array([100.0, 50.0, 55.0, 30.0, 40.0])
         else:
-            raw_pmin = np.array([20.0, 15.0, 10.0, 10.0, 12.0])
+            raw_pmin = np.array([0.0, 0.0, 0.0, 0.0, 0.0])
             raw_pmax = np.array([80.0, 50.0, 55.0, 30.0, 40.0])
     else:
         raw_pmin = net.gen["min_p_mw"].values.clip(min=1.0)
@@ -291,7 +293,10 @@ def _build_net_with_custom_loads(system, loads_list, gen_bus1, gen_bus2, slack_b
             net.gen.at[i, "p_mw"] = float(np.clip(net.gen.at[i, "p_mw"], pmin[gi], pmax[gi]))
 
     # Max generation capacity: sum of all gen pmax + slack
-    slack_cap = float(gen_bus1) if (slack_bus == 2 and gen_bus1 is not None) else 80.0
+    if slack_bus == 1:
+        slack_cap = float(gen_bus1) if gen_bus1 is not None else 500.0
+    else:
+        slack_cap = float(gen_bus2) if gen_bus2 is not None else 200.0
     total_max_gen = float(np.sum(pmax)) + slack_cap
     infeasible_msg = None
     generation_short = max(0.0, total_load - (total_max_gen * 0.95))
