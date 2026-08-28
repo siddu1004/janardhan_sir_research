@@ -73,6 +73,40 @@ The LLM Manager resides inside `llm_manager_agent.py`. It accepts a JSON state c
 
 ---
 
+### E. Exact Newton-Raphson AC Power Flow Engine (Saadat Formulation)
+The core physical model across the entire research framework is the full nonlinear AC load flow solved via the Newton-Raphson method (`powerflow.py`).
+
+1. **Admittance Matrix Assembly ($Y_{\text{bus}}$)**:
+   For each branch with series impedance $z = r + jx$ ($y = 1/z$), total charging susceptance $b$, and off-nominal transformer tap ratio $a$ on the 'from' bus:
+   $$Y_{ff} = \frac{y}{a^2} + j \frac{b}{2}, \quad Y_{tt} = y + j \frac{b}{2}, \quad Y_{ft} = Y_{tf} = -\frac{y}{a}$$
+   Shunt capacitors/inductors add directly to diagonal terms: $Y_{ii} \leftarrow Y_{ii} + j B_{s, i}$.
+
+2. **Nodal Power Injections**:
+   $$P_i(V, \theta) = \sum_{k=1}^{N} V_i V_k \left[ G_{ik} \cos(\theta_i - \theta_k) + B_{ik} \sin(\theta_i - \theta_k) \right]$$
+   $$Q_i(V, \theta) = \sum_{k=1}^{N} V_i V_k \left[ G_{ik} \sin(\theta_i - \theta_k) - B_{ik} \cos(\theta_i - \theta_k) \right]$$
+
+3. **Analytical Jacobian Assembly**:
+   The linear mismatch system at iteration $\nu$:
+   $$\begin{bmatrix} \Delta P \\ \Delta Q \end{bmatrix} = \begin{bmatrix} J_{11} & J_{12} \\ J_{21} & J_{22} \end{bmatrix} \begin{bmatrix} \Delta \theta \\ \Delta V \end{bmatrix}$$
+   - $J_{11} = \frac{\partial P}{\partial \theta}$:
+     - Off-diagonal ($i \neq j$): $V_i V_j [G_{ij} \sin(\theta_i - \theta_j) - B_{ij} \cos(\theta_i - \theta_j)]$
+     - Diagonal ($i = j$): $-\sum_{k \neq i} V_i V_k [G_{ik} \sin(\theta_i - \theta_k) - B_{ik} \cos(\theta_i - \theta_k)]$
+   - $J_{12} = \frac{\partial P}{\partial V}$:
+     - Off-diagonal ($i \neq j$): $V_i [G_{ij} \cos(\theta_i - \theta_j) + B_{ij} \sin(\theta_i - \theta_j)]$
+     - Diagonal ($i = j$): $2 V_i G_{ii} + \sum_{k \neq i} V_k [G_{ik} \cos(\theta_i - \theta_k) + B_{ik} \sin(\theta_i - \theta_k)]$
+   - $J_{21} = \frac{\partial Q}{\partial \theta}$:
+     - Off-diagonal ($i \neq j$): $-V_i V_j [G_{ij} \cos(\theta_i - \theta_j) + B_{ij} \sin(\theta_i - \theta_j)]$
+     - Diagonal ($i = j$): $\sum_{k \neq i} V_i V_k [G_{ik} \cos(\theta_i - \theta_k) + B_{ik} \sin(\theta_i - \theta_k)]$
+   - $J_{22} = \frac{\partial Q}{\partial V}$:
+     - Off-diagonal ($i \neq j$): $V_i [G_{ij} \sin(\theta_i - \theta_j) - B_{ij} \cos(\theta_i - \theta_j)]$
+     - Diagonal ($i = j$): $-2 V_i B_{ii} + \sum_{k \neq i} V_k [G_{ik} \sin(\theta_i - \theta_k) - B_{ik} \cos(\theta_i - \theta_k)]$
+
+4. **Line Flows and Losses**:
+   $$I_{ft} = \left( \frac{V_f}{a^2} - \frac{V_t}{a} \right) y + V_f \left( j \frac{b}{2} \right), \quad I_{tf} = \left( V_t - \frac{V_f}{a} \right) y + V_t \left( j \frac{b}{2} \right)$$
+   $$S_{ft} = V_f I_{ft}^* \cdot S_{\text{base}}, \quad S_{tf} = V_t I_{tf}^* \cdot S_{\text{base}}, \quad P_{\text{loss}} = \text{Re}(S_{ft} + S_{tf})$$
+
+---
+
 ## 4. Experimental Setup
 * **Tested Networks**:
   - **IEEE 30-bus**: Congestion on Line 16 (37.0 MW flow vs 30 MW limit). Controllable generators: 5 PV units (Buses 2, 13, 22, 23, 27) + Bus 1 Slack.

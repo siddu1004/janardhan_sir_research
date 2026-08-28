@@ -75,19 +75,13 @@ def run_pf_generic(net, flow_type):
     else:
         pp.runpp(net, algorithm="nr", numba=USE_NUMBA, verbose=False)
 
-def solve_nr_custom(net, max_iter=25, tol=1e-6):
+def solve_nr_custom(net, max_iter=25, tol=1e-6, use_damping=True):
     """
-    Custom Newton-Raphson AC Power Flow solver.
-    Implements the Jacobian-based iterative method for solving:
-        P_i = sum_j(V_i * V_j * (G_ij * cos(theta_ij) + B_ij * sin(theta_ij)))
-        Q_i = sum_j(V_i * V_j * (G_ij * sin(theta_ij) - B_ij * cos(theta_ij)))
+    Newton-Raphson AC Power Flow solver based on the Saadat formulation.
+    Utilizes analytical Jacobian assembly and pure NumPy linear solver.
+    """
+    from powerflow import calc_PQ_vectorized, compute_jacobian_dense
     
-    Jacobian sub-matrices:
-        J1 = dP/ddelta (for PV and PQ buses)
-        J2 = dP/dVmag  (for PQ buses only)
-        J3 = dQ/ddelta (for PQ buses)
-        J4 = dQ/dVmag  (for PQ buses)
-    """
     ppc = net._ppc
     Ybus = ppc["internal"]["Ybus"]
     ref = ppc["internal"]["ref"]   # Slack buses
@@ -96,8 +90,8 @@ def solve_nr_custom(net, max_iter=25, tol=1e-6):
     Sbus = ppc["internal"]["Sbus"] # Scheduled complex power injections
 
     n = Ybus.shape[0]
-    G = Ybus.real.toarray()
-    B = Ybus.imag.toarray()
+    G = Ybus.real.toarray() if hasattr(Ybus.real, "toarray") else np.array(Ybus.real)
+    B = Ybus.imag.toarray() if hasattr(Ybus.imag, "toarray") else np.array(Ybus.imag)
     P_spec = Sbus.real
     Q_spec = Sbus.imag
 
@@ -112,71 +106,58 @@ def solve_nr_custom(net, max_iter=25, tol=1e-6):
 
     pv_pq = np.concatenate([pv, pq])
     n_pv_pq = len(pv_pq)
-    n_pq    = len(pq)
-
-    converged = False
+    
+    # Run the iterative Newton-Raphson loop
     for iteration in range(max_iter):
-        # Calculate power injections
-        P_calc = np.zeros(n)
-        Q_calc = np.zeros(n)
-        for i in range(n):
-            Vi = Vmag[i]
-            for j in range(n):
-                theta_ij = Vang[i] - Vang[j]
-                P_calc[i] += Vi * Vmag[j] * (G[i,j] * np.cos(theta_ij) + B[i,j] * np.sin(theta_ij))
-                Q_calc[i] += Vi * Vmag[j] * (G[i,j] * np.sin(theta_ij) - B[i,j] * np.cos(theta_ij))
-
+        P_calc, Q_calc = calc_PQ_vectorized(Vmag, Vang, G, B)
+        
         dP = P_spec - P_calc
         dQ = Q_spec - Q_calc
         mismatch = np.concatenate([dP[pv_pq], dQ[pq]])
-        max_err = np.max(np.abs(mismatch))
+        max_err = np.max(np.abs(mismatch)) if len(mismatch) else 0.0
+        
         if max_err < tol:
-            converged = True
             break
-
-        # Build Jacobian
-        J1 = np.zeros((n_pv_pq, n_pv_pq))
-        J2 = np.zeros((n_pv_pq, n_pq))
-        J3 = np.zeros((n_pq,    n_pv_pq))
-        J4 = np.zeros((n_pq,    n_pq))
-
-        for ri, i in enumerate(pv_pq):
-            for ci, j in enumerate(pv_pq):
-                if i != j:
-                    t = Vang[i] - Vang[j]
-                    J1[ri, ci] = Vmag[i] * Vmag[j] * (G[i,j]*np.sin(t) - B[i,j]*np.cos(t))
-                else:
-                    J1[ri, ci] = -Q_calc[i] - (Vmag[i]**2) * B[i,i]
-
-        for ri, i in enumerate(pv_pq):
-            for ci, j in enumerate(pq):
-                if i != j:
-                    t = Vang[i] - Vang[j]
-                    J2[ri, ci] = Vmag[i] * (G[i,j]*np.cos(t) + B[i,j]*np.sin(t))
-                else:
-                    J2[ri, ci] = (P_calc[i]/Vmag[i]) + G[i,i]*Vmag[i]
-
-        for ri, i in enumerate(pq):
-            for ci, j in enumerate(pv_pq):
-                if i != j:
-                    t = Vang[i] - Vang[j]
-                    J3[ri, ci] = -Vmag[i] * Vmag[j] * (G[i,j]*np.cos(t) + B[i,j]*np.sin(t))
-                else:
-                    J3[ri, ci] = P_calc[i] - (Vmag[i]**2) * G[i,i]
-
-        for ri, i in enumerate(pq):
-            for ci, j in enumerate(pq):
-                if i != j:
-                    t = Vang[i] - Vang[j]
-                    J4[ri, ci] = Vmag[i] * (G[i,j]*np.sin(t) - B[i,j]*np.cos(t))
-                else:
-                    J4[ri, ci] = (Q_calc[i]/Vmag[i]) - B[i,i]*Vmag[i]
-
-        J  = np.block([[J1, J2], [J3, J4]])
+            
+        J = compute_jacobian_dense(Vmag, Vang, G, B, pv_pq, pq)
         dx = np.linalg.solve(J, mismatch)
-
-        Vang[pv_pq] += dx[:n_pv_pq]
-        Vmag[pq]    += dx[n_pv_pq:]
+        
+        # damping factor
+        step_scale = 1.0
+        if use_damping:
+            max_step = np.max(np.abs(dx))
+            if max_step > 0.5:
+                step_scale = 0.5 / max_step
+                
+        Vang_new = Vang.copy()
+        Vmag_new = Vmag.copy()
+        
+        Vang_new[pv_pq] += step_scale * dx[:n_pv_pq]
+        Vmag_new[pq]    += step_scale * dx[n_pv_pq:]
+        Vmag_new = np.clip(Vmag_new, 0.5, 1.5)
+        
+        if use_damping:
+            P_try, Q_try = calc_PQ_vectorized(Vmag_new, Vang_new, G, B)
+            dP_try = P_spec - P_try
+            dQ_try = Q_spec - Q_try
+            trial_mis = np.concatenate([dP_try[pv_pq], dQ_try[pq]])
+            trial_m = np.max(np.abs(trial_mis)) if len(trial_mis) else 0.0
+            backoff = 0
+            while trial_m > max_err * 1.5 and backoff < 4:
+                step_scale *= 0.5
+                Vang_new = Vang.copy()
+                Vmag_new = Vmag.copy()
+                Vang_new[pv_pq] += step_scale * dx[:n_pv_pq]
+                Vmag_new[pq]    += step_scale * dx[n_pv_pq:]
+                Vmag_new = np.clip(Vmag_new, 0.5, 1.5)
+                P_try, Q_try = calc_PQ_vectorized(Vmag_new, Vang_new, G, B)
+                dP_try = P_spec - P_try
+                dQ_try = Q_spec - Q_try
+                trial_mis = np.concatenate([dP_try[pv_pq], dQ_try[pq]])
+                trial_m = np.max(np.abs(trial_mis)) if len(trial_mis) else 0.0
+                backoff += 1
+                
+        Vang, Vmag = Vang_new, Vmag_new
 
     # Write custom solution back into pandapower results
     V_complex = Vmag * np.exp(1j * Vang)

@@ -96,3 +96,26 @@ def test_custom_slack_bus_solver():
     pp.runpp(net, algorithm="nr")
     assert net.converged is True
 
+def test_solve_nr_custom():
+    """Verify that solve_nr_custom() converges on case30 grid and computes correct voltages."""
+    import pandapower as pp
+    import pandapower.networks as pn
+    from resolve_grid_congestion import solve_nr_custom
+    
+    net = pn.case30()
+    # Populate Ybus first via standard runpp
+    pp.runpp(net, algorithm="nr")
+    assert net.converged is True
+    
+    # Extract voltages computed by pandapower
+    v_ref = net._ppc["internal"]["V"].copy()
+    
+    # Resolve from flat start using solve_nr_custom
+    solve_nr_custom(net, max_iter=25, tol=1e-6)
+    v_mine = net._ppc["internal"]["V"]
+    
+    # Assert they match
+    max_diff = np.max(np.abs(v_ref - v_mine))
+    assert max_diff < 1e-4
+
+

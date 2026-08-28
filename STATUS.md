@@ -51,40 +51,21 @@ We have successfully implemented and verified all **eight** contributions outlin
 
 ---
 
-## 4. Newton-Raphson Power Flow — Validation & Audit ✅ DONE
+## 4. Newton-Raphson Power Flow — Foundational Base & Validation ✅ DONE
 
-**Status: VALIDATED** — All power flow solves across the repo use Newton-Raphson (`algorithm="nr"`) with consistent tolerance. Verified 2026-07-15.
+**Status: VALIDATED & STANDARDIZED** — Authoritative nonlinear AC power flow solved by Newton-Raphson method (`powerflow.py`) standardized across the entire repository.
 
-### Audit Results (CASE A — NR already correct everywhere)
+### Solver Architecture (`powerflow.py`)
+- **Base Grid Model**: Exact Saadat textbook IEEE 30-bus system with 4 off-nominal transformers (6-9: 0.978, 6-10: 0.969, 4-12: 0.932, 28-27: 0.968) and shunt compensation at buses 10 and 24.
+- **Formulation**: Pure NumPy analytical Jacobian submatrices ($J_{11}, J_{12}, J_{21}, J_{22}$) with exact diagonal and off-diagonal expressions.
+- **Admittance Model**: Standard $\Pi$-model transformer tap scaling: $Y_{ff} = y/a^2 + j b/2, Y_{tt} = y + j b/2, Y_{ft} = Y_{tf} = -y/a$.
+- **Power Flow & Losses**: Full branch complex power flow $S_{ft}, S_{tf}$ and active losses.
+- **Sensitivity & PTDF**: Fast numerical and analytical PTDF sensitivity computation (`compute_ptdf()`) powering union-scoping and LLM validation.
 
-| Script | Finding |
-| :--- | :--- |
-| `baseline_replication.py` | ✅ `algorithm="nr"` explicit |
-| `scoped_replication.py` | ✅ `algorithm="nr"` explicit |
-| `validate_llm_decision.py` | ✅ `algorithm="nr"` explicit |
-| `main_llm_orchestrated.py` | ✅ `algorithm="nr"` explicit |
-| `resolve_grid_congestion.py` | ✅ `algorithm="nr"` explicit |
-| `run_shadow_ablation.py` | ✅ `algorithm="nr"` for PF; `runopp()` for Fail-safe OPF |
-| `compare_results.py` | ✅ `algorithm="nr"` explicit |
-| `gridpulse/core/sim_engine.py` | **Fixed**: Was missing `algorithm="nr"` on 3 `runpp()` calls. Corrected to `algorithm="nr"` |
-| No hand-written power flow found | ✅ `resolve_grid_congestion.py::solve_nr_custom()` is a custom NR for optional verification, only called after pandapower's runpp populates Ybus internals. Not a competing solver. |
-
-### Unit Test — Passed ✅
-
-Test file: `gridpulse/tests/test_physics_validation.py::test_newton_raphson_validation_3bus`
-
-This test constructs a deterministic 3-bus case (1 slack + 2 PQ buses) and manually computes P_i and Q_i injections using the textbook formulas:
-```
-P_i = |V_i| Σ_k |V_k| (G_ik cos δ_ik + B_ik sin δ_ik)
-Q_i = |V_i| Σ_k |V_k| (G_ik sin δ_ik − B_ik cos δ_ik)
-```
-All assertions pass to tolerance `1e-5` MW/MVAr, confirming pandapower's Newton-Raphson solver matches textbook derivation exactly.
-
-```
-============================= test session starts =============================
-gridpulse/tests/test_physics_validation.py::test_newton_raphson_validation_3bus PASSED
-============================== 1 passed in 9.49s ==============================
-```
+### Cross-Check & Verification
+- `crosscheck_reference.py`: Saadat IEEE 30-bus custom load flow scenario (bus 5 = 94.2 MW, bus 15 = 148.7 MW, bus 2 Pg = 40 MW) converges in 10 iterations to $10^{-8}$ tolerance.
+- `gridpulse/tests/test_powerflow.py`: 3-bus benchmark and Saadat IEEE 30-bus power flow tests pass.
+- `gridpulse/tests/test_physics_validation.py`: Analytical bus power injection equations and active power balance ($P_{\text{gen}} = P_{\text{load}} + P_{\text{loss}}$) pass to machine precision.
 
 ### Per-Solve Diagnostics (exposed in dashboard)
 

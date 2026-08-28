@@ -17,8 +17,14 @@ __pycache__/
 llm_cache.json
 llm_decision_cache.json
 llm_orchestrated_log.jsonl
+loop6_forecast_results.json
+logs/
 *.log
+*.jsonl
 report.log
+
+# Temporary scratch folder
+scratch/
 
 # IDE settings
 .vscode/
