@@ -230,6 +230,142 @@ To allow edge deployment in resource-constrained substations without cloud API l
 
 ---
 
+## 🔄 Detailed Program Execution Workflows
+
+GridPulse consists of modular, interoperable execution pipelines. The sequence diagram and workflow specifications below illustrate how data and physical states flow across each module:
+
+```mermaid
+%%{init: {'theme': 'dark', 'themeVariables': { 'primaryColor': '#1e293b', 'edgeLabelBackground':'#0f172a', 'tertiaryColor': '#0f172a'}}}%%
+sequenceDiagram
+    autonumber
+    participant TSO as Grid Operator / Web UI
+    participant Server as FastAPI Backend (app_copilot.py)
+    participant PF as Exact Physics Core (powerflow.py)
+    participant Scoper as PTDF Scoping Engine (scoped_replication.py)
+    participant MAS as Multi-Agent Cognitive Layer (llm_manager_agent.py)
+    participant Guard as Deterministic Guardrail (validate_llm_decision.py)
+    participant Opt as Swappable Metaheuristics (swappable_solvers.py)
+
+    TSO->>Server: Submit 29 Bus Loads & Setpoints (POST /api/solve_custom)
+    Server->>PF: Run Base AC Newton-Raphson Load Flow
+    PF->>PF: Assemble Ybus, Polar Jacobian J, Solve dP/dQ < 1e-8
+    PF-->>Server: Base Signed Branch Flows & Bus Voltages
+    Server->>Scoper: Thermal Limit Violation Check (|P_l| > Limit)
+    Scoper->>Scoper: Compute Numerical/Analytical PTDF Matrix (dP_line / dP_gen)
+    Scoper-->>MAS: Congested Branches & Sensitivity Rankings
+    
+    MAS->>MAS: Line Agent Flags Bottleneck & Intermediate Nodes
+    MAS->>MAS: Generator Specialists Submit Headroom & Cost Bids
+    MAS->>MAS: LLM Manager Selects Cutoff Threshold theta & Roles
+    
+    MAS->>Guard: Propose Active Generator Scope S & Algorithm
+    Guard->>Guard: Execute 5 Physical Gating Rules
+    Guard->>PF: Trial Newton-Raphson Feasibility Check
+    PF-->>Guard: Jacobian Determinant & Convergence Flag
+    
+    alt Guardrail Passes
+        Guard-->>Opt: Dispatch Validated Active Scope S
+    else Guardrail Rejects (Hallucination / Infeasible)
+        Guard->>Guard: Trigger Deterministic Top-k PTDF Fallback Scope
+        Guard-->>Opt: Dispatch Safe Deterministic Scope S*
+    end
+
+    Opt->>Opt: Execute Pruned Optimization (PSO / GWO / TLBO)
+    Opt->>PF: Verify Optimal Dispatch with Post-Optimization AC Flow
+    PF-->>Opt: Verified Post-Redispatch Branch Flows
+    Opt-->>Server: Optimized Generation P*, Solved Line Flows, Cost
+    Server-->>TSO: Live UI Update: Signed Flow Table, Bars, AI Diagnostic Briefing
+```
+
+---
+
+### Pipeline 1: Analytical Newton-Raphson Physics Engine (`powerflow.py`)
+* **Objective**: Compute exact, ground-truth AC power flows, bus voltages, and directional line loadings without numerical divergence.
+* **Execution Steps**:
+  1. **Network Initialization**: Ingests Saadat IEEE 30-bus data: 30 buses (1 Slack, 5 PV, 24 PQ), 41 transmission lines, 4 tap-changing transformers ($6-9, 6-10, 4-12, 28-27$), and 2 shunt capacitors (Bus 10: $19\text{ MVAr}$, Bus 24: $4.3\text{ MVAr}$).
+  2. **Admittance Matrix Assembly**: Builds the complex $30 \times 30$ $\mathbf{Y}_{\text{bus}}$ matrix incorporating line series impedances $z_k = r_k + jx_k$, shunt charging susceptances $b_k/2$, and off-nominal transformer tap ratios $a_k:1$.
+  3. **Nodal Injection Calculation**: Evaluates calculated real $P_i^{\text{calc}}$ and reactive $Q_i^{\text{calc}}$ injections at every bus from current voltage phasors $\mathbf{V} \angle \boldsymbol{\delta}$.
+  4. **Mismatch Vector Formation**: Forms power mismatch residuals:
+     $$\Delta P_i = P_i^{\text{spec}} - P_i^{\text{calc}}, \quad \Delta Q_i = Q_i^{\text{spec}} - Q_i^{\text{calc}}$$
+  5. **Analytical Jacobian Assembly**: Computes dense submatrices $J_{11} \in \mathbb{R}^{29 \times 29}$, $J_{12} \in \mathbb{R}^{29 \times 24}$, $J_{21} \in \mathbb{R}^{24 \times 29}$, and $J_{22} \in \mathbb{R}^{24 \times 24}$ via exact analytical derivatives.
+  6. **Linear System Solve**: Computes corrections $[\Delta \boldsymbol{\delta}, \Delta \mathbf{V}/V]^T = -\mathbf{J}^{-1} [\Delta \mathbf{P}, \Delta \mathbf{Q}]^T$ using pure NumPy `linalg.solve`.
+  7. **Convergence Check**: Iterates until $\|\Delta \mathbf{P}, \Delta \mathbf{Q}\|_\infty < 10^{-8}\text{ p.u.}$ (typically converges in $10$ iterations).
+  8. **Directional Flow Calculation**: Computes directional active power flows $P_{ij}$ and $P_{ji}$, ensuring exact signed negative flows ($-8.80\text{ MW}, -12.30\text{ MW}$, etc.) are preserved for lines carrying reverse power.
+
+---
+
+### Pipeline 2: Cognitive Multi-Agent Orchestration (`main_llm_orchestrated.py`)
+* **Objective**: Coordinate autonomous distributed reasoning between grid monitoring specialists, generator assets, and a high-level cognitive manager.
+* **Execution Steps**:
+  1. **Perception**: Ingests real-time branch current telemetry and flags thermal overloads where line flow exceeds ratings.
+  2. **Line Observer Agent**: Analyzes the overloaded transmission corridor, identifies topologically adjacent intermediate buses, and formats a structured diagnostic alert.
+  3. **Specialist Generator Bidding**: Each generator worker agent evaluates:
+     - Its local Power Transfer Distribution Factor ($\text{PTDF}_{l,g}$).
+     - Its available generation ramping margin: $\Delta P_g^{\text{up}} = P_g^{\max} - P_g^0$, $\Delta P_g^{\text{down}} = P_g^0 - P_g^{\min}$.
+     - Its marginal redispatch cost: $\frac{dC}{dP_g} = 2a_g P_g + b_g$.
+     - Submits a concurrent structured proposal bid indicating whether it can assist with positive or negative active power shift.
+  4. **LLM Manager Synthesis**: The central LLM Manager Agent (Gemini 2.5 Flash / Nemotron) processes the bids, evaluates network topology history, selects an optimal sensitivity cutoff threshold $\theta \in [0.01, 0.10]$, and assigns deterministic roles (`Primary`, `Support`, `Monitor-only`, `Exempt`).
+  5. **Fast-Path 1D Bypassing**: If a single generator has an overwhelming sensitivity advantage ($|\text{PTDF}| > 0.70$ with others $< 0.10$), the framework bypasses the LLM API call entirely, invoking a closed-form proportional step that executes in $< 1\text{ ms}$.
+  6. **Incident Briefing**: After optimization, an LLM Reporting Agent formats an plain-English technical briefing for transmission system operators explaining which physical lines were relieved and why specific generators were adjusted.
+
+---
+
+### Pipeline 3: The 5-Rule Deterministic Safety Guardrail (`validate_llm_decision.py`)
+* **Objective**: Provide mathematically guaranteed safety boundaries that prevent LLM hallucinations or unfeasible dispatches from reaching grid physical actuators.
+* **Execution Steps**:
+  1. **Interception**: Intercepts the LLM Manager's proposed active generator set $\mathcal{S}_{\text{prop}}$ and role assignments before execution.
+  2. **Rule 1 (Index Validity)**: Validates that all generator IDs satisfy $0 \le g < N_g$.
+  3. **Rule 2 (Sensitivity Floor)**: Checks that every generator in the proposed scope has $|\text{PTDF}_{l,g}| \ge 0.001$. Any generator with zero electrical coupling is immediately pruned.
+  4. **Rule 2c (Monotonic Role Ordering)**: Verifies that generators labeled `Primary` have strictly greater sensitivity than those labeled `Support`:
+     $$\min_{g \in \text{Primary}} |\text{PTDF}_{l,g}| \ge \max_{g' \in \text{Support}} |\text{PTDF}_{l,g'}|$$
+  5. **Rule 2d (Slack Bus Inviolability)**: Confirms that the reference slack generator is marked `Exempt`, ensuring the physical grid always has an unconstrained bus to balance line losses.
+  6. **Rule 3 (Ramping Margin Sufficiency)**: Calculates whether the cumulative reserve headroom of scoped generators can physically relieve the overload:
+     $$\sum_{g \in \mathcal{S}} \Delta P_g^{\text{headroom}} \ge \frac{P_{\text{overload}}}{\max |\text{PTDF}|}$$
+  7. **Rule 5 (Trial AC Load Flow)**: Runs an instant analytical Newton-Raphson trial solve. If the Jacobian is singular ($\det(\mathbf{J}) \approx 0$) or voltages diverge outside $[0.90, 1.10]\text{ p.u.}$, the proposal is rejected.
+  8. **Gating Outcome**:
+     - **Pass**: $\mathcal{S}_{\text{prop}}$ is passed to the swarm optimizer.
+     - **Fail**: Triggers an automatic deterministic fallback that selects the top-$k$ generators sorted by absolute PTDF sensitivity, guaranteeing $100\%$ uptime.
+
+---
+
+### Pipeline 4: Swappable Metaheuristics Engine (`swappable_solvers.py`, `resolve_grid_congestion.py`)
+* **Objective**: Resolve the non-convex, non-linear redispatch optimization problem within the pruned generator subspace.
+* **Execution Steps**:
+  1. **Dimensional Reduction**: The objective function $\mathcal{J}(\mathbf{P}_g)$ is initialized with dimensionality reduced from $N_g$ (e.g. 6) to $|\mathcal{S}|$ (e.g. 1 or 2). All non-scoped generators remain locked at baseline economic dispatch.
+  2. **Solver Execution**:
+     - **PSO Backend**: Updates particle position vectors $\mathbf{x}_i$ and velocity vectors $\mathbf{v}_i$ based on cognitive personal best $\mathbf{p}_i$ and global swarm best $\mathbf{g}^*$:
+       $$\mathbf{v}_i^{(t+1)} = w \mathbf{v}_i^{(t)} + c_1 r_1 (\mathbf{p}_i - \mathbf{x}_i^{(t)}) + c_2 r_2 (\mathbf{g}^* - \mathbf{x}_i^{(t)})$$
+     - **GWO Backend**: Models pack leadership through Alpha ($\alpha$), Beta ($\beta$), and Delta ($\delta$) wolves, iteratively encircling the optimal redispatch target.
+     - **TLBO Backend**: Employs Teacher Phase (mean shift toward teacher) and Learner Phase (peer-to-peer knowledge sharing), converging in fewer iterations with zero algorithm-specific hyperparameters.
+  3. **Penalty Barrier Evaluation**: Evaluates thermal branch overloads with quadratic penalty multiplier $\lambda = 10^5$, ensuring no solution with line violations is accepted.
+  4. **Convergence**: Returns the optimal generation vector $\mathbf{P}^*$, runtime in seconds, and iteration count.
+
+---
+
+### Pipeline 5: Sub-Millisecond Distilled Edge Classifier (`train_distilled_classifier.py`)
+* **Objective**: Provide ultra-low latency, offline edge decision-making for hardware substations without cloud internet access.
+* **Execution Steps**:
+  1. **Synthetic State Generation**: Generates 5,000 randomized grid operational profiles across varying load levels ($70\% - 150\%$) and thermal branch bottlenecks.
+  2. **Feature Extraction**: Maps each state into an 8-dimensional operational feature vector:
+     $$\mathbf{f} = \left[ P_{\text{total\_load}}, \; \max_l \left(\frac{|P_l|}{P_l^{\max}}\right), \; \Delta P_{\text{total\_overload}}, \; N_{\text{overloaded\_lines}}, \; P_{g1}^0, \dots, P_{gn}^0 \right]$$
+  3. **Supervised Distillation**: Trains a Multi-Output Random Forest classifier against ground-truth labels generated by the full LLM-guardrail pipeline.
+  4. **Edge Deployment**: Saves trained weights to `checkpoints/distilled_classifier.pkl`. During real-time operation, predicts both the optimal solver (`PSO`, `GWO`, `TLBO`) and the active generator scope in **$< 0.1\text{ ms}$** ($94.6\%$ faster than LLM API queries).
+
+---
+
+### Pipeline 6: Real-Time Web Control Room Backend (`app_copilot.py`)
+* **Objective**: Serve a live, interactive web dashboard for transmission system operators and researchers.
+* **Execution Steps**:
+  1. **FastAPI Initialization**: Binds to `http://127.0.0.1:8000`, hosting static dashboard assets and dynamic JSON REST endpoints.
+  2. **Dual-Simulation Engine**: Maintains concurrent state for **Config A (Full-Swarm Baseline)** and **Config C (GridPulse Scoped Mode)** to display live head-to-head performance metrics.
+  3. **Custom Grid Load Profiler (`POST /api/solve_custom`)**:
+     - Ingests arbitrary 29-bus load profiles entered manually or extracted from images via AI OCR (`POST /api/image-to-data`).
+     - Configures the reference Slack bus (Bus 1 vs Bus 2) and runs Newton-Raphson power flow.
+     - Builds an all-line loading table preserving directional negative signs ($-8.80\text{ MW}, -12.30\text{ MW}$, etc.) and returns real-time loading percentages and comparison bars.
+  4. **Interactive Copilot Chat (`POST /api/chat`)**: Provides natural language grid diagnostics, explaining physical causes of bottlenecks and comparing algorithmic convergence.
+
+---
+
 ## 📁 Repository Structure & Core Modules
 
 ```
