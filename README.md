@@ -225,49 +225,56 @@ Our engine preserves these true physical signed quantities in the API and web da
 
 ## 6. End-to-End Program Workflows
 
-The repository contains modular scripts that interact to form the full research platform:
+The platform operates as a coordinated multi-stage pipeline, linking analytical power flow physics, sensitivity scoping, multi-agent negotiation, and metaheuristic optimization. The workflow is structured into six clear execution stages:
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant TSO as Operator / Web Browser
-    participant Server as FastAPI Server (app_copilot.py)
-    participant PF as Physics Core (powerflow.py)
-    participant Scoper as Sensitivity Scoper (scoped_replication.py)
-    participant MAS as Multi-Agent Core (llm_manager_agent.py)
-    participant Guard as Safety Guardrail (validate_llm_decision.py)
-    participant Solvers as Swappable Solvers (swappable_solvers.py)
-
-    TSO->>Server: Ingest 29 Load Values (POST /api/solve_custom)
-    Server->>PF: Execute AC Newton-Raphson Load Flow
-    PF->>PF: Solve Polar Jacobian Equations (Mismatch < 1e-8)
-    PF-->>Server: Return Base Line Flows and Bus Voltages
-    Server->>Scoper: Identify Overloaded Branches (|P_l| > Limit)
-    Scoper->>Scoper: Compute Numerical PTDF Matrix (dP_l / dP_g)
-    Scoper-->>MAS: Forward Sensitivities and Bottleneck Flags
-
-    MAS->>MAS: Line Agent Flags Corridor and Intermediate Nodes
-    MAS->>MAS: Generator Specialists Submit Headroom and Cost Bids
-    MAS->>MAS: Manager Agent Selects Scope S and Solver Algorithm
-
-    MAS->>Guard: Propose Active Generator Scope and Roles
-    Guard->>Guard: Validate Rules 1, 2, 2c, 2d, and 3
-    Guard->>PF: Run Trial Newton-Raphson AC Feasibility Check
-    PF-->>Guard: Jacobian Determinant and Voltage Bounds
-
-    alt Rules Cleared
-        Guard-->>Solvers: Dispatch Validated Scope S
-    else Rule Violation Detected
-        Guard->>Guard: Activate Deterministic Top-k PTDF Fallback Scope
-        Guard-->>Solvers: Dispatch Fallback Scope S*
+flowchart TD
+    subgraph Step1 ["Stage 1: Load Profile Ingestion & Exact Base Power Flow"]
+        S1A["Operator / Benchmark Input\n(29 Bus Loads & Generator Setpoints)"] --> S1B["Exact AC Newton-Raphson Engine\n(powerflow.py)"]
+        S1B --> S1C["Calculates Directional Branch Flows P_ij\nIdentifies Primary Bottleneck (Line 20 at 20.83 MW)"]
     end
 
-    Solvers->>Solvers: Execute Scoped Optimization (PSO / GWO / TLBO)
-    Solvers->>PF: Run Post-Optimization Verification Load Flow
-    PF-->>Solvers: Final Branch Flows and Voltage Phasors
-    Solvers-->>Server: Optimal Dispatch P*, Solved Line Flows, Cost
-    Server-->>TSO: Update Control Room Table, Bars, and Diagnostics
+    subgraph Step2 ["Stage 2: Sensitivity Evaluation & Search Space Pruning"]
+        S1C --> S2A["Sensitivity Engine (scoped_replication.py)\nComputes PTDF Matrix = dP_line / dP_gen"]
+        S2A --> S2B["Evaluates Generator Coupling:\nGen 5 (Bus 13): PTDF = -0.88 (High Sensitivity)\nOther Generators: |PTDF| < 0.04 (Pruned to 0)"]
+    end
+
+    subgraph Step3 ["Stage 3: Multi-Agent Distributed Negotiation"]
+        S2B --> S3A["Line Observer Agent: Formulates Overload Alert & Intermediate Buses"]
+        S3A --> S3B["Generator Specialist Agents: Calculate Headroom & Bid Costs"]
+        S3B --> S3C["Cognitive Manager Agent: Selects Active Scope S and Solver Backend"]
+    end
+
+    subgraph Step4 ["Stage 4: Deterministic Guardrail Feasibility Check"]
+        S3C --> S4A["Guardrail Validator (validate_llm_decision.py)\nEvaluates 5 Physical Gating Rules & Trial AC Flow"]
+        S4A --> S4B{"Physical Verification Check"}
+        S4B -- "Pass" --> S4C["Approved Active Generator Scope S"]
+        S4B -- "Violation" --> S4D["Deterministic Top-k PTDF Fallback Scope S*"]
+    end
+
+    subgraph Step5 ["Stage 5: Scoped Metaheuristic Optimization"]
+        S4C & S4D --> S5A["Swappable Solvers (swappable_solvers.py)\nExecutes PSO, GWO, or TLBO in Pruned Dimension"]
+        S5A --> S5B["Optimal Redispatch Setpoints P*\nLine 20 Relieved to 16.80 MW <= 20.00 MW"]
+    end
+
+    subgraph Step6 ["Stage 6: Verification & Real-Time Visualization"]
+        S5B --> S6A["Post-Optimization Newton-Raphson Verification\nConfirms Zero Line Violations & Bus Voltages within 0.95-1.05 pu"]
+        S6A --> S6B["FastAPI Backend & Interactive Control Room (app_copilot.py)\nRenders Live Topology, Signed Flow Table, and Operator Briefing"]
+    end
 ```
+
+---
+
+### Master Pipeline Execution Table
+
+| Stage | Name | Source Module | Primary Inputs | Core Computational Mechanism | Transferred Output |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **1** | **Base Power Flow** | `powerflow.py` | 30-bus network data, transformer taps, 29 load values | Solves polar non-linear AC power flow equations via pure NumPy analytical Jacobian to $10^{-8}\text{ p.u.}$ tolerance | Signed branch active flows $P_{ij}$, complex bus voltages $V \angle \delta$, transmission losses |
+| **2** | **Sensitivity Scoping** | `scoped_replication.py` | Base branch flows, network admittance matrix $\mathbf{Y}_{\text{bus}}$ | Computes linearized Power Transfer Distribution Factor matrix $\text{PTDF}_{l,g} = \partial P_l / \partial P_g$ | Ranked generator sensitivity vectors for all congested lines |
+| **3** | **Agent Negotiation** | `main_llm_orchestrated.py`<br/>`llm_manager_agent.py` | Generator capacities $P^{\min}, P^{\max}$, cost curves $(a, b, c)$, PTDF values | Line Observer flags bottlenecks; Generator Specialists submit headroom bids; Manager selects threshold $\theta$ | Proposed active generator subset $\mathcal{S}$ and role assignments |
+| **4** | **Safety Guardrail** | `validate_llm_decision.py` | Proposed scope $\mathcal{S}$, physical generator bounds, network state | Intercepts proposal; verifies index bounds, sensitivity floor ($0.001$), monotonic roles, and trial AC feasibility | Verified safe generator scope $\mathcal{S}$ (or deterministic fallback $\mathcal{S}^*$) |
+| **5** | **Optimization** | `swappable_solvers.py`<br/>`resolve_grid_congestion.py` | Active generator scope $\mathcal{S}$, generation bounds, line thermal limits | Solves constrained redispatch using swappable population heuristics (PSO, GWO, or TLBO) with quadratic overload barrier | Optimal generator dispatch setpoints $\mathbf{P}^*$, runtime, iteration count |
+| **6** | **Operator Interface** | `app_copilot.py`<br/>`gridpulse_dashboard.html` | Optimal dispatch $\mathbf{P}^*$, verified branch flows | FastAPI asynchronous server serves dual simulation, custom load profiler, and signed loading table | Live web dashboard at `http://127.0.0.1:8000/dashboard` and incident briefing |
 
 ---
 
