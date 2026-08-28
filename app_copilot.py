@@ -320,21 +320,21 @@ def _build_line_detail_table(net, flows_base, flows_opt, limits):
     """Returns a list of per-line loading detail dicts with pre/post comparison."""
     rows = []
     for idx in range(len(net.line)):
-        pre_flow = float(abs(flows_base[idx]))
-        post_flow = float(abs(flows_opt[idx]))
+        pre_flow = float(flows_base[idx])
+        post_flow = float(flows_opt[idx])
         limit_val = float(limits[idx])
-        limit_pct_pre = round(pre_flow / limit_val * 100, 1)
-        limit_pct_post = round(post_flow / limit_val * 100, 1)
+        limit_pct_pre = round(abs(pre_flow) / limit_val * 100, 1)
+        limit_pct_post = round(abs(post_flow) / limit_val * 100, 1)
         rows.append({
             "line_id": idx,
             "from_bus": int(net.line.at[idx, "from_bus"] + 1),
             "to_bus": int(net.line.at[idx, "to_bus"] + 1),
-            "pre_flow_mw": round(pre_flow, 3),
-            "post_flow_mw": round(post_flow, 3),
+            "pre_flow_mw": round(pre_flow, 2),
+            "post_flow_mw": round(post_flow, 2),
             "limit_pct_pre": limit_pct_pre,
             "limit_pct_post": limit_pct_post,
-            "overloaded_pre": pre_flow > limit_val,
-            "overloaded_post": post_flow > limit_val,
+            "overloaded_pre": abs(pre_flow) > limit_val,
+            "overloaded_post": abs(post_flow) > limit_val,
         })
     return rows
 
