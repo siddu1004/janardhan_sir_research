@@ -21,6 +21,25 @@ Benchmarked against the base paper, **Varghese et al., "Congestion management in
 - Immune-K reaches the **same global optimum as a correctly-modelled PSO** with **325× fewer AC load flows** and about 50× less time, deterministically (std 0.00).
 - **Varying load (0.9×–1.2×, 10 seeds each):** equal or better cost at every level, with **4 vs 7551** AC load flows (PSO given 150 iterations).
 
+### 1b. Case 2 (new): IEEE 57-bus, multi-line congestion ([results/case2_ieee57.md](results/case2_ieee57.md))
+
+The base paper tests one case (30-bus, one congested line). Case 2 applies the paper's method unchanged to a larger system with **two congested lines** (8-9 at 127%, 1-15 at 106%; uniform 140 MW limit, case57 costs). The voltage band is 0.93–1.07 pu for all methods, because standard case57 already sits at 0.936 pu on bus 31.
+
+| Method (10 seeds) | Feasible (true AC) | Mean cost ($/hr) | Std | AC load flows | Time (ms) |
+|---|---:|---:|---:|---:|---:|
+| Paper PSO, as published (its own objective) | – | 18,251.85 | 285.30 | 1301 | 7,854 |
+| Paper PSO, as published (**true AC check**) | **0/10** | **86,048.60** | 2,286.34 | 1301 | 7,854 |
+| Paper PSO, corrected physics | 10/10 | 42,029.87 | 16.58 | 1301 | 9,770 |
+| **Immune-K (ours)** | **10/10** | **42,015.73** | **0.00** | **5** | **35** |
+
+| Load | Immune-K: feasible / cost | Paper PSO (corrected): feasible / cost |
+|---:|---|---|
+| 0.95× | 3/3, **$39,257.68** | 3/3, $39,302.44 |
+| 1.00× | 10/10, **$42,015.73** | 10/10, $42,029.87 |
+| 1.05× | **3/3, $46,117.49** | **1/3**, $47,182.83 |
+
+On the bigger system the paper's published method **fails every run** under real physics, with lines at about 201% loading. The corrected PSO is **costlier at every load level**, and at 1.05× load it finds a feasible dispatch in only 1 of 3 runs. Immune-K is deterministic, always feasible and cheapest, and about 280× faster.
+
 ### 2. Tissue-damage healing margin ([results/healing_study.md](results/healing_study.md))
 
 Each line gets a damage score from stress, fragility at +5% load, and infection history. The safety margin goes only where the tissue is damaged.
@@ -78,13 +97,14 @@ flowchart LR
 ```bash
 python -m pytest test_immune_k_suite.py -q        # 9 tests
 python paper_headtohead.py                        # static + varying-load vs paper (30 seeds)
+python case2_ieee57.py 10                         # Case 2: IEEE 57-bus multi-line congestion vs paper PSO
 python healing_study.py                           # damage-based vs uniform margins
 python dynamic_study.py 10 --no-llm               # 10-seed dynamic study (drop --no-llm to include the LLM loop)
 ```
 
 ### Honest limitations
 
-- Single test system (IEEE 30-bus, the paper's). IEEE 57-bus results exist only for the static solver (S8 below).
+- Two test systems (IEEE 30-bus and 57-bus). The dynamic and healing studies were run on the 30-bus case only.
 - "4 vs 1301 AC load flows" does not count the small LP/QP solves inside Immune-K. Wall-clock time is the fairer speed metric.
 - The adaptive executor costs about 2% more than reactive dispatch; that is the price of foresight.
 - The anomaly detector raises some false positives (for example, reverse LOAD_JUMP after a jump settles).
