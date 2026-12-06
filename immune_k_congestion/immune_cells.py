@@ -53,7 +53,7 @@ class MacrophageAgent:
             danger_ids = tuple(int(active_ids[i]) for i in dan_local)
             pd = base_ver.pf_res["Pd"]
         else:
-            infected_ids = tuple(int(active_ids[0:1][0])) if len(active_ids) else ()
+            infected_ids = (int(active_ids[0]),) if len(active_ids) else ()
             danger_ids = ()
             pd = (case["bus"][:, 2] * gate.load_scale) if gate.pd_override is None else gate.pd_override
 
@@ -977,7 +977,10 @@ class ImmuneKSolver:
         use_aco: bool = True,
         with_llm: bool = False,
         force_virus_test: bool = False,
+        escalate: bool = True,
     ) -> ImmuneSolveReport:
+        """`escalate=False` = reflex mode: kinetic fast path only (no B-cell swarm, no CD8 shed).
+        Used for optional healing margins, where backing off is better than a slow search."""
         t0 = time.perf_counter()
         rng = np.random.default_rng(seed)
         bm = BoneMarrow(rng=rng)
@@ -1106,7 +1109,7 @@ class ImmuneKSolver:
             trace = [float(best_ver.cost if best_ver.feasible else best_ver.penalty_score)]
 
         # STAGE 3 ESCALATION: Run B-Cell Swarm ONLY if non-smooth/multi-modal OR kinetic stage infeasible
-        if (not is_smooth) or (not best_ver.feasible):
+        if escalate and ((not is_smooth) or (not best_ver.feasible)):
             queen = QueenAntManager(len(x0), gate.pmin[gate.ctrl_pos], gate.pmax[gate.ctrl_pos])
             swarm = BCellWorkerSwarm(rng=rng)
             best_ver, best_x, swarm_trace = swarm.run(
@@ -1141,7 +1144,7 @@ class ImmuneKSolver:
         shed_mw = 0.0
         shed_info = {}
         # Confirmed CD8+ Virus Killer strictly when generation-only cannot cure threat!
-        if (not best_ver.feasible) or force_virus_test:
+        if escalate and ((not best_ver.feasible) or force_virus_test):
             if not best_ver.feasible:
                 cd8 = CD8KillerAgent()
                 cd8_ver, _, shed_mw, shed_info = cd8.execute_emergency_shed(case, gate, base_ver, best_x, self.ln_server)

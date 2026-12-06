@@ -144,8 +144,15 @@ REGISTRY: Dict[str, ProviderSpec] = {
         name="openai",
         base_url="https://api.openai.com/v1",
         env_key="OPENAI_API_KEY",
-        models=["gpt-4o-mini", "gpt-4o"],
+        models=["gpt-4o-mini", "gpt-4o", "o4-mini"],
         tier_hint="virus/auditor",
+    ),
+    "xai_grok": ProviderSpec(
+        name="xai_grok",
+        base_url="https://api.x.ai/v1",
+        env_key="CURSOR_GROK_API_KEY",
+        models=["grok-3-mini", "grok-2-latest"],
+        tier_hint="tactical/virus/auditor",
     ),
     "mistral": ProviderSpec(
         name="mistral",
@@ -222,13 +229,32 @@ REGISTRY: Dict[str, ProviderSpec] = {
 }
 
 
-# Biological AI Tier Routing: Local-first -> Zero-Token OmniRoute (:20128) -> Free Cloud
-# Conserves limited direct API tokens by preferring local runtimes + free OmniRoute web/combo gateways.
+# Biological AI Tier Routing:
+#   Priority 1: Local runtimes (LM Studio / Ollama / SFP :8787)
+#   Priority 2: Zero-Token OmniRoute (:20128/api/v1) free & combo models
+#   Priority 3: Free-tier direct cloud (groq, gemini, cohere)
+#   Priority 4: Full 16-provider multi-cloud automatic failover across configured .env keys
 TIER_CHAINS = {
-    "edge": ["local_llm", "sfp_router", "omni_fast", "omni_free_web", "groq", "gemini"],
-    "tactical": ["local_llm", "sfp_router", "omni_free_web", "omni_fast", "gemini", "groq"],
-    "virus": ["local_llm", "sfp_router", "omni_coding", "omni_free_web", "gemini", "cohere"],
-    "auditor": ["local_llm", "sfp_router", "omni_free_web", "omni_reasoning", "cohere", "gemini"],
+    "edge": [
+        "local_llm", "sfp_router", "omni_fast", "omni_free_web",
+        "groq", "gemini", "ollama_cloud", "huggingface", "friendli",
+        "featherless", "deepinfra", "hyperbolic", "mistral", "openai",
+    ],
+    "tactical": [
+        "local_llm", "sfp_router", "omni_free_web", "omni_fast",
+        "gemini", "groq", "mistral", "arcee", "deepinfra",
+        "huggingface", "ollama_cloud", "xai_grok", "openai", "anthropic",
+    ],
+    "virus": [
+        "local_llm", "sfp_router", "omni_coding", "omni_free_web",
+        "gemini", "cohere", "openai", "anthropic", "xai_grok",
+        "mistral", "morphllm", "hyperbolic", "deepinfra",
+    ],
+    "auditor": [
+        "local_llm", "sfp_router", "omni_free_web", "omni_reasoning",
+        "cohere", "gemini", "anthropic", "openai", "mistral",
+        "xai_grok", "arcee", "hyperbolic",
+    ],
 }
 
 
@@ -496,6 +522,29 @@ class LLMRouter:
                     "note": last_err or "empty content",
                 })
         return results
+
+    def configured_inventory(self) -> Dict[str, dict]:
+        """Return a key-free audit summary of all registered providers and their active tier assignments."""
+        inv: Dict[str, dict] = {}
+        local_eps = {e[0] for e in detect_local_endpoints()}
+        for pname, spec in REGISTRY.items():
+            has_key = bool(self._get_key(spec)) if spec.env_key else False
+            if pname == "local_llm":
+                configured = any(k in local_eps for k in ("lmstudio", "ollama"))
+            elif pname == "sfp_router":
+                configured = ("sfp_router" in local_eps)
+            else:
+                configured = spec.allow_no_key or has_key
+            inv[pname] = {
+                "configured": configured,
+                "env_key": spec.env_key or None,
+                "is_free_tier": spec.is_free_tier,
+                "free_only_guard": spec.free_models_only,
+                "tier_hint": spec.tier_hint,
+                "default_model": spec.models[0] if spec.models else None,
+                "in_chains": [t for t, chain in TIER_CHAINS.items() if pname in chain],
+            }
+        return inv
 
 
 if __name__ == "__main__":
