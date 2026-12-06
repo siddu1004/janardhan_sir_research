@@ -289,6 +289,57 @@ The LLM version is worse on seeds 1, 6 and 7. The rules executor beats the paper
 - **S2, S5, S6 emergencies:** only Immune-KS with CD8 is feasible, through minimal load shedding (S5: Vmin 0.9599 pu vs 0.83 pu for the baselines). State that load-shedding vs non-shedding baselines is not like-for-like.
 - **S4b:** the cosine guard blocks stale memory under a bus-12 spike (cos 0.874).
 
+### H6. Verification and testing (put a "Verification" subsection in Section VI, and the full table in the appendix)
+
+All results were produced after the full test suite passed. The validation has four layers.
+
+**1. Physics validation (the solver is correct before any comparison is made).**
+- On the IEEE 30-bus base case our AC Newton-Raphson reproduces the paper's Fig. 3a: slack G1 = 25.9738 MW, losses 2.4438 MW, line 15 = 37.00 MW (123.3%).
+- On the 5-bus check case the losses are 6.122 MW.
+- **Exact Jacobian sensitivities agree with finite differences** to 3 decimals ($S_{pf}$, line 15 vs G6).
+- Every reported dispatch, including the published PSO's, is re-checked by the same full AC load flow, on both line ends, slack limits and voltages. This "thymus" check is the referee for every method.
+
+**2. Automated unit/integration suite.** File `immune_k_congestion/test_immune_k_suite.py`: **10/10 pass**. Each test and what it asserts:
+
+| # | Test | What it proves |
+|---|---|---|
+| 01 | Power-flow physics and Jacobian vs finite difference | NR converges; 30-bus base case matches the paper; sensitivities match finite differences to 1e-3 |
+| 02 | Thymus prohibited-zone clamping | dispatches are snapped out of prohibited operating zones (e.g. no output inside 48–56 MW and 28–34 MW) |
+| 03 | SQLite memory persistence and poisoning guard | memory recall when cosine ≥ 0.999; **refuses** recall when cosine < 0.995 (no stale or poisoned cures) |
+| 04 | Kalman / Markov forecaster and decision charter | load forecast tracks a +15% ramp with σ > 0; regime probabilities sum to 1; pre-emptive intent fires with purpose alignment ≥ 0.95 |
+| 05 | Immune-KS core on scenarios S1, S6, S7, S8 | S1: feasible, cost ≤ $807, ≤ 10 load flows. S6: feasible via minimal shedding with zero overload. S7 (non-smooth cost): feasible, < $835. S8: zero overload in ≤ 12 load flows |
+| 06 | Predict-and-act closed loop | every step feasible; at least 5 anticipatory events over the run |
+| 07 | Online learning layer | forecast error (MAE) falls over time; RLS learner trains on ≥ 10 samples; the learned policy is reused on a new case |
+| 08 | Tissue-damage healing | the most-stressed line is line 15; > 20 healthy lines get **zero** margin; margin ≤ budget (5%); cost ≥ the un-healed cost; **no overload at +5% load** |
+| 09 | Anticipatory executor and anomaly adapter | detects LOAD_JUMP; adapts the margin for the next step; falls back to rules automatically when no AI is available |
+| 10 | Multi-provider AI router wiring (optional layer) | all providers registered and chained; free/local tiers ordered before paid ones; **no API key is ever exposed** in the inventory |
+
+**3. Statistical and reproducibility testing.**
+- Every comparison is multi-seed: 30 seeds for Case 1, 10 for Case 2 and the dynamic study, and 3–10 per load level.
+- Results are reported as mean ± std with feasible/total counts.
+- The dynamic study uses a two-sided **paired Wilcoxon signed-rank test** (n = 10).
+- **Determinism:** Immune-KS costs have std 0.00 across seeds, which shows the method is deterministic. Costs, feasibility and load-flow counts reproduce exactly on re-run. Only wall-clock time varies.
+- **Full re-run on the final code** (fresh clone of `main`, Intel Core Ultra 9 285H). Every study script ran to completion (exit code 0):
+
+  | Script | Runtime |
+  |---|---:|
+  | `compare_paper_30bus.py` | 4 s |
+  | `healing_study.py` | 8 s |
+  | `dynamic_study.py` | 39 s (1 seed) |
+  | `case2_ieee57.py` | 21 s (1 seed) |
+  | `paper_headtohead.py` | 407 s (30 seeds + varying load) |
+  | `run_his_aco_ga_study.py` | 268 s |
+  | `llm_router.py --probe` | 32 s |
+
+**4. Fairness controls (state them explicitly in the paper).**
+- **Same physics for all methods:** the same AC solver, limits, cost data and both-end check.
+- **Same budget for PSO** as the paper: Table-2 settings, plus 150 iterations under varying load.
+- **PSO tested twice**, as published and with corrected physics, so the comparison is not against a weakened baseline.
+- **Dynamic scenarios** are resampled so that every step is solvable by re-dispatch alone. No method is judged on impossible steps.
+- The 57-bus voltage band was relaxed equally for every method.
+
+**Companion framework:** the repository's earlier GridPulse system (pandapower-based) also passes its **49/49 tests**. Mention it only if it is relevant; it is not part of the Immune-KS results.
+
 ## I. FIGURES (copy from `immune_k_congestion/results/`; suggested captions)
 
 1. **`paper_headtohead.png`.** Case 1, IEEE 30-bus. (a) Line flows max(|Pf|, |Pt|) before vs after Immune-KS, with the 30 MW limit. (b) Generation cost over 30 seeds: paper claimed, paper true check, corrected PSO and Immune-KS, with feasibility counts. (c) Computational effort (AC load flows and time, log scale).
@@ -307,12 +358,12 @@ The LLM version is worse on seeds 1, 6 and 7. The rules executor beats the paper
 | III. Base Paper and Its Re-evaluation | Section D, with the table of published vs true-physics results | ~0.75 page |
 | IV. Problem Formulation | Section E | — |
 | V. Immune-KS | Section F, with the biology table, algorithm box and equations | ~2.5 pages |
-| VI. Experimental Setup | Section G | — |
+| VI. Experimental Setup and Verification | Section G, plus the "Verification" subsection (physics validation, test suite summary, statistics, fairness controls) from H6 | — |
 | VII. Results | H1 → H2 → H3 → H4, using the figures in Section I | ~2.5 pages |
 | VIII. Discussion | why exact sensitivities beat random search; why foresight (not cost) drives the dynamic gain; the cost of foresight (+2%); why the LLM adds nothing (rules already capture the response; latency) | — |
 | IX. Limitations and Future Work | Section L | — |
 | X. Conclusion | — | — |
-| Appendix | reproducibility commands (Section K) and parameter table | — |
+| Appendix | reproducibility commands (Section K), parameter table, and the full 10-test verification table (H6) | — |
 
 ## K. REPRODUCIBILITY (put in the appendix)
 
