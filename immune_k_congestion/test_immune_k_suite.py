@@ -21,6 +21,7 @@ from lymph_node_server import LymphNodeServer, AntigenDNA, SQLiteMemoryVault
 from predictive_cortex import LoadKalmanTracker, RegimeMarkovChain, ConsciousnessCore, REGIMES
 from immune_cells import ImmuneKSolver
 from baselines import VALVE_TERMS_30, POZ_ZONES_30
+from llm_router import LLMRouter, REGISTRY, TIER_CHAINS
 
 
 class TestImmuneKSuite(unittest.TestCase):
@@ -194,6 +195,40 @@ class TestImmuneKSuite(unittest.TestCase):
             self.assertTrue(rep_new.extra["learning"].policy_used)
             self.assertGreaterEqual(rep_new.extra["learning"].rls_samples, 11)
             ln2.vault.close()
+
+    def test_08_multi_provider_router_wiring(self):
+        expected_cloud = {
+            "openai", "anthropic", "xai_grok", "gemini", "groq", "cohere",
+            "mistral", "ollama_cloud", "huggingface", "deepinfra", "featherless",
+            "hyperbolic", "friendli", "arcee", "morphllm", "deepseek",
+        }
+        expected_local_omni = {
+            "local_llm", "sfp_router", "omni_fast", "omni_free_web", "omni_coding", "omni_reasoning",
+        }
+        self.assertTrue(expected_cloud.issubset(REGISTRY.keys()))
+        self.assertTrue(expected_local_omni.issubset(REGISTRY.keys()))
+
+        chained = {p for chain in TIER_CHAINS.values() for p in chain}
+        for pname in expected_cloud - {"deepseek"}:
+            self.assertIn(pname, chained, f"{pname} missing from TIER_CHAINS")
+
+        # Verify local & zero-token OmniRoute strictly precede paid cloud providers in every chain
+        paid_cloud = expected_cloud - {"groq", "gemini", "cohere", "deepseek"}
+        for tier_name, chain in TIER_CHAINS.items():
+            local_end = max(chain.index(p) for p in chain if p in expected_local_omni)
+            first_paid = min(chain.index(p) for p in chain if p in paid_cloud)
+            self.assertLess(local_end, first_paid, f"{tier_name}: paid cloud precedes local/OmniRoute")
+
+        router = LLMRouter()
+        inv = router.configured_inventory()
+        self.assertEqual(set(inv.keys()), set(REGISTRY.keys()))
+        for pname, meta in inv.items():
+            self.assertIn("configured", meta)
+            self.assertIn("in_chains", meta)
+            # Ensure no raw key secrets leak into inventory fields
+            for val in meta.values():
+                if isinstance(val, str):
+                    self.assertFalse(val.startswith(("sk-", "gsk_", "AIza", "hf_")))
 
 
 if __name__ == "__main__":
