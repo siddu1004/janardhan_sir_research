@@ -1,0 +1,56 @@
+{
+  "benchmark": "Immune-K Power-Grid Congestion, Online Learning & Paper PSO Comparison",
+  "test_suite": {
+    "command": "python -m unittest test_immune_k_suite.py -v",
+    "tests_passed": 7,
+    "tests_total": 7,
+    "duration_s": 1.562
+  },
+  "s1_multi_seed_5": {
+    "Immune-K": {"feasible": "5/5", "mean_cost_hr": 806.46, "std_cost_hr": 0.00, "mean_nr_evals": 4.0, "mean_time_ms": 18.1},
+    "Immune-K (GA)": {"feasible": "5/5", "mean_cost_hr": 806.46, "std_cost_hr": 0.00, "mean_nr_evals": 4.0, "mean_time_ms": 17.5},
+    "SLSQP-OPF": {"feasible": "1/1", "mean_cost_hr": 806.46, "std_cost_hr": 0.00, "mean_nr_evals": 205.0, "mean_time_ms": 84.6},
+    "PSO-Valid": {"feasible": "5/5", "mean_cost_hr": 806.48, "std_cost_hr": 0.01, "mean_nr_evals": 901.0, "mean_time_ms": 437.8},
+    "GA-Valid": {"feasible": "5/5", "mean_cost_hr": 807.97, "std_cost_hr": 0.79, "mean_nr_evals": 901.0, "mean_time_ms": 444.0}
+  },
+  "scenarios": {
+    "S1_Base_30MW": {"Immune-K": {"cost": 806.46, "nr_evals": 4, "time_ms": 18.3, "feasible": true}},
+    "S2_Base_30MVA": {"Immune-K + CD8": {"cost": 933.43, "shed_mw": 2.74, "nr_evals": 239, "time_ms": 115.3, "feasible": true}},
+    "S3_Outage_12_13": {"Immune-K": {"cost": 806.93, "nr_evals": 4, "time_ms": 43.0, "feasible": true}},
+    "S4_Peak_1.15x_MemHit": {"Immune-K": {"cost": 923.94, "nr_evals": 4, "time_ms": 14.5, "mem_hit": true, "cos": 1.0}},
+    "S4b_LocalSpike_Bus12": {"Immune-K": {"cost": 948.02, "nr_evals": 5, "time_ms": 17.9, "mem_hit": false, "cos": 0.8735}},
+    "S5_Outage_6_8_Peak1.20x": {"Immune-K + CD8": {"cost": 953.19, "shed_mw": 27.25, "vmin_pu": 0.9599, "nr_evals": 205, "time_ms": 108.3, "feasible": true}},
+    "S6_Virus_Out12_13_22MW": {"Immune-K + CD8": {"cost": 1029.09, "shed_mw": 15.43, "vmin_pu": 0.9567, "nr_evals": 309, "time_ms": 174.6, "feasible": true}},
+    "S7_ValvePoint_POZ": {"Immune-K": {"cost": 825.61, "nr_evals": 135, "time_ms": 66.1, "feasible": true}, "Immune-K (GA)": {"cost": 825.61, "nr_evals": 135, "time_ms": 53.9, "feasible": true}},
+    "S8_IEEE57_140MVA": {"Immune-K": {"cost": 42019.38, "nr_evals": 4, "time_ms": 786.8, "feasible": true}},
+    "S9_SQLite_DB_Replay_1.08x": {"Immune-K": {"cost": 867.50, "nr_evals": 4, "time_ms": 63.7, "mem_hit": true, "cos": 1.0}}
+  },
+  "s10_predictive_consciousness": {
+    "autonomous_preemptions": 6,
+    "immune_k_cumulative_fwd_over_mw": 0.335,
+    "reactive_slsqp_cumulative_fwd_over_mw": 12.274,
+    "overload_reduction_pct": 97.27
+  },
+  "s11_online_learning": {
+    "early_ep_0_3_mae_mw": 14.920,
+    "late_ep_8_11_mae_mw": 2.622,
+    "mae_reduction_pct": 82.43,
+    "episodes": 12,
+    "feasible_episodes": 12
+  },
+  "vs_varghese_2025_paper_pso": {
+    "S1_unbilled_bug": {"feasible": false, "true_cost": 817.45, "claimed_unbilled": 637.60, "over_mw": 0.0252, "evals": 1301, "time_ms": 1083.2},
+    "S1_corrected": {"feasible": true, "cost": 806.46, "evals": 1301, "time_ms": 1119.4},
+    "S3_corrected": {"feasible": true, "cost": 806.93, "evals": 1301, "time_ms": 1229.4},
+    "S4_corrected": {"feasible": true, "cost": 924.10, "evals": 1301, "time_ms": 1194.3},
+    "S6_corrected": {"feasible": false, "cost": 1072.53, "over_mw": 15.3436, "evals": 1301, "time_ms": 1303.6}
+  },
+  "sqlite_db_stats": {
+    "memories": 21,
+    "runs_logged": 31,
+    "consciousness_events": 7,
+    "learning_episodes": 31,
+    "rls_trained_samples": 26,
+    "total_db_recalls": 30
+  }
+}

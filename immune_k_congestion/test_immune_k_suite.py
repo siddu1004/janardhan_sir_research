@@ -1,0 +1,200 @@
+"""
+Comprehensive Unit & Fault-Audit Test Suite for Immune-K Framework
+==================================================================
+Verifies physics, numerical Jacobians, SQLite Memory DB persistence,
+Kalman filter + Markov chain predictions, Purpose-Bound Consciousness
+agency, fault detection & CD8+ self-healing, Valve-Point + POZ, and IEEE 57-bus.
+"""
+import os
+import sys
+import tempfile
+import unittest
+import numpy as np
+
+DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, DIR)
+
+from loadflow_nr import load_case30, load_case57, case5_stagg, run_pf, compute_ac_sensitivities
+from bone_marrow import BoneMarrow
+from queen_manager import ThymusGate, QueenAntManager
+from lymph_node_server import LymphNodeServer, AntigenDNA, SQLiteMemoryVault
+from predictive_cortex import LoadKalmanTracker, RegimeMarkovChain, ConsciousnessCore, REGIMES
+from immune_cells import ImmuneKSolver
+from baselines import VALVE_TERMS_30, POZ_ZONES_30
+
+
+class TestImmuneKSuite(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.c30 = load_case30()
+        cls.c57 = load_case57()
+        cls.c57["bus"][:, 12] = 0.92
+        cls.c57["bus"][:, 11] = 1.07
+
+    def test_01_powerflow_physics_and_jacobian_fd(self):
+        pf5 = run_pf(case5_stagg())
+        self.assertTrue(pf5["converged"])
+        self.assertAlmostEqual(pf5["loss_p"], 6.122, places=2)
+
+        pf30 = run_pf(self.c30, return_jacobian=True)
+        self.assertAlmostEqual(pf30["Pg"][0], 25.9738, places=3)
+        self.assertAlmostEqual(pf30["loss_p"], 2.4438, places=3)
+        self.assertAlmostEqual(abs(pf30["flows"]["Pf"][15]), 37.0000, places=2)
+
+        # Verify zero-probe Jacobian vs central finite difference on Line 15 wrt G5 (idx 4)
+        sens = compute_ac_sensitivities(self.c30, pf30)
+        eps = 1e-2
+        pg_p = self.c30["gen"][:, 1].copy(); pg_p[4] += eps
+        pg_m = self.c30["gen"][:, 1].copy(); pg_m[4] -= eps
+        fd_pf = (run_pf(self.c30, pg=pg_p)["flows"]["Pf"][15] - run_pf(self.c30, pg=pg_m)["flows"]["Pf"][15]) / (2 * eps)
+        self.assertAlmostEqual(float(sens["S_pf"][15, 3]), fd_pf, places=3)
+
+    def test_02_thymus_treg_and_poz_clamping(self):
+        gate = ThymusGate(self.c30, line_limit=30.0, poz_zones=POZ_ZONES_30)
+        # Try placing G2 inside [48, 56] POZ -> snapped strictly outside
+        snapped = gate.enforce_treg_tolerance(np.array([51.0, 31.0, 20.0, 15.0, 15.0]))
+        self.assertFalse(48.0 < snapped[0] < 56.0)
+        self.assertFalse(28.0 < snapped[1] < 34.0)
+
+    def test_03_sqlite_memory_db_persistence_and_poisoning_guard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_file = os.path.join(tmp, "test_vault.db")
+            ln1 = LymphNodeServer(db_path=db_file, load_existing=False)
+            pd0 = self.c30["bus"][:, 2].copy()
+            dna = AntigenDNA("S1", (), "MW", (15,), (9,), SQLiteMemoryVault.normalize_pd(pd0), float(pd0.sum()), 7.0, 1.23, 0.96, "MODERATE")
+            v_pf = run_pf(self.c30)["V"]
+            ln1.vault.store(dna, np.array([45., 30., 35., 20., 15.]), 806.46, v_init=v_pf)
+            ln1.vault.close()
+
+            # Reopen in fresh LymphNodeServer instance
+            ln2 = LymphNodeServer(db_path=db_file, load_existing=True)
+            cell_hit, cos_hit, _ = ln2.vault.recall(dna)
+            self.assertIsNotNone(cell_hit)
+            self.assertGreaterEqual(cos_hit, 0.999)
+
+            # Non-uniform bus-12 spike must NOT match memorized profile (memory poisoning guard)
+            pd_spike = pd0.copy(); pd_spike[11] += 40.0
+            dna_spike = AntigenDNA("S_sp", (), "MW", (15,), (9,), SQLiteMemoryVault.normalize_pd(pd_spike), float(pd_spike.sum()), 15.0, 1.4, 0.95, "SEVERE")
+            cell_miss, cos_miss, _ = ln2.vault.recall(dna_spike)
+            self.assertIsNone(cell_miss)
+            self.assertLess(cos_miss, 0.995)
+            ln2.vault.close()
+
+    def test_04_kalman_markov_and_consciousness_purpose_charter(self):
+        kf = LoadKalmanTracker(n_bus=30)
+        pd_base = self.c30["bus"][:, 2].copy()
+        rng = np.random.default_rng(7)
+        for t in range(5):
+            true_pd = pd_base * (1.0 + 0.04 * t)
+            noisy_pd = true_pd + rng.normal(0.0, 0.25, size=len(pd_base))
+            kf.update(noisy_pd, self.c30["bus"][:, 3])
+        pred_pd, _, sigma = kf.predict_ahead(horizon=1)
+        self.assertGreater(float(pred_pd.sum()), float(pd_base.sum()) * 1.15)
+        self.assertGreater(sigma, 0.0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db_file = os.path.join(tmp, "mc.db")
+            ln = LymphNodeServer(db_path=db_file, load_existing=False)
+            mc = RegimeMarkovChain(ln_server=ln)
+            for reg in ("NORMAL", "MODERATE", "SEVERE", "SEVERE"):
+                mc.observe(reg)
+            nxt, dist, esc = mc.predict("SEVERE")
+            self.assertIn(nxt, REGIMES)
+            self.assertAlmostEqual(float(np.sum(dist)), 1.0, places=5)
+            self.assertGreater(esc, 0.30)
+
+            mind = ConsciousnessCore(n_bus=30, ln_server=ln)
+            # Simulate grid currently safe (ratio=0.95) yet Kalman predicts overload (pred_ratio=1.06)
+            dec = mind.deliberate("Stream_T5", pd_base, self.c30["bus"][:, 3], "MODERATE", 0.95, 1.06, memory_available=True)
+            self.assertEqual(dec.intent, "AUTONOMOUS_PREEMPTIVE_REDISPATCH")
+            self.assertGreaterEqual(dec.purpose_alignment, 0.95)
+            ln.vault.close()
+
+    def test_05_immune_k_fast_s1_s6_s7_s8(self):
+        ik = ImmuneKSolver(LymphNodeServer(db_path=":memory:"))
+        # S1 fast convergence
+        r1 = ik.solve(self.c30, "T_S1", 30.0, "MW", seed=0)
+        self.assertTrue(r1.feasible)
+        self.assertLessEqual(r1.cost, 807.0)
+        self.assertLessEqual(r1.nr_evals, 10)
+
+        # S6 severe virus self-healing via CD8+
+        c_vir = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in self.c30.items()}
+        c_vir["branch"][14, 10] = 0.0
+        r6 = ik.solve(c_vir, "T_S6", 22.0, "MW", load_scale=1.25, seed=0)
+        self.assertTrue(r6.feasible)
+        self.assertGreater(r6.shed_mw, 0.0)
+        self.assertEqual(r6.total_over, 0.0)
+
+        # S7 Valve-Point + POZ
+        r7 = ik.solve(self.c30, "T_S7", 30.0, "MW", valve_terms=VALVE_TERMS_30, poz_zones=POZ_ZONES_30, seed=0)
+        self.assertTrue(r7.feasible)
+        self.assertLess(r7.cost, 835.0)
+
+        # S8 IEEE 57-bus
+        r8 = ik.solve(self.c57, "T_S8", 140.0, "MVA", seed=0)
+        self.assertTrue(r8.feasible)
+        self.assertEqual(r8.total_over, 0.0)
+        self.assertLessEqual(r8.nr_evals, 12)
+
+    def test_06_predict_and_act_closed_loop_prevention(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_file = os.path.join(tmp, "pred.db")
+            ln = LymphNodeServer(db_path=db_file, load_existing=False)
+            ik = ImmuneKSolver(ln_server=ln)
+            pd0 = self.c30["bus"][:, 2].copy()
+            qd0 = self.c30["bus"][:, 3].copy()
+            # Start from an initially safe dispatch near optimal 0.90x load and ramp up smoothly
+            pg_curr = None
+            preemptions = 0
+            for t, scale in enumerate((0.88, 0.94, 1.00, 1.06, 1.12)):
+                dec, rep = ik.predict_and_act(self.c30, pd0 * scale, qd0 * scale, pg_curr, scenario_id=f"T{t}", line_limit=30.0)
+                pg_curr = rep.pg_full[np.array([i for i in range(6) if i != 0])]
+                self.assertTrue(rep.feasible)
+                if dec.intent == "AUTONOMOUS_PREEMPTIVE_REDISPATCH":
+                    preemptions += 1
+            stats = ln.vault.stats()
+            self.assertGreaterEqual(stats["consciousness_events"], 5)
+            ln.vault.close()
+
+    def test_07_online_learning_layer_and_ai_levels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db_file = os.path.join(tmp, "learn.db")
+            ln1 = LymphNodeServer(db_path=db_file, load_existing=False)
+            ik1 = ImmuneKSolver(ln_server=ln1, use_learning=True)
+            pd0 = self.c30["bus"][:, 2].copy()
+            qd0 = self.c30["bus"][:, 3].copy()
+
+            maes = []
+            # Train across varied unseen scales & regional load shifts (where exact cosine memory misses)
+            for ep, sc in enumerate((0.92, 0.98, 1.04, 1.10, 1.16, 1.06, 1.12, 1.18, 1.09, 1.14)):
+                pd_v = pd0 * sc
+                pd_v[4] += (ep % 3) * 2.5
+                rep = ik1.solve(
+                    self.c30, scenario_id=f"L_{ep}", line_limit=30.0,
+                    limit_mode="MW", pd_override=pd_v, qd_override=qd0 * sc, seed=0,
+                )
+                self.assertTrue(rep.feasible)
+                self.assertIn("ai_layers", rep.extra)
+                self.assertIn("learning", rep.extra)
+                self.assertEqual(len(rep.extra["ai_layers"]), 5)
+                maes.append(rep.extra["learning"].policy_mae_mw)
+
+            # Online RLS generalization error on late episodes must be significantly lower than initial episodes
+            self.assertLess(np.mean(maes[-3:]), np.mean(maes[:3]))
+            stats1 = ln1.vault.stats()
+            self.assertGreaterEqual(stats1["rls_trained_samples"], 10)
+            ln1.vault.close()
+
+            # Verify RLS + LinUCB Bandit state persists cleanly into fresh LymphNodeServer session
+            ln2 = LymphNodeServer(db_path=db_file, load_existing=True)
+            ik2 = ImmuneKSolver(ln_server=ln2, use_learning=True)
+            rep_new = ik2.solve(self.c30, scenario_id="L_reloaded", line_limit=30.0, load_scale=1.11, seed=0)
+            self.assertTrue(rep_new.feasible)
+            self.assertTrue(rep_new.extra["learning"].policy_used)
+            self.assertGreaterEqual(rep_new.extra["learning"].rls_samples, 11)
+            ln2.vault.close()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
