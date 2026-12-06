@@ -1,5 +1,5 @@
 method,feasible,mean_cost,std_cost,mean_evals,mean_time_ms,note
-Paper PSO - as published (claimed objective),n/a,18251.85,285.3,1301.0,7854.2,"unbilled slack, sending-end only"
-Paper PSO - as published (true AC check),0/10,86048.6,2286.34,1301.0,7854.2,max loading 201% (mean)
-Paper PSO - corrected physics,10/10,42029.87,16.58,1301.0,9770.1,Table-2 settings
-Immune-K (ours),10/10,42015.73,0.0,5.0,35.2,load shed 0.00 MW max
+Paper PSO - as published (claimed objective),n/a,18251.85,285.3,1301.0,7384.3,"unbilled slack, sending-end only"
+Paper PSO - as published (true AC check),0/10,86048.6,2286.34,1301.0,7384.3,max loading 201% (mean)
+Paper PSO - corrected physics,10/10,42029.87,16.58,1301.0,8697.1,Table-2 settings
+Immune-KS (ours),10/10,42015.73,0.0,5.0,23.7,load shed 0.00 MW max

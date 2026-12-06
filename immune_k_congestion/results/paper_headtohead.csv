@@ -1,5 +1,5 @@
 scenario,method,feasible,mean_cost,std_cost,best_cost,worst_cost,mean_evals,mean_time_ms,note
-Paper case (1.00x),Paper PSO - as published (claimed objective),n/a/30,637.88,1.39,636.62,642.02,1301.0,1108.0,"unbilled slack, sending-end only"
-Paper case (1.00x),Paper PSO - as published (true AC check),17/30,818.36,2.06,815.03,823.86,1301.0,1108.0,"same dispatch, real physics"
-Paper case (1.00x),Paper PSO - corrected physics,30/30,806.46,0.0,806.46,806.47,1301.0,1077.8,converged at iter 12.6 (mean)
-Paper case (1.00x),Immune-K (ours),30/30,806.46,0.0,806.46,806.46,4.0,20.9,deterministic fast path
+Paper case (1.00x),Paper PSO - as published (claimed objective),n/a/30,637.88,1.39,636.62,642.02,1301.0,769.6,"unbilled slack, sending-end only"
+Paper case (1.00x),Paper PSO - as published (true AC check),17/30,818.36,2.06,815.03,823.86,1301.0,769.6,"same dispatch, real physics"
+Paper case (1.00x),Paper PSO - corrected physics,30/30,806.46,0.0,806.46,806.47,1301.0,664.7,converged at iter 12.6 (mean)
+Paper case (1.00x),Immune-KS (ours),30/30,806.46,0.0,806.46,806.46,4.0,14.4,deterministic fast path

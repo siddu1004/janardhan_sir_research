@@ -13,7 +13,7 @@
 | Real cost on the paper's own case (true AC physics, 30 seeds) | $818.36/hr (the paper reports $639.87) | **$806.46/hr** |
 | Feasible runs, 30-bus / 57-bus | 17/30 / **0/10** | **30/30 / 10/10** |
 | Power-flow solves per dispatch | 1301 | **4–5** |
-| Time per dispatch (30-bus / 57-bus) | 1.1 s / 7.9 s | **21 ms / 35 ms** |
+| Time per dispatch (30-bus / 57-bus) | 0.66 s / 8.7 s | **14 ms / 24 ms** |
 | Overload if load grows +5% after the cure | 9.35 MW | **0 MW** (+$0.42/hr) |
 | Overload in real-time operation (10 random scenarios) | 25.08 MW | **10.56 MW (−57.9%, p = 0.002)** |
 

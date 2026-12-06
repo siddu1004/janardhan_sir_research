@@ -29,7 +29,7 @@ It is benchmarked against the base paper, **Varghese et al., "Congestion managem
 | Feasible runs, 30-bus | 17/30 | **30/30** |
 | Feasible runs, 57-bus (new Case 2) | **0/10** (lines at about 201%) | **10/10** |
 | Power-flow solves per dispatch | 1301 | **4–5** |
-| Time per dispatch (30-bus / 57-bus) | 1.1 s / 7.9 s | **21 ms / 35 ms** |
+| Time per dispatch (30-bus / 57-bus) | 0.66 s / 8.7 s | **14 ms / 24 ms** |
 | Same answer on every run? | No (random swarm) | **Yes** (std 0.00) |
 | Overload if load grows +5% after the cure | 9.35 MW | **0 MW** (+$0.42/hr margin) |
 | Overload in real-time operation (10 random scenarios) | 25.08 MW | **10.56 MW (−57.9%, p = 0.002)** |
@@ -44,13 +44,13 @@ It is benchmarked against the base paper, **Varghese et al., "Congestion managem
 
 | Method | Feasible (true AC) | Mean cost ($/hr) | AC load flows | Time (ms) |
 |---|---:|---:|---:|---:|
-| Paper PSO, as published (its own objective) | – | 637.88 | 1301 | 1108 |
-| Paper PSO, as published (**true AC check**) | **17/30** | **818.36** | 1301 | 1108 |
-| Paper PSO, corrected physics | 30/30 | 806.46 | 1301 | 1078 |
-| **Immune-KS (ours)** | **30/30** | **806.46** | **4** | **20.9** |
+| Paper PSO, as published (its own objective) | – | 637.88 | 1301 | 770 |
+| Paper PSO, as published (**true AC check**) | **17/30** | **818.36** | 1301 | 770 |
+| Paper PSO, corrected physics | 30/30 | 806.46 | 1301 | 665 |
+| **Immune-KS (ours)** | **30/30** | **806.46** | **4** | **14.4** |
 
 - The paper's low objective comes from two modelling flaws: an **unbilled slack generator** and **checking only the sending end of each line**. Re-evaluated with real AC physics, its dispatch costs $818.36/hr and breaks the line limit in 13 of 30 runs.
-- Immune-KS reaches the **same global optimum as a correctly modelled PSO** with **325× fewer AC load flows**, about 50× faster, and the same answer every run.
+- Immune-KS reaches the **same global optimum as a correctly modelled PSO** with **325× fewer AC load flows**, about 46× faster, and the same answer every run.
 - **Varying load (0.9×–1.2×, 10 seeds each):** cost is equal at every level (within ±$0.15), with **4 vs 7551** AC load flows (PSO given 150 iterations).
 
 ### 2. Case 2 (new): IEEE 57-bus, multi-line congestion, 10 seeds ([results/case2_ieee57.md](results/case2_ieee57.md))
@@ -59,10 +59,10 @@ The paper's method is applied unchanged to a larger system with **two congested 
 
 | Method | Feasible (true AC) | Mean cost ($/hr) | Std | AC load flows | Time (ms) |
 |---|---:|---:|---:|---:|---:|
-| Paper PSO, as published (its own objective) | – | 18,251.85 | 285.30 | 1301 | 7,854 |
-| Paper PSO, as published (**true AC check**) | **0/10** | **86,048.60** | 2,286.34 | 1301 | 7,854 |
-| Paper PSO, corrected physics | 10/10 | 42,029.87 | 16.58 | 1301 | 9,770 |
-| **Immune-KS (ours)** | **10/10** | **42,015.73** | **0.00** | **5** | **35** |
+| Paper PSO, as published (its own objective) | – | 18,251.85 | 285.30 | 1301 | 7,384 |
+| Paper PSO, as published (**true AC check**) | **0/10** | **86,048.60** | 2,286.34 | 1301 | 7,384 |
+| Paper PSO, corrected physics | 10/10 | 42,029.87 | 16.58 | 1301 | 8,697 |
+| **Immune-KS (ours)** | **10/10** | **42,015.73** | **0.00** | **5** | **24** |
 
 | Load | Immune-KS: feasible / cost | Paper PSO (corrected): feasible / cost |
 |---:|---|---|
@@ -74,7 +74,7 @@ On the bigger system the published method **fails every run**. The corrected PSO
 
 ### 3. Tissue-damage healing margin ([results/healing_study.md](results/healing_study.md))
 
-Each line gets a **damage score** from three parts: stress (its loading after the cure), fragility (its loading at +5% load) and history (past infections in memory). The safety margin goes only to damaged tissue.
+Each line gets a **damage score** from three parts: stress (how overloaded it was before the cure), fragility (its loading under the cured dispatch if load grows +5%) and history (past infections in memory). The safety margin goes only to damaged tissue.
 
 | Policy (5% budget) | Extra cost | Overload if load grows +5% (no re-dispatch) |
 |---|---:|---:|
@@ -97,12 +97,12 @@ Scenarios are drawn so congestion stays clearable by re-dispatch, as in the pape
 
 | Method | Forward overload (MW), mean ± std | Steps overloaded /14 | Cost ($/hr) | Fast loop (ms) |
 |---|---:|---:|---:|---:|
-| Paper PSO (reactive) | 25.08 ± 19.53 | 8.3 | 831.37 | 1148 |
-| Immune-KS (reactive) | 26.04 ± 20.75 | 8.2 | 833.35 | 30 |
-| **Immune-KS adaptive executor (final)** | **10.56 ± 2.56** | **2.2** | 847.99 | 74 |
-| Adaptive + LLM slow loop | 16.23 ± 13.09 | 1.9 | 850.23 | 99 (+3.1 s AI, off the critical path) |
+| Paper PSO (reactive) | 25.08 ± 19.53 | 8.3 | 831.37 | 1940 |
+| Immune-KS (reactive) | 26.04 ± 20.75 | 8.2 | 833.35 | 45 |
+| **Immune-KS adaptive executor (final)** | **10.56 ± 2.56** | **2.2** | 847.99 | 114 |
+| Adaptive + LLM slow loop | 16.64 ± 13.43 | 1.9 | 848.73 | 140 (+3.6 s AI, off the critical path) |
 
-- **−57.9% forward overload vs the paper's PSO** (paired Wilcoxon, p = 0.002). It is better on **all 10 seeds**, costs about 2% more, and runs about 15× faster.
+- **−57.9% forward overload vs the paper's PSO** (paired Wilcoxon, p = 0.002). It is better on **all 10 seeds**, costs about 2% more, and runs about 17× faster.
 - No method shed load, and no method had overload at decision time. The whole gain comes from **foresight**.
 - **The LLM adapter is not better than the rule adapter** (p = 0.44; it is worse on 3 of 10 seeds). The final version uses **rules by default**. The LLM stays optional, non-blocking, and falls back to rules automatically.
 
@@ -166,10 +166,10 @@ The load ramps up, **jumps +10.5% at t=5**, gets a **+10.2 MW spike at bus 12 at
 | 1–4 | HOLD | dispatch survives today and the forecast, so no generator moves |
 | 5 | PREEMPTIVE_HEAL | LOAD_JUMP (+21 MW vs forecast), so protection is widened |
 | 8 | PREEMPTIVE_HEAL | LOAD_JUMP + LOCAL_SPIKE at bus 12 |
-| 10 | CURE_NOW | TOPOLOGY: line 22-24 lost |
+| 9–10 | PREEMPTIVE_HEAL | LOAD_JUMP, then TOPOLOGY: line 22-24 lost |
 | 11–13 | CURE_NOW | post-outage grid, then relaxes after calm steps |
 
-Across the 14 steps the paper's PSO suffered 15.95 MW of forward overload. The Immune-KS adaptive executor suffered 11.28 MW with the rule adapter, or 12.30 MW with the LLM adapter (the trace shown above), while holding the generators steady on 4 steps.
+Across the 14 steps the paper's PSO suffered 15.95 MW of forward overload. The Immune-KS adaptive executor suffered 11.28 MW with the rule adapter, or 8.45 MW with the LLM adapter (the trace shown above), while holding the generators steady on 4 steps.
 
 ---
 
@@ -404,6 +404,12 @@ python healing_study.py                # damage-based vs uniform margins
 python dynamic_study.py 10 --no-llm    # 10-seed dynamic study (drop --no-llm to include the LLM loop)
 python llm_router.py --probe           # optional: which LLM tiers are reachable
 ```
+
+---
+
+## Writing the paper
+
+[`PAPER_PROMPT_ANTIGRAVITY.md`](PAPER_PROMPT_ANTIGRAVITY.md) is a self-contained brief for an AI writing assistant. It holds every final number, table, figure and caption, the method equations, the limitations and the reproducibility commands. Paste it to get an IEEE-format LaTeX draft.
 
 ---
 
