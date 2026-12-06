@@ -24,9 +24,13 @@ def test_congestion_detection():
     sim = GridSim()
     sim.reset_grid()
     
-    # Artificially lower line limits to force congestion on nominal load
-    sim.net.line.max_i_ka /= 3.0
-    
+    # Artificially lower line limits to force congestion on nominal load.
+    # Scale relative to the solved base loading so the test does not depend on the
+    # pandapower version's default case30 ratings (a fixed /3 no longer overloads any line).
+    assert sim.run_power_flow() is True
+    base_max = float(sim.net.res_line.loading_percent.max())
+    sim.net.line.max_i_ka *= base_max / (2.0 * sim.congestion_threshold)
+
     success = sim.run_power_flow()
     assert success is True
     assert len(sim.congested_lines) > 0

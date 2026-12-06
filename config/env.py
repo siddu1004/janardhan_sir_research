@@ -6,8 +6,14 @@ load_dotenv(dotenv_path=os.path.join(os.path.dirname(os.path.dirname(__file__)),
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
-    raise RuntimeError(
-        "GEMINI_API_KEY missing. Copy .env.example to .env and add your key."
+    # Do not fail at import: llm/client.py falls back to its deterministic path when no
+    # client is configured, and tests/CI must be importable without a live key.
+    import warnings
+    warnings.warn(
+        "GEMINI_API_KEY missing - LLM calls will use the offline fallback. "
+        "Copy .env.example to .env and add your key for live Gemini reasoning.",
+        RuntimeWarning,
+        stacklevel=2,
     )
 
 GEMINI_MODEL = "gemini-2.5-flash"
