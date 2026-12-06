@@ -1,6 +1,6 @@
-# Immune-K: 5-Level Bio-Inspired & Online-Learning AI Architecture for Real-Time Power-Grid Congestion Management
+# Immune-K: A Smart, Self-Learning Power Grid Controller Inspired by Your Immune System
 
-> **Branch:** `hsb-congestion-management` (Full **Immune-K** 5-level AI solver, SQLite vault, online learning, Kalman–Markov consciousness & 22-endpoint Multi-LLM integration inside [`immune_k_congestion/`](immune_k_congestion/README.md) — see branch [`main`](../../tree/main) for the earlier Saadat/Pandapower baseline.)
+> **Branch:** `hsb-congestion-management` — Complete **Immune-K** 5-level AI framework inside [`immune_k_congestion/`](immune_k_congestion/README.md). *(Looking for the earlier Saadat/Pandapower baseline? See branch [`main`](../../tree/main).)*
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![IEEE 30 & 57 Bus](https://img.shields.io/badge/IEEE%20Grids-30--Bus%20%7C%2057--Bus-0f766e)](immune_k_congestion/case30_pypower.py)
@@ -8,47 +8,106 @@
 [![SQLite WAL](https://img.shields.io/badge/Memory%20DB-SQLite%20WAL%20(7%20Tables)-4b5563)](immune_k_congestion/lymph_node_server.py)
 [![Tests](https://img.shields.io/badge/Tests-8%2F8%20Passing-16a34a)](immune_k_congestion/test_immune_k_suite.py)
 
-> **What happens when an electrical grid borrows the defense loop of the human immune system, the pheromone trails of queen ants, Kalman–Markov foresight, online least-squares learning, and a purpose-bound autonomous consciousness?**
+> **What if a power grid could protect itself like the human body — catching traffic jams on power lines early, remembering past fixes, learning from every new outage, and solving emergencies before blackouts happen?**
 
-**Immune-K** is a sub-20 ms real-time AC Optimal Power Flow (AC-OPF) and predictive congestion-management engine that **solves steady-state congestion in 4 exact AC power-flow calls**, **learns generalized dispatch policies online**, **prevents dynamic ramp overloads before they occur**, and **rescues emergency N-1 / voltage-collapse crises** where classical SQP, PSO, and Genetic Algorithms fail.
+Power lines overheat when too much electricity tries to squeeze through one wire (*grid congestion*). **Immune-K** fixes those overloads in **18 milliseconds and 4 physics checks**, **learns better shortcuts every time it runs**, **sees rising demand one step ahead**, and rescues extreme emergencies where standard optimizers (`SLSQP`, `PSO`, `GA`) fail completely.
 
-### Headline Wins Over Literature & Standard Baselines
+### Headline Wins Over the Literature Paper & Baselines
 
-| Benchmark Metric | Literature Paper PSO *(Varghese et al., 2025)* / Baselines | **`Immune-K`** (Ours) | Margin |
+| What We Measured | Reference Paper PSO *(Varghese et al., 2025)* / Standard Baselines | **`Immune-K`** (Ours) | Why It Matters |
 |---|---|---|---|
-| **IEEE 30-Bus S1 Speed & Calls** | `1,301` AC-NR evals (`1,119.4 ms`) | **`4.0` AC-NR evals (`18.1 ms` mean)** | **`325x` fewer NR calls · `61x` faster** |
-| **Dynamic Ramp Prevention (`S10`)** | `12.274 MW` overload (Reactive SLSQP) | **`0.335 MW` overload (6 preemptions)** | **`97.3%` overload reduction** |
-| **Online Generalization (`S11`)** | No cross-episode learning (`cold` every run) | **`14.920 MW → 2.622 MW` MAE** (`12/12` feas) | **`82.4%` error drop (`<0.1 ms` inference)** |
-| **Emergency Survival (`S2, S5, S6`)** | Paper PSO, SLSQP, PSO, GA **ALL Fail** (`Vmin = 0.830 pu`) | **`100%` Feasible** (`0.000` over, $V_{\min}=\text{0.9599 pu}$) | **Only surviving solver** |
-| **Valve-Point + POZ (`S7`)** | `$840.64/hr` (`PSO`), `$844.05` (`GA`), `$860.54` (`SLSQP`) | **`$825.61/hr`** (`135` evals, `66.1 ms`) | **`$15.03/hr` cheaper & `4.8x` faster** |
+| **Speed on IEEE 30-Bus (`S1`)** | `1,301` physics checks (`1,119.4 ms`) | **`4` physics checks (`18.1 ms` mean)** | **`325x` fewer checks · `61x` faster** |
+| **Preventing Future Overloads (`S10`)** | `12.274 MW` overloaded while reacting late (`SLSQP`) | **`0.335 MW` overload (6 early interventions)** | **`97.3%` less future congestion** |
+| **Learning New Load Patterns (`S11`)** | Starts from zero every run | **Prediction error drops `14.92 → 2.62 MW`** | **`82.4%` error cut in `<0.1 ms`** |
+| **Surviving Extreme Crises (`S2, S5, S6`)** | Paper PSO, SLSQP, PSO, GA **ALL crash/fail** | **`100%` Safe (`0.000` overload, $V_{\min}=\text{0.9599 pu}$)** | **Only surviving controller** |
+| **Bumpy Real-World Curves (`S7`)** | `$840.64/hr` (`PSO`), `$844.05` (`GA`), `$860.54` (`SLSQP`) | **`$825.61/hr`** (`135` checks, `66.1 ms`) | **Cheapest cost & `4.8x` faster** |
+
+> **Choose Your Reading Path:**
+> - **3-Minute Overview:** Read *How `Immune-K` Works in Plain English* + the *Simple Flowchart* right below.
+> - **10-Minute Guided Walkthrough:** Follow the *Two Real Examples Step-by-Step* + *Plain-English Glossary* + *5-Minute Hands-On Lab*.
+> - **20-Minute Researcher Deep Dive:** Expand the collapsible `<details>` engineering panels for full Mermaid wiring, 7-table SQLite schema, 22-endpoint LLM routing, and exact math equations.
 
 ---
 
-## Tech Stack, Languages & Engineering Foundations
+## Tech Stack, Languages & Why Each Piece Was Chosen
 
-**Immune-K** runs on standard CPUs with **zero heavy deep-learning framework bloat** (no PyTorch or CUDA needed in the real-time loop):
+**Immune-K** needs **no PyTorch, no TensorFlow, and no GPU**. Everything runs at millisecond speed on a standard CPU using clean, lightweight tools:
 
-| Layer | Language / Tooling | Purpose in `Immune-K` | Key File(s) |
+| What It Does | Tool / Language | Why We Chose It (Plain English) | Key File(s) |
 |---|---|---|---|
-| **Core Language** | **Python 3.10+** | Type-annotated dataclasses, modular multi-agent actors, unit test suite | `immune_k_congestion/*.py` |
-| **Linear Algebra & Physics** | **NumPy** | Vectorized $O(N^2)$ AC Newton-Raphson Jacobian builder, PV→PQ Q-limit enforcement, $J\Delta x = \text{RHS}$ sensitivity solves, Kalman matrices, Sherman-Morrison RLS updates | [loadflow_nr.py](immune_k_congestion/loadflow_nr.py), [learning_layer.py](immune_k_congestion/learning_layer.py) |
-| **Convex & Non-Linear Opt.** | **SciPy** (`linprog` HiGHS, `minimize` SLSQP) | Bounded fast innate LP (`NeutrophilCell`), Trust-Region Surrogate-QP, and fair `SLSQP-OPF` yardstick | [immune_cells.py](immune_k_congestion/immune_cells.py), [baselines.py](immune_k_congestion/baselines.py) |
-| **Persistent Database** | **SQLite 3** (`PRAGMA journal_mode=WAL`) | ACID cross-session vault with 7 tables storing dispatches, complex warm voltages, runs, Markov matrices, Consciousness logs, RLS policy weights, and LinUCB matrices | [lymph_node_server.py](immune_k_congestion/lymph_node_server.py), [immune_memory.db](immune_k_congestion/results/immune_memory.db) |
-| **Visualization** | **Matplotlib** (`Agg` backend) | Headless 160-DPI 2x2 publication benchmark figures and line-flow plots | [run_his_aco_ga_study.py](immune_k_congestion/run_his_aco_ga_study.py) |
-| **Multi-LLM Routing** | **`urllib.request`** (zero-dependency HTTP/JSON) | Loopback proxy bypass + OpenAI/Anthropic-compatible client uniting Local (`:1234`, `:11434`), SFP (`:8787`), OmniRoute (`:20128/api/v1`), Free Cloud, & full 16-key failover | [llm_router.py](immune_k_congestion/llm_router.py), [ai_cortex.py](immune_k_congestion/ai_cortex.py) |
-| **Verification & Benchmarks** | **`unittest`** + `.ecc` JSON baseline | Automated 8-test physics/memory/learning/router verification + reproducible S1–S11 & Paper PSO harness | [test_immune_k_suite.py](immune_k_congestion/test_immune_k_suite.py), [immune_k_baseline.json](immune_k_congestion/.ecc/benchmarks/immune_k_baseline.json) |
+| **Everything Glue & Logic** | **Python 3.10+** | Readable, modular agent classes and built-in `unittest` verification | `immune_k_congestion/*.py` |
+| **Exact Grid Physics Math** | **NumPy** | Solves AC power-flow equations in fast vectorized $O(N^2)$ arrays instead of slow Python loops | [loadflow_nr.py](immune_k_congestion/loadflow_nr.py), [learning_layer.py](immune_k_congestion/learning_layer.py) |
+| **Fast Dispatch Solvers** | **SciPy** (`HiGHS LP`, `SLSQP`) | Finds the cheapest legal generator moves using linear & quadratic approximations in `~1–3 ms` | [immune_cells.py](immune_k_congestion/immune_cells.py), [baselines.py](immune_k_congestion/baselines.py) |
+| **Long-Term Memory & Logs** | **SQLite 3** (`WAL` mode) | Zero-setup disk database that remembers past solutions, learned ML weights, and decisions across restarts | [lymph_node_server.py](immune_k_congestion/lymph_node_server.py), [immune_memory.db](immune_k_congestion/results/immune_memory.db) |
+| **Charts & Plots** | **Matplotlib** (`Agg`) | Renders clean 2x2 benchmark plots directly to PNG without opening GUI windows | [run_his_aco_ga_study.py](immune_k_congestion/run_his_aco_ga_study.py) |
+| **AI Advisors (22 Endpoints)** | **`urllib.request`** (stdlib) | Zero external SDK bloat; talks to Local models (`:1234`/`:11434`), OmniRoute Free (`:20128`), and all 16 cloud keys safely | [llm_router.py](immune_k_congestion/llm_router.py), [ai_cortex.py](immune_k_congestion/ai_cortex.py) |
+| **Automated Quality Check** | **`unittest` + JSON Baseline** | Verifies physics accuracy, safety locks, memory poisoning checks, learning, and routing in seconds | [test_immune_k_suite.py](immune_k_congestion/test_immune_k_suite.py), [immune_k_baseline.json](immune_k_congestion/.ecc/benchmarks/immune_k_baseline.json) |
 
 ---
 
-## Full System Architecture
+## Architecture — Simple Language First
 
-### Two-Timescale Real-Time Separation
+### How `Immune-K` Works in Plain English (The 60-Second Story)
 
-Power-grid emergency stabilization cannot wait for cloud LLM latency. **Immune-K** strictly isolates:
-- **Timescale 1 (Physical Fast Path — `10–290 ms`):** Deterministic AC-NR physics, L1 Kalman filtering, L2 Surrogate-QP, L3 online RLS + LinUCB adaptation, L4 Markov + Consciousness preemption, and `ThymusGate` exact verification run completely locally without waiting on network APIs.
-- **Timescale 2 (Advisory & Compliance MAS — Asynchronous `seconds`):** Role-specialized LLM agents audit dispatch decisions, justify emergency CD8+ load-shedding actions, and validate `ConsciousnessCore` rationales over Local / Zero-Token OmniRoute / Multi-Cloud fallback chains.
+Think of running an electrical grid like protecting a city highway network using a **5-layer smart immune system**:
 
-### End-to-End 5-Level Architecture Diagram
+1. **Level 1 — Eyes & Sensors (`LoadKalmanTracker` + Anomaly Guard):**
+   Watches noisy smart-meter readings across all buses, smooths out jitter, and measures how fast demand is climbing (like checking a car's speed, not just its position). It also checks whether a load jump looks familiar or is a freak local spike (`Cosine >= 0.995`) so bad data never corrupts memory.
+2. **Level 2 — Instant Reflex Map (`DendriticCell` + `NeutrophilCell`):**
+   Traditional algorithms guess thousands of random generator changes to see what works. Instead, Level 2 reads the grid's exact physics matrix once to know immediately: *"Turning up Generator 2 by 1 MW relieves Line 15 by X MW at cost \$Y."* Using that map, it computes an optimal fix in `~1–3 ms`.
+3. **Level 3 — Muscle Memory & Experience (`SQLite Vault` + `RLS` + `LinUCB`):**
+   - If the grid saw **almost this exact load shape before**, it pulls the old winning plan out of SQLite memory instantly (`S4`, `S9`).
+   - If the load is **brand new**, our online **RLS Policy Learner** uses patterns from past runs to predict a strong starting guess in `<0.1 ms` (`S11`), while a **LinUCB Bandit** picks the best solver strategy automatically based on what worked before.
+4. **Level 4 — Foresight & Purpose-Bound Will (`RegimeMarkovChain` + `ConsciousnessCore`):**
+   Combines the Kalman trend ("demand is rising fast") with a Markov risk score ("how likely are we to enter an emergency next?") and decides **on its own** to act *before* a line overheats (`S10`). Its autonomy is permanently locked to one mission charter: **Physical Safety > Low Cost > Proactive Action**.
+5. **Level 5 — Safety Lock, Swarm Backup & Background LLM Advisors (`ThymusGate` + `B-Cell Swarm` + `CD8+` + `LLMRouter`):**
+   - If the cost curve has bumpy valleys or forbidden generator zones (`S7`), it wakes up an adaptive **Queen-Ant + B-Cell Swarm** to explore multiple valleys cleanly.
+   - If generation alone physically cannot stop a blackout (`S2`, `S5`, `S6`), the **CD8+ Virus Isolator** computes the tiniest surgical load cut needed to save grid voltage.
+   - **Hard Safety Rule (`ThymusGate`):** No AI suggestion or learned guess can touch the grid until exact AC power-flow equations confirm `0` overloads and safe voltages.
+   - **Zero-Delay Explanations:** While physics runs in milliseconds (**Timescale 1**), Local/Free LLMs run separately (**Timescale 2**) to audit compliance and explain why each decision was safe.
+
+### Plain-English Workflow Diagram
+
+```mermaid
+flowchart LR
+    S["0. Noisy Grid Sensors<br/>(Lines, Loads, Outages)"] --> L1["1. Watch & Clean<br/>(Kalman Filter + Spike Check)"]
+    L1 --> L2["2. Physics Shortcut Map<br/>(Exact Grid Sensitivities + Fast QP)"]
+    L1 --> L4["4. Predict & Act Early<br/>(Markov Risk + Consciousness)"]
+    L4 -->|"Intervene BEFORE overload!"| L2
+    L2 <--> L3["3. Recall & Learn Online<br/>(SQLite Memory + RLS + LinUCB)"]
+    L2 -->|"Easy / Smooth Grid"| L5
+    L2 -->|"Bumpy Cost Curve / Crisis"| SW["Swarm / CD8+ Surgeon<br/>(Ant Trails + Minimal Load Cut)"] --> L5
+    L5["5. Hard AC Safety Lock<br/>(ThymusGate Exact Check)"] -->|"Save New Experience"| DB[("7-Table Memory DB")]
+    L5 -.->|"Async Audit (No Slowdown)"| LLM["Local & Free Multi-LLM Advisors"]
+```
+
+---
+
+### Interactive Learning Walkthrough: Watch `Immune-K` Solve 2 Real Problems
+
+#### Example A — Curing an Immediate Overload (`S1`: Line `12–13` at `37 MW > 30 MW`)
+1. **What's wrong?** Base power flow puts **`37.00 MW`** on Line `12–13` (`30.00 MW` limit, `7 MW` overloaded, costing `$862.04/hr`).
+2. **L1 (`MacrophageAgent`):** Flags Branch `15` (`12–13`) as *infected* (`ratio = 1.233`), diagnoses `MODERATE` severity, and checks SQLite memory (cold miss).
+3. **L2 + L3 (`DendriticCell` + `NeutrophilCell`):** Solves $J \Delta x = \text{RHS}$ **once** (`0` test guesses!), reads exact shift factors, runs a Trust-Region Surrogate-QP, and picks the `KINETIC_FAST` policy.
+4. **L5 (`ThymusGate`):** Verifies the new generator settings with full AC Newton-Raphson (`4` total NR calls, `18.3 ms`!). Overload drops **`7.00 MW → 0.0000 MW`**, cost drops **`$862.04 → $806.46/hr`**, and the solution + `W, P` RLS weights save into `immune_memory.db`.
+
+#### Example B — Stopping an Overload Before It Happens (`S10`: Load Climbing `1.14x → 1.20x`)
+1. **Standard Reactive Solver (`SLSQP-OPF`):** Optimizes purely for *right now* (`1.14x`), parking critical lines right at `30.00 MW`. Seconds later, load climbs to `1.20x` $\rightarrow$ lines slam into **`5.715 MW` of real overload**.
+2. **Predictive Conscious `Immune-K` (`predict_and_act`):**
+   - **L1 (`LoadKalmanTracker`):** Sees positive ramp velocity and predicts demand reaching `230.5 MW` (`~1.20x`).
+   - **L4 (`ConsciousnessCore`):** Fires intent `AUTONOMOUS_PREEMPTIVE_REDISPATCH` along a safe corridor $\beta \in \{1.0, 0.70, 0.40\}$ so generators move early **without** breaking `1.14x` limits.
+   - **Result when `1.20x` hits:** Forward overload drops from **`5.715 MW` down to `0.132 MW`** (`-97.7%` on that step; `-97.3%` across all 7 transitions!).
+
+---
+
+### Deep Technical Architecture (Expand to Read)
+
+<details>
+<summary><strong>1. Full 5-Level Engineering Architecture Diagram & AI Stack Table</strong></summary>
+
+#### Two-Timescale Separation
+- **Timescale 1 (`10–290 ms`):** Exact AC-NR physics, L1 Kalman filtering, L2 Surrogate-QP, L3 online RLS + LinUCB learning, L4 Markov + Consciousness preemption, and `ThymusGate` hard AC verification run locally on CPU.
+- **Timescale 2 (`seconds`, async):** Role-specialized LLM agents audit dispatch decisions, explain emergency CD8+ actions, and reflect on Consciousness rationales across Local / OmniRoute / Multi-Cloud chains.
 
 ```mermaid
 flowchart TB
@@ -93,89 +152,108 @@ flowchart TB
     DB --> L4
 ```
 
-### The 5 AI Levels at Proper Granularity
+| Level | Module(s) | Exact Mechanism & Timescale |
+|---|---|---|
+| **L1 — Sensory & Anomaly AI** | [predictive_cortex.py](immune_k_congestion/predictive_cortex.py), [lymph_node_server.py](immune_k_congestion/lymph_node_server.py) | 2-state per-bus `LoadKalmanTracker` (`<0.2 ms`) + `Cosine >= 0.995` spike blocker |
+| **L2 — Physics Surrogate AI** | [loadflow_nr.py](immune_k_congestion/loadflow_nr.py), [immune_cells.py](immune_k_congestion/immune_cells.py), [learning_layer.py](immune_k_congestion/learning_layer.py) | Zero-probe AC Jacobian ($J \Delta x = \text{RHS}$), HiGHS LP, Surrogate-QP (`~1–3 ms`), `ResidualLossLearner` |
+| **L3 — Online Learning Layer** | [learning_layer.py](immune_k_congestion/learning_layer.py) | 14-feature Sherman-Morrison RLS Policy Net (`<0.1 ms`) + 6-feature Contextual LinUCB Bandit |
+| **L4 — Executive Consciousness** | [predictive_cortex.py](immune_k_congestion/predictive_cortex.py) | 4-state `RegimeMarkovChain` + `PurposeCharter`-bound `ConsciousnessCore` (4 drives, 5 intents) |
+| **L5 — Veto & Multi-LLM Audit** | [queen_manager.py](immune_k_congestion/queen_manager.py), [ai_cortex.py](immune_k_congestion/ai_cortex.py), [llm_router.py](immune_k_congestion/llm_router.py) | Hard `ThymusGate` AC-NR check + async 22-endpoint Multi-LLM compliance audit |
 
-| Level | Cognitive Function | Concrete Mechanism & Math | File(s) |
-|---|---|---|---|
-| **Level 1** | **Sensory & Anomaly Filtering** | `LoadKalmanTracker` denoises bus $(P_D, Q_D)$ and tracks per-bus ramp velocity; `Cosine >= 0.995` rejects localized load spikes (`S4b`) to block memory poisoning. | [predictive_cortex.py](immune_k_congestion/predictive_cortex.py), [lymph_node_server.py](immune_k_congestion/lymph_node_server.py) |
-| **Level 2** | **Differentiable Physics Surrogate** | `DendriticCell` extracts exact shift & voltage factors ($J \Delta x = \text{RHS}$) with zero probe evaluations; `NeutrophilCell` solves bounded HiGHS LP & quadratic-cost Surrogate-QP; `ResidualLossLearner` tracks AC loss bias. | [loadflow_nr.py](immune_k_congestion/loadflow_nr.py), [immune_cells.py](immune_k_congestion/immune_cells.py), [learning_layer.py](immune_k_congestion/learning_layer.py) |
-| **Level 3** | **Online Continuous Learning** | **3A (`DispatchPolicyLearner`)**: Sherman-Morrison Recursive Least Squares learns $\hat{P}_{g,\text{ctrl}} = W \phi(P_D, \text{state})$ in `~0.03 ms` to warm-start unseen load distributions.<br>**3B (`BanditMetaController`)**: Contextual LinUCB selects solver hyper-policies (`KINETIC_FAST`, `BALANCED_IMMUNE`, `EXPLORATORY_IMMUNE`, `NONSMOOTH_ELITE`) from feasibility/cost/eval rewards. | [learning_layer.py](immune_k_congestion/learning_layer.py), [immune_cells.py](immune_k_congestion/immune_cells.py) |
-| **Level 4** | **Executive Consciousness & Foresight** | `RegimeMarkovChain` tracks (`NORMAL`, `MODERATE`, `SEVERE`, `VIRUS_EMERGENCY`) transitions; `ConsciousnessCore` balances 4 homeostatic drives (`security_threat`, `predictive_foresight`, `economic_stewardship`, `memory_curiosity`) under an immutable `PurposeCharter` over 5 autonomous intents. | [predictive_cortex.py](immune_k_congestion/predictive_cortex.py) |
-| **Level 5** | **Safety Veto & Multi-LLM MAS** | `ThymusGate` guarantees every dispatch obeys exact nonlinear AC power flow, generator bounds, POZ exclusion zones, voltage limits, and slack limits before actuation; `UnifiedLLMRouterCortex` + `LLMRouter` provide asynchronous multi-provider explanations and compliance checks. | [queen_manager.py](immune_k_congestion/queen_manager.py), [ai_cortex.py](immune_k_congestion/ai_cortex.py), [llm_router.py](immune_k_congestion/llm_router.py) |
+</details>
 
-### Biological-to-Engineering Mapping
+<details>
+<summary><strong>2. Biological-to-Engineering Mapping (All 10 Components)</strong></summary>
 
 | Biological Component | Algorithmic Role in `Immune-K` |
 |---|---|
-| **Macrophage (`MacrophageAgent`)** | Classifies branch violations (`>100%` *infected*, `>=85%` *danger*), voltage health, and generates `AntigenDNA` telemetry signature. |
-| **Dendritic Cell (`DendriticCell`)** | Extracts exact AC Jacobian sensitivities (`S_pf`, `S_pt`, `S_sf`, `S_st`, `dVm_dPg`, `dVm_dshed`, `dPslack`) without extra NR runs. |
+| **Macrophage (`MacrophageAgent`)** | Classifies branch violations (`>100%` *infected*, `>=85%` *danger*), voltage health, and generates `AntigenDNA` signature. |
+| **Dendritic Cell (`DendriticCell`)** | Extracts exact AC Jacobian sensitivities (`S_pf`, `S_pt`, `S_sf`, `S_st`, `dVm_dPg`, `dVm_dshed`, `dPslack`) with zero probe runs. |
 | **Neutrophil (`NeutrophilCell`)** | First-responder bounded HiGHS LP (`all <=120` lines guarded) + Kinetic K-Cell Trust-Region Surrogate-QP. |
 | **CD4+ Helper (`CD4HelperAgent`)** | Queries SQLite Memory Vault (`cos >= 0.995`), fuses Level-3 RLS learned policy seeds and quantized valve-point trough seeds. |
-| **Queen Ant (`QueenAntManager`)** | Maintains directional stigmergic pheromone vectors (`tau_up`, `tau_down`) weighted by economic merit $1/\text{MC}_g$ (preventing scalar pheromone traps). |
-| **Bone Marrow (`BoneMarrow`)** | Dynamically sizes B-cell populations per regime (`NORMAL`..`VIRUS_EMERGENCY`) and performs programmed cell death (`apoptosis_and_replenish`) on redundant clones. |
-| **B-Cell Swarm (`BCellWorkerSwarm`)** | Hybrid ACOR + Differential Evolution + BLX crossover + clonal hypermutation filtered via a vectorized Top-40%/45% exact-cost surrogate screen. |
-| **CD8+ Virus Killer (`CD8KillerAgent`)** | Confirmed last-resort emergency isolator solving joint generation + minimal constant-PF load shedding with voltage-floor constraints. |
-| **Thymus (`ThymusGate`)** | Hard self-tolerance $T_{\text{reg}}$ bounds/ramp/POZ projection and final AC Newton-Raphson negative-selection gate. |
-| **Lymph Node (`LymphNodeServer`)** | In-memory `CytokineBus` pub/sub event backbone coupled with persistent SQLite WAL storage. |
+| **Queen Ant (`QueenAntManager`)** | Tracks directional stigmergic pheromones (`tau_up`, `tau_down`) weighted by merit $1/\text{MC}_g$ (eliminating scalar traps). |
+| **Bone Marrow (`BoneMarrow`)** | Sizes B-cell populations dynamically (`NORMAL`..`VIRUS_EMERGENCY`) and culls redundant clones (`apoptosis_and_replenish`). |
+| **B-Cell Swarm (`BCellWorkerSwarm`)** | Combines directional ACOR + DE + BLX crossover + hypermutation screened by a Top-40%/45% linearized surrogate. |
+| **CD8+ Virus Killer (`CD8KillerAgent`)** | Last-resort emergency isolator solving joint generation + minimal constant-PF load shedding with voltage constraints. |
+| **Thymus (`ThymusGate`)** | Hard self-tolerance $T_{\text{reg}}$ bounds/ramp/POZ projection and final exact AC Newton-Raphson gate. |
+| **Lymph Node (`LymphNodeServer`)** | In-memory `CytokineBus` pub/sub event bus coupled with WAL-mode persistent SQLite storage. |
 
-### Persistent SQLite WAL Database Schema (`immune_k_congestion/results/immune_memory.db`)
+</details>
 
-All runtime knowledge persists across Python sessions inside 7 indexed SQLite tables (`PRAGMA journal_mode=WAL`):
-1. `antigen_memories` — `(n_bus, n_gen, limit, outages, mode, cost_signature)`, L2-normalized `pd_norm_json`, optimal `pg_ctrl_json`, warm-start complex voltages `(v_init_real_json, v_init_imag_json)`, `cost`, `vmin_pu`, `losses_mw`, `use_count`.
-2. `immune_runs` — Audit trail of every solver invocation (`feasible`, `cost`, `over_val`, `shed_mw`, `vmin_pu`, `nr_evals`, `time_ms`, `memory_hit`, `memory_cos`, `severity`).
-3. `markov_transitions` — Cumulative regime transition counts powering `RegimeMarkovChain`.
-4. `consciousness_log` — Step-by-step executive telemetry (`perceived_regime`, `predicted_regime`, `escalation_risk`, `kalman_pred_mw`, `intent`, `purpose_alignment`, `rationale`).
-5. `learned_policy_models` — Serialized Level-3A RLS weights `W`, covariance inverse `P`, `samples`, and `ema_mae_mw` per `(n_bus, n_ctrl)`.
-6. `bandit_arms` — Level-3B Contextual LinUCB matrices `(A, b)`, `pulls`, and `total_reward` per `(n_bus, arm_id)`.
-7. `learning_episodes` — Per-episode online training trace (`arm_name`, `policy_mae_mw`, `reward`, `cost`, `nr_evals`, `feasible`).
+<details>
+<summary><strong>3. Persistent SQLite WAL Database Schema (7 Tables in <code>immune_k_congestion/results/immune_memory.db</code>)</strong></summary>
 
-### 22-Endpoint Multi-Tier LLM Architecture (`immune_k_congestion/llm_router.py`)
+1. `antigen_memories` — `(n_bus, n_gen, limit, outages, mode, cost_signature)`, `pd_norm_json`, optimal `pg_ctrl_json`, complex warm-start `(v_init_real_json, v_init_imag_json)`, `cost`, `vmin_pu`, `losses_mw`, `use_count`.
+2. `immune_runs` — Audit log of every run (`feasible`, `cost`, `over_val`, `shed_mw`, `vmin_pu`, `nr_evals`, `time_ms`, `memory_hit`, `memory_cos`, `severity`).
+3. `markov_transitions` — Empirical state transition matrix counts for `RegimeMarkovChain`.
+4. `consciousness_log` — Executive telemetry (`perceived_regime`, `predicted_regime`, `escalation_risk`, `kalman_pred_mw`, `intent`, `purpose_alignment`, `rationale`).
+5. `learned_policy_models` — Persisted Level-3A RLS weights `W`, covariance inverse `P`, `samples`, and `ema_mae_mw`.
+6. `bandit_arms` — Persisted Level-3B Contextual LinUCB matrices `(A, b)`, `pulls`, and `total_reward`.
+7. `learning_episodes` — Continuous training curve log (`arm_name`, `policy_mae_mw`, `reward`, `cost`, `nr_evals`, `feasible`).
 
-Zero-dependency router integrating **local inference, OmniRoute (`:20128/api/v1`), free cloud tiers, and all 16 configured API keys** with automatic low-limit cooldown and loopback proxy bypass:
+</details>
 
-| Priority Tier | Providers Wired (`REGISTRY`) | Role Assignment in `TIER_CHAINS` |
+<details>
+<summary><strong>4. 22-Endpoint Multi-Tier LLM Routing Stack (<code>immune_k_congestion/llm_router.py</code>)</strong></summary>
+
+Zero-dependency router unifying **local inference, OmniRoute (`:20128/api/v1`), free cloud tiers, and all 16 configured `.env` API keys** with loopback proxy bypass and automatic rate-limit cooldown:
+
+| Priority Tier | Providers Wired (`REGISTRY`) | Biological Tiers Served |
 |---|---|---|
-| **Priority 1 — Local / Offline** | `local_llm` (`LM Studio :1234` / `Ollama :11434`), `sfp_router` (`SFP :8787`) | First stop in all 4 chains (`edge`, `tactical`, `virus`, `auditor`) — `$0` cost |
-| **Priority 2 — OmniRoute Gateway** | `omni_fast` (`antigravity/gemini-3.1-flash-lite`), `omni_free_web` (`ddgw/gpt-5.4-mini`, `gemma4-31b`, `mistral-small`), `omni_coding` (`auto/best-coding`), `omni_reasoning` (`cohere/command-a-03-2025`) | Free web & combo failover via `http://localhost:20128/api/v1` |
-| **Priority 3 — Free Direct Cloud** | `groq` (`GROQ_API_KEY`: `qwen/qwen3.8-27b`), `gemini` (`GEMINI_API_KEY`: `gemini-flash-lite-latest`), `cohere` (`COHERE_API_KEY`: `command-a-03-2025`) | Fast sub-second direct free cloud fallback |
-| **Priority 4 — Full 16-Key Multi-Cloud Pool** | `openai` (`OPENAI_API_KEY`: `gpt-4o-mini`/`gpt-4o`/`o4-mini`), `anthropic` (`ANTHROPIC_API_KEY`: Claude 3.5 Haiku/Sonnet), `xai_grok` (`CURSOR_GROK_API_KEY`: `grok-3-mini`), `mistral` (`MISTRAL_API_KEY`), `ollama_cloud` (`OLLAMA_API_KEY`), `huggingface` (`HF_TOKEN`), `deepinfra` (`DEEPINFRA_API_KEY`), `friendli` (`FRIENDLI_API_KEY`), `hyperbolic` (`HYPERBOLIC_API_KEY`), `featherless` (`FEATHERLESS_API_KEY`), `arcee` (`ARCEE_API_KEY`), `morphllm` (`MORPHLLM_API_KEY`) + `deepseek` (`DEEPSEEK_API_KEY` guarded under `DEEPSEEK_FREE_ONLY=1`) | Deep automatic failover across all 4 biological tiers; keys live strictly in gitignored `.env` (template in [`.env.example`](immune_k_congestion/.env.example)) |
+| **Priority 1 — Local / Offline (`$0`)** | `local_llm` (`LM Studio :1234` / `Ollama :11434`), `sfp_router` (`SFP :8787`) | `edge`, `tactical`, `virus`, `auditor` |
+| **Priority 2 — OmniRoute Gateway (`$0`)** | `omni_fast` (`antigravity/gemini-3.1-flash-lite`), `omni_free_web` (`ddgw/gpt-5.4-mini`, `gemma4-31b`, `mistral-small`), `omni_coding` (`auto/best-coding`), `omni_reasoning` (`cohere/command-a-03-2025`) | `edge`, `tactical`, `virus`, `auditor` |
+| **Priority 3 — Free Direct Cloud** | `groq` (`GROQ_API_KEY`: `qwen/qwen3.8-27b`), `gemini` (`GEMINI_API_KEY`: `gemini-flash-lite-latest`), `cohere` (`COHERE_API_KEY`: `command-a-03-2025`) | `edge`, `tactical`, `virus`, `auditor` |
+| **Priority 4 — 16-Key Multi-Cloud Failover** | `openai` (`OPENAI_API_KEY`: `gpt-4o-mini`/`gpt-4o`/`o4-mini`), `anthropic` (`ANTHROPIC_API_KEY`), `xai_grok` (`CURSOR_GROK_API_KEY`), `mistral` (`MISTRAL_API_KEY`), `ollama_cloud` (`OLLAMA_API_KEY`), `huggingface` (`HF_TOKEN`), `deepinfra`, `friendli`, `hyperbolic`, `featherless`, `arcee`, `morphllm`, plus `deepseek` (`DEEPSEEK_FREE_ONLY=1` guard) | Deep role-aligned fallback (template in [`.env.example`](immune_k_congestion/.env.example); raw keys never committed) |
+
+</details>
 
 ---
 
-## The `Immune-K` Algorithm, Mathematical Core & Verified Benchmarks
+## The `Immune-K` Algorithm & Verified Results
 
-### Multi-Stage Execution Flow (`ImmuneKSolver.solve` & `predict_and_act`)
+### Execution Pipeline in 4 Clear Stages (+ Predictive Control)
 
-1. **Stage 0 — Self-Tolerance Check:** Evaluate initial dispatch on exact AC-NR. If zero violations exist, exit immediately in **`1` NR call** (prevents autoimmunity / unnecessary generator movement).
-2. **Stage 1 & 2 — Kinetic Surrogate-QP Convergence:** Extract AC Jacobian sensitivities (`DendriticCell`), check SQLite `MemoryVault` ($\cos \ge 0.995$), and consult Level-3 `ImmuneLearningEngine` for a LinUCB solver arm + warm-start RLS prediction $\hat{P}_g$. Solve Trust-Region Quadratic Programs along a shrinking schedule (`trust_schedule`) using warm-start $V_{\text{init}}$ — converging smooth and $N-1$ contingencies (`S1`, `S3`, `S4`, `S4b`, `S8`, `S9`, `S11`) in **only `4–5` AC-NR evaluations**.
-3. **Stage 3 — Adaptive Swarm & Sine-Trough Polish (Non-Smooth / Crisis Escalation):** If Valve-Point ripples / POZs (`S7`) are active or Stage 2 is infeasible, escalate to `BCellWorkerSwarm` combining `QueenAntManager` directional ACOR sampling, Differential Evolution (`current-to-best`), BLX-alpha crossover, and rank-inversed hypermutation, retaining only the Top-40%/45% via linearized exact-cost screening, followed by coordinate sine-trough polishing ($\lfloor P_{\min,i} + j \pi / f_i \rfloor$).
-4. **Stage 4 — Confirmed CD8+ Containment:** Triggered **strictly** when generation alone cannot satisfy physical grid limits (`S2`, `S5`, `S6`). Solves a joint linearized LP minimizing $1500 \sum \Delta L_b + \text{cost}(\Delta P_g)$ subject to thermal and linearized voltage-floor constraints (`dVm >= Vmin + 0.002 - Vm0`), with targeted low-voltage bus isolation if needed.
-5. **Closed-Loop Predictive Control (`predict_and_act`):** `LoadKalmanTracker` blends velocity state with live ramp delta to forecast $(P_{D,t+1}, Q_{D,t+1})$; `ConsciousnessCore` evaluates Markov escalation risk + `PurposeCharter` drives; on `AUTONOMOUS_PREEMPTIVE_REDISPATCH`, tests a graduated horizon corridor $\beta \in \{1.0, 0.70, 0.40\}$ between $P_{D,t}$ and $\hat{P}_{D,t+1}$ so preemptive moves eliminate future overloads without ever violating step-$t$ security.
+- **Stage 0 (Already Healthy?):** Run 1 check. If zero limits are violated, leave generators untouched (`1` NR call).
+- **Stage 1 & 2 (Fast Analytical Path):** Recall SQLite memory ($\cos \ge 0.995$) or Level-3 RLS learned guess $\hat{P}_g$, then converge via Trust-Region Surrogate-QP along exact AC sensitivities (`4–5` NR calls on smooth & $N-1$ grids).
+- **Stage 3 (Bumpy Curves & Fallback):** On non-smooth Valve-Point ripples or POZ exclusions (`S7`), activate `BCellWorkerSwarm` + `QueenAntManager` directional trails + vectorized Top-40%/45% cost screening + quantized sine-trough polish.
+- **Stage 4 (Unsolvable Emergencies Only):** Run `CD8KillerAgent` joint LP + $dV_m$ voltage rescue (`S2`, `S5`, `S6`) strictly when no generation-only dispatch can clear the grid.
+- **Predictive Closed Loop (`predict_and_act`):** Uses `LoadKalmanTracker` + `RegimeMarkovChain` + `ConsciousnessCore` over a safe ramp corridor $\beta \in \{1.0, 0.70, 0.40\}$ to cure tomorrow's overload today.
 
-### Core Equations
+<details>
+<summary><strong>Expand Core Mathematical Equations (AC-NR Jacobian, RLS, LinUCB, Kalman, Markov)</strong></summary>
 
-- **Exact Zero-Probe AC Sensitivity (`DendriticCell`):**
+- **Zero-Probe AC Sensitivity (`DendriticCell`):**
   $$J(V) \, \Delta x = \text{RHS}_{g,\text{shed}}, \quad S_{pf} = \text{Re}\left(\frac{\partial S_f}{\partial P_g}\right), \quad S_{sf} = \frac{P_f \frac{\partial P_f}{\partial P_g} + Q_f \frac{\partial Q_f}{\partial P_g}}{|S_f|}$$
-- **Online Sherman-Morrison RLS Dispatch Policy (`DispatchPolicyLearner`, $\lambda = 0.992$):**
+- **Online Sherman-Morrison RLS (`DispatchPolicyLearner`, $\lambda = 0.992$):**
   $$k_t = \frac{P_{t-1}\phi_t}{\lambda + \phi_t^\top P_{t-1}\phi_t}, \quad W_t = W_{t-1} + k_t(P_{g,t}^* - \phi_t^\top W_{t-1}), \quad P_t = \frac{P_{t-1} - k_t \phi_t^\top P_{t-1}}{\lambda}$$
-- **Contextual LinUCB Hyper-Policy (`BanditMetaController`):**
+- **Contextual LinUCB (`BanditMetaController`):**
   $$a_t = \arg\max_{a \in \mathcal{A}_{\text{regime}}} \left(\hat{\theta}_a^\top c_t + \alpha \sqrt{c_t^\top A_a^{-1} c_t}\right), \quad \hat{\theta}_a = A_a^{-1} b_a$$
-- **2-State Vectorized Per-Bus Kalman Filter & 4-State Markov Chain:**
+- **2-State Kalman Filter & 4-State Markov Chain:**
   $$F = \begin{bmatrix} 1 & \Delta t \\ 0 & 0.98 \end{bmatrix}, \quad P_{\text{esc}}(h) = \left(P^h\right)_{\text{cur},\,\text{SEVERE}} + \left(P^h\right)_{\text{cur},\,\text{VIRUS\_EMERGENCY}}$$
 
-### Benchmark Results & Comparative Evidence
+</details>
+
+### Visual Benchmark Summary
 
 ![Immune-K Benchmark Summary](immune_k_congestion/results/immune_k_benchmark.png)
 
-#### 1. Direct Head-to-Head vs Reference Paper Algorithm *(Varghese et al., Franklin Open 12, 2025, 100303)*
+**How to Read This 4-Panel Chart:**
+- **Panel (A) Execution Time (Top-Left):** Shorter bars = faster. Green (`Immune-K`) finishes in `15–66 ms` while `PSO-Valid` (red) and `GA-Valid` (purple) take `320–446 ms`.
+- **Panel (B) Bumpy Cost Curve `S7` (Top-Right):** Lower bars = cheaper hourly fuel cost under non-smooth Valve-Point ripples + POZs (`Immune-K = $825.6/hr` beats every baseline).
+- **Panel (C) Exact Power-Flow Calls on Log Scale (Bottom-Left):** Green (`Immune-K`) needs just **`4` calls** on S1, S3, S4 and **`4` calls** on 57-Bus S8 vs `169–310` for `SLSQP` and `477–901` for `PSO`.
+- **Panel (D) Predictive Control `S10` (Bottom-Right):** Shows overload suffered *when demand jumps to the next step*. Reactive `SLSQP` (red) piles up **`12.27 MW`** total overload; Predictive `Immune-K` (green) stays nearly flat at **`0.33 MW`** (`-97.3%`).
+
+### Verified Benchmark Tables
+
+#### 1. Head-to-Head vs Literature Paper Algorithm *(Varghese et al., Franklin Open 12, 2025, 100303)*
 
 | Scenario | Paper PSO (`pso_paper`) | **`Immune-K` (Ours)** | Speedup / Advantage |
 |---|---|---|---|
-| **S1 Base (`30 MW`) — Flawed Paper Claim** | Claimed `$637.60` (actual: `$817.45/hr`, **`False` feasible**, `0.0252 MW` receiving-end overload, unbilled slack, `1,301` evals / `1,083.2 ms`) | **`True` feasible, `$806.46/hr`, `0.0000` over, `4` evals / `18.3 ms`** (`18.1 ms` 5-seed mean) | Exposes & fixes 2 paper bugs · **`325x` fewer NR calls · `59x` faster** |
-| **S1 Base (`30 MW`) — Corrected Paper PSO** | `True`, `$806.46/hr`, `1,301` evals / `1,119.4 ms` | **`True`, `$806.46/hr`, `4` evals / `18.3 ms`** | Same global floor · **`325x` fewer NR calls · `61x` faster** |
-| **S3 `N-1` Outage (`12–13`)** | `True`, `$806.93/hr`, `1,301` evals / `1,229.4 ms` | **`True`, `$806.93/hr`, `4` evals / `43.0 ms`** | Identical optimum · **`325x` fewer NR calls · `28.6x` faster** |
-| **S4 Peak (`1.15x`)** | `True`, `$924.10/hr`, `1,301` evals / `1,194.3 ms` | **`True`, `$923.94/hr`, `4` evals / `14.5 ms`, `cos=1.000` MemHit** | Cheaper cost · **`325x` fewer evals · `82x` faster** |
-| **S6 Virus Crisis (`Out 12–13, 22 MW`)** | **`False` (`15.3436 MW` over remains, `$1,072.53`, `1,301` evals / `1,303.6 ms`)** | **`True` (`0.0000` over, `$1,029.09/hr`, `15.43 MW` CD8+ shed, `174.6 ms`)** | **ONLY feasible solver** — rescues grid cleanly |
+| **S1 Base (`30 MW`) — Flawed Paper Metric** | Claimed `$637.60` (actual: `$817.45/hr`, **`False` feasible**, `0.0252 MW` receiving-end overload, unbilled slack, `1,301` evals / `1,083.2 ms`) | **`True` feasible, `$806.46/hr`, `0.0000` over, `4` evals / `18.3 ms`** (`18.1 ms` 5-seed mean) | Fixes 2 paper bugs · **`325x` fewer checks · `59x` faster** |
+| **S1 Base (`30 MW`) — Corrected Paper PSO** | `True`, `$806.46/hr`, `1,301` evals / `1,119.4 ms` | **`True`, `$806.46/hr`, `4` evals / `18.3 ms`** | Same minimum cost · **`325x` fewer checks · `61x` faster** |
+| **S3 `N-1` Outage (`12–13`)** | `True`, `$806.93/hr`, `1,301` evals / `1,229.4 ms` | **`True`, `$806.93/hr`, `4` evals / `43.0 ms`** | Identical optimum · **`325x` fewer checks · `28.6x` faster** |
+| **S4 Peak (`1.15x`)** | `True`, `$924.10/hr`, `1,301` evals / `1,194.3 ms` | **`True`, `$923.94/hr`, `4` evals / `14.5 ms`, `cos=1.000` MemHit** | Cheaper cost · **`325x` fewer checks · `82x` faster** |
+| **S6 Virus Crisis (`Out 12–13, 22 MW`)** | **`False` (`15.3436 MW` over remains, `$1,072.53`, `1,301` evals / `1,303.6 ms`)** | **`True` (`0.0000` over, `$1,029.09/hr`, `15.43 MW` CD8+ shed, `174.6 ms`)** | **ONLY surviving solver** |
 
 #### 2. Multi-Seed S1 Statistical Comparison (`30 MW` Limit, 5 Seeds)
 
@@ -187,7 +265,7 @@ Zero-dependency router integrating **local inference, OmniRoute (`:20128/api/v1`
 | PSO-Valid | 5/5 | $806.48 ± 0.01 | $806.47 | 901.0 | 437.8 |
 | GA-Valid | 5/5 | $807.97 ± 0.79 | $806.84 | 901.0 | 444.0 |
 
-#### 3. Full Cross-Scenario Suite (`S1`–`S9`, IEEE 30-Bus & IEEE 57-Bus)
+#### 3. Full Cross-Scenario Matrix (`S1`–`S9`, IEEE 30-Bus & IEEE 57-Bus)
 
 | Scenario | `Immune-K` / `+CD8` Result | Baselines (`SLSQP-OPF` / `PSO-Valid` / `GA-Valid`) |
 |---|---|---|
@@ -202,139 +280,140 @@ Zero-dependency router integrating **local inference, OmniRoute (`:20128/api/v1`
 | `S8_IEEE57_140MVA` | `True` \| `$42,019.38` \| **`4` evals \| `786.8 ms`** | SLSQP `$42,023.09` (`10,649.9 ms`), PSO `$42,008.13` (`19,917.2 ms`), GA `$42,651.86` (`24,878.2 ms`) |
 | `S9_SQLite_DB_Replay_1.08x` | `True` \| `$867.50` \| **`mem_hit=True (cos=1.00000)`** \| `4` evals \| `63.7 ms` | Verified across closed & reopened `SQLiteMemoryVault` session |
 
-#### 4. Dynamic Predictive Consciousness (`S10`) & Online Learning Curve (`S11`)
+#### 4. Dynamic Ramp (`S10`) & Online Learning Curve (`S11`)
 
-- **`S10` Dynamic Load Ramp (`0.85x → 1.24x`, 7 transitions):** `ConsciousnessCore` executed **`6` autonomous preemptive redispatches**, slashing cumulative next-step overload from **`12.274 MW` (Reactive `SLSQP-OPF`)** to **`0.335 MW` (`-97.3%`)** (`t=0..6`: `0.000, 0.000, 0.155, 0.000, 0.048, 0.132, 0.000 MW`).
-- **`S11` Online Learning Layer (`12` unseen regional load shifts where cosine lookup misses):** `DispatchPolicyLearner` cut prediction MAE from **`14.920 MW` (Ep `0–3`)** down to **`2.622 MW` (Ep `8–11`)** (**`-82.4%`**; EMA `28.463 → 3.895 MW`), staying `12/12` feasible in `4` NR evals (`7.68–18.56 ms`) while LinUCB settled cleanly onto `KINETIC_FAST` / `BALANCED_IMMUNE`.
+- **`S10` Dynamic Load Ramp (`0.85x → 1.24x`, 7 transitions):** `6` autonomous preemptions cut next-step overload from **`12.274 MW` (Reactive)** to **`0.335 MW` (`-97.3%`)**.
+- **`S11` Online Learning (`12` unseen regional shifts):** `DispatchPolicyLearner` cut prediction MAE from **`14.920 MW` (Ep `0–3`) → `2.622 MW` (Ep `8–11`)** (**`-82.4%`**; EMA `28.463 → 3.895 MW`), `12/12` feasible in `4` NR evals (`7.68–18.56 ms`).
 
-> **Transparent Engineering Notes:** (1) On **IEEE 57-Bus (`S8`)**, `Immune-K` is `13.5x` faster and cheaper than `SLSQP-OPF` (`$42,019.38` vs `$42,023.09`) and `25x` faster than `PSO-Valid` (`786.8 ms` vs `19.9 s`), while `PSO-Valid` found a `$11.25/hr` (`0.027%`) lower point along the curved `140 MVA` reactive loss boundary. (2) During automated runs on a host with Ollama/LM Studio offline, Timescale-2 calls routed cleanly via local zero-token **OmniRoute (`:20128/api/v1`)** (`antigravity/gemini-3.1-flash-lite`, `ddgw/gpt-5.4-mini`, `auto/best-coding`).
+> **Honest Caveats:** (1) On **IEEE 57-Bus (`S8`)**, `Immune-K` is `13.5x` faster and cheaper than `SLSQP-OPF` (`$42,019.38` vs `$42,023.09`) and `25x` faster than `PSO-Valid` (`786.8 ms` vs `19.9 s`), while `PSO-Valid` reached `$42,008.13` (`0.027%` lower) along the curved `140 MVA` reactive boundary. (2) During automated benchmarks without LM Studio/Ollama running locally, Timescale-2 calls routed via zero-token **OmniRoute (`:20128/api/v1`)**; with LM Studio running (`--test-tiers`), all 4 roles + low-limit failover ran locally (`1.4–2.4 s`).
+
+---
+
+## Plain-English Glossary ("Jargon → Simple Meaning")
+
+| Term | Simple Meaning |
+|---|---|
+| **Power-Grid Congestion** | A power line carrying more electricity than its safe heat limit — like too many cars jamming one bridge. |
+| **AC Newton-Raphson (`AC-NR`)** | The gold-standard physics equation solver computing exact voltages, losses, and wire flows across an AC grid. |
+| **Slack Bus (`G1`)** | The "balancing tank" power plant that automatically absorbs losses and keeps total supply equal to total demand. *(Varghese et al. accidentally left this free in their math!)* |
+| **`N-1` Contingency** | Testing whether the grid survives when 1 major transmission line suddenly trips offline. |
+| **Valve-Point Ripple & POZ** | Real steam turbines have "sweet/bumpy spots" (`sin` cost ripples) and vibration dead zones (*Prohibited Operating Zones*) they must jump over cleanly. |
+| **Kalman Filter** | A noise-cleaning tracker that estimates both *where* demand is now and *how fast* it is climbing. |
+| **Markov Chain** | A transition table tracking probabilities like *"If we are in `MODERATE` stress now, what's the `%` chance we hit `SEVERE` next?"* |
+| **Recursive Least Squares (`RLS`)** | A lightweight learning rule that updates a dispatch prediction matrix immediately after each solved scenario with zero retraining loop. |
+| **Contextual LinUCB Bandit** | A smart strategy picker that tries solver settings, measures speed/cost rewards, and picks the best strategy for each situation. |
+| **Cosine Poisoning Guard** | Compares demand vectors by angle (`cos >= 0.995`); blocks replaying old solutions when a local spike (`S4b`) hits a different bus. |
 
 ---
 
 ## Conclusion & Future Work
 
-**Immune-K** proves that embedding domain-exact physics (`O(N^2)` AC-NR Jacobians and Surrogate-QPs) underneath incremental statistical learning (RLS + LinUCB), persistent immune memory (SQLite WAL + cosine gating), and Kalman–Markov predictive agency yields both **real-time sub-20 ms speed** and **strict AC feasibility** across normal, contingency, non-smooth, and unsolvable crisis operating regimes — beating standard SQP, evolutionary baselines, and Varghese et al. (2025) by wide margins.
+**Immune-K** demonstrates that pairing exact AC physics maps (`O(N^2)` Jacobians and Surrogate-QPs) with lightweight online learning (`RLS` + `LinUCB`), persistent SQLite memory, and Kalman–Markov predictive autonomy achieves **sub-20 ms speed**, **zero physical violations**, and **broad crisis resilience** — outperforming Varghese et al. (2025) Paper PSO, SQP, PSO, and GA across accuracy, feasibility, and runtime.
 
-**Next Extensions:**
-- Sparse CSC / `scipy.sparse.linalg` AC-NR scaling for **IEEE 118-Bus and 300-Bus** systems.
-- Multi-period unit commitment + storage ramp coupling inside `ThymusGate` & `Predict_and_Act`.
-- Live streaming SCADA / Pandapower adapter and journal manuscript submission.
+**Planned Next Steps:** Sparse CSC AC-NR scaling for **IEEE 118-Bus & 300-Bus**, multi-period storage ramp coupling, live Pandapower/SCADA streaming adapter, and journal submission.
 
 ---
 
-## Complete Repository Files & What They Contain (`immune_k_congestion/`)
+## Complete Repository Files & What They Have (`immune_k_congestion/`)
 
-### Core `Immune-K` Architecture Modules
+### Core `Immune-K` Modules
 
-| File | Summary of Contents |
+| File | What It Contains |
 |---|---|
-| [loadflow_nr.py](immune_k_congestion/loadflow_nr.py) | Vectorized $O(N^2)$ AC Newton-Raphson solver (`run_pf`), network caching (`prepare_network`), Q-limit enforcement, $V_{\text{init}}$ warm start, and zero-probe exact AC sensitivity extractor (`compute_ac_sensitivities`). |
-| [bone_marrow.py](immune_k_congestion/bone_marrow.py) | Dynamic regime severity diagnoser, `ColonyPlan` allocator (`NORMAL`, `MODERATE`, `SEVERE`, `VIRUS_EMERGENCY`), and apoptotic clone pruning/replenishment (`apoptosis_and_replenish`). |
-| [queen_manager.py](immune_k_congestion/queen_manager.py) | `ThymusGate` ($T_{\text{reg}}$ limits, ramp, POZ snapping, exact AC-NR verifier), `VerificationResult`, `evaluate_cost`, and `QueenAntManager` directional stigmergic pheromone trails (`tau_up`, `tau_down`) with $1/\text{MC}_g$ merit. |
-| [lymph_node_server.py](immune_k_congestion/lymph_node_server.py) | `AntigenDNA`, `CytokineBus` pub/sub event bus, and WAL-mode `SQLiteMemoryVault` managing 7 persistent tables (`antigen_memories`, `immune_runs`, `markov_transitions`, `consciousness_log`, `learned_policy_models`, `bandit_arms`, `learning_episodes`) plus `Cosine >= 0.995` recall gate. |
-| [predictive_cortex.py](immune_k_congestion/predictive_cortex.py) | Level-1 `LoadKalmanTracker` (per-bus 2-state filter + $h$-step forecast), Level-4 `RegimeMarkovChain` (4-state transition matrix), immutable `PurposeCharter`, and autonomous `ConsciousnessCore`. |
-| [learning_layer.py](immune_k_congestion/learning_layer.py) | Level-2 `ResidualLossLearner` + Level-3A `DispatchPolicyLearner` (14-feature Sherman-Morrison RLS) + Level-3B `BanditMetaController` (6-feature Contextual LinUCB) + unified `ImmuneLearningEngine`. |
-| [immune_cells.py](immune_k_congestion/immune_cells.py) | Complete `ImmuneKSolver` orchestrator (`MacrophageAgent`, `DendriticCell`, `NeutrophilCell`, `CD4HelperAgent`, `BCellWorkerSwarm`, `CD8KillerAgent`), 3-stage solver, Timescale-2 LLM advisory, and closed-loop `predict_and_act()`. |
-| [ai_cortex.py](immune_k_congestion/ai_cortex.py) | Pluggable L5 advisory contracts (`BaseAICortex`, `DeterministicExpertCortex`, `OpenAICompatibleCortex`, `UnifiedLLMRouterCortex`) with strict bounds validation. |
-| [llm_router.py](immune_k_congestion/llm_router.py) | 22-endpoint Multi-Tier LLM Router (`REGISTRY`, `TIER_CHAINS`) connecting Local (`:1234`, `:11434`), SFP (`:8787`), OmniRoute (`:20128/api/v1`), Free Cloud, and all 16 `.env` provider keys with cooldowns, CLI `--probe` & `--test-tiers`. |
+| [loadflow_nr.py](immune_k_congestion/loadflow_nr.py) | Vectorized $O(N^2)$ AC Newton-Raphson solver (`run_pf`), network caching (`prepare_network`), Q-limits, $V_{\text{init}}$ warm start, and zero-probe exact sensitivities (`compute_ac_sensitivities`). |
+| [bone_marrow.py](immune_k_congestion/bone_marrow.py) | Severity diagnoser, dynamic `ColonyPlan` allocator, and apoptotic clone pruning (`apoptosis_and_replenish`). |
+| [queen_manager.py](immune_k_congestion/queen_manager.py) | `ThymusGate` ($T_{\text{reg}}$ bounds/ramp/POZ snap + AC-NR gate), `VerificationResult`, `evaluate_cost`, and `QueenAntManager` directional trails (`tau_up`/`tau_down`, $1/\text{MC}_g$). |
+| [lymph_node_server.py](immune_k_congestion/lymph_node_server.py) | `AntigenDNA`, `CytokineBus` pub/sub backbone, and 7-table WAL-mode `SQLiteMemoryVault` with `Cosine >= 0.995` recall gate. |
+| [predictive_cortex.py](immune_k_congestion/predictive_cortex.py) | Level-1 `LoadKalmanTracker`, Level-4 `RegimeMarkovChain`, immutable `PurposeCharter`, and autonomous `ConsciousnessCore`. |
+| [learning_layer.py](immune_k_congestion/learning_layer.py) | Level-2 `ResidualLossLearner`, Level-3A `DispatchPolicyLearner` (RLS), Level-3B `BanditMetaController` (LinUCB), and `ImmuneLearningEngine`. |
+| [immune_cells.py](immune_k_congestion/immune_cells.py) | `ImmuneKSolver` orchestrator (`MacrophageAgent`, `DendriticCell`, `NeutrophilCell`, `CD4HelperAgent`, `BCellWorkerSwarm`, `CD8KillerAgent`), Timescale-2 LLM advisory, and `predict_and_act()`. |
+| [ai_cortex.py](immune_k_congestion/ai_cortex.py) | Pluggable L5 advisory contracts (`BaseAICortex`, `DeterministicExpertCortex`, `OpenAICompatibleCortex`, `UnifiedLLMRouterCortex`). |
+| [llm_router.py](immune_k_congestion/llm_router.py) | 22-endpoint Multi-Tier LLM Router (`REGISTRY`, `TIER_CHAINS`, `configured_inventory()`, `--probe`, `--test-tiers`) connecting Local, SFP, OmniRoute, Free Cloud, & all 16 `.env` keys. |
 
-### Benchmarks, Grid Cases, Tests & Configuration
+### Benchmarks, Grid Cases, Tests & Config
 
-| File | Summary of Contents |
+| File | What It Contains |
 |---|---|
-| [baselines.py](immune_k_congestion/baselines.py) | Fair shared-`ThymusGate` implementations of `SLSQP-OPF`, `PSO-Valid`, and `GA-Valid`, plus `VALVE_TERMS_30` & `POZ_ZONES_30`. |
-| [case30_pypower.py](immune_k_congestion/case30_pypower.py) | Exact PyPower `case30()` IEEE 30-bus dataset matching Varghese et al. (2025). |
-| [case57_pypower.py](immune_k_congestion/case57_pypower.py) | PyPower `case57()` IEEE 57-bus dataset with quadratic generator cost table. |
-| [run_his_aco_ga_study.py](immune_k_congestion/run_his_aco_ga_study.py) | Master benchmark runner executing S1 5-seed statistics, S1–S9 scenarios, S10 Kalman–Markov Consciousness loop, S11 online learning curve, Varghese et al. (2025) head-to-head comparison, and OmniRoute LLM audit. |
-| [test_immune_k_suite.py](immune_k_congestion/test_immune_k_suite.py) | 8-test automated `unittest` suite verifying NR/FD Jacobian physics, POZ clamping, SQLite persistence & poisoning block, Kalman+Markov+Consciousness charter, S1/S6/S7/S8, `predict_and_act()`, RLS/LinUCB learning, and 22-endpoint router wiring. |
-| [`.env.example`](immune_k_congestion/.env.example) | Secret-free configuration template for all 19 environment variables across Local, OmniRoute, Free Cloud, and Paid Cloud failover tiers. |
-| [`.gitignore`](immune_k_congestion/.gitignore) | Excludes `.env`, `__pycache__/`, `*.pyc`, and `.pytest_cache/` from version control. |
-| [immune_k_baseline.json](immune_k_congestion/.ecc/benchmarks/immune_k_baseline.json) | Machine-readable JSON performance baseline recording verified metrics across all suites. |
+| [baselines.py](immune_k_congestion/baselines.py) | Shared-`ThymusGate` `SLSQP-OPF`, `PSO-Valid`, and `GA-Valid` baselines plus `VALVE_TERMS_30` & `POZ_ZONES_30`. |
+| [case30_pypower.py](immune_k_congestion/case30_pypower.py) | Exact PyPower `case30()` IEEE 30-bus data matching Varghese et al. (2025). |
+| [case57_pypower.py](immune_k_congestion/case57_pypower.py) | PyPower `case57()` IEEE 57-bus data + generator cost coefficients. |
+| [run_his_aco_ga_study.py](immune_k_congestion/run_his_aco_ga_study.py) | Master benchmark script (S1 5-seed, S1–S9, S10 Consciousness, S11 Learning Curve, Paper PSO comparison, OmniRoute audit). |
+| [test_immune_k_suite.py](immune_k_congestion/test_immune_k_suite.py) | 8-test `unittest` suite covering NR/FD physics, POZ, SQLite + poisoning, Kalman+Markov+Consciousness, S1/S6/S7/S8, `predict_and_act()`, RLS/LinUCB learning, and router wiring. |
+| [`.env.example`](immune_k_congestion/.env.example) & [`.gitignore`](immune_k_congestion/.gitignore) | Secret-free `.env` template (all 19 vars) and git ignore rules excluding `.env` & caches. |
+| [immune_k_baseline.json](immune_k_congestion/.ecc/benchmarks/immune_k_baseline.json) | Machine-readable JSON benchmark baseline for regression tracking. |
 
-### Literature Reproduction & Early Research Prototypes (Preserved Untouched)
+### Literature Reproduction & Earlier Prototypes
 
-| File | Summary of Contents |
+| File | What It Contains |
 |---|---|
-| [ac_loadflow_5bus_original.py](immune_k_congestion/ac_loadflow_5bus_original.py) | Original Stagg & El-Abiad 5-bus AC Newton-Raphson reference script (`6.122 MW` loss validation). |
-| [ac_loadflow_v2.py](immune_k_congestion/ac_loadflow_v2.py) | IEEE 30-bus Newton-Raphson validation & formatted bus/branch report printer (`summarize`, `print_report`). |
-| [compare_paper_30bus.py](immune_k_congestion/compare_paper_30bus.py) | Exact Table 3 / Table 4 / Fig. 3a verification comparing our AC-NR power flow against Varghese et al. (2025). |
-| [congestion.py](immune_k_congestion/congestion.py) | Literature reproduction (`DispatchProblem`, `pso_paper` with `bill_slack=False`/`True`, `ga_baseline`, `ImmuneCongestionManager`). |
-| [mas_immune_agents.py](immune_k_congestion/mas_immune_agents.py) & [run_immune_benchmark.py](immune_k_congestion/run_immune_benchmark.py) | Earlier pure-CLONALG Two-Way MAS prototype & 5-scenario study preserved for regression traceability. |
+| [ac_loadflow_5bus_original.py](immune_k_congestion/ac_loadflow_5bus_original.py) & [ac_loadflow_v2.py](immune_k_congestion/ac_loadflow_v2.py) | Original Stagg & El-Abiad 5-bus NR script & formatted IEEE 30-bus NR reporter. |
+| [compare_paper_30bus.py](immune_k_congestion/compare_paper_30bus.py) | Table 3 / Table 4 / Fig. 3a verification script reproducing Varghese et al. (2025) inputs. |
+| [congestion.py](immune_k_congestion/congestion.py) | `DispatchProblem`, `pso_paper` (`bill_slack=False/True`), `ga_baseline`, and initial `ImmuneCongestionManager`. |
+| [mas_immune_agents.py](immune_k_congestion/mas_immune_agents.py) & [run_immune_benchmark.py](immune_k_congestion/run_immune_benchmark.py) | Earlier pure-CLONALG Two-Way MAS prototype & 5-scenario study kept for traceability. |
 
-### Generated Outputs in `immune_k_congestion/results/`
+### Generated Artifacts in `immune_k_congestion/results/`
 
 | File(s) | Contents |
 |---|---|
-| [immune_k_report.md](immune_k_congestion/results/immune_k_report.md), [immune_k_results.csv](immune_k_congestion/results/immune_k_results.csv), [immune_k_benchmark.png](immune_k_congestion/results/immune_k_benchmark.png) | Latest full `S1`–`S11` + Paper PSO Markdown report, raw CSV metrics, and 2x2 publication figure. |
-| [immune_memory.db](immune_k_congestion/results/immune_memory.db) | Populated WAL SQLite database (`21` memories, `31` runs, `31` learning episodes, `7` consciousness events, `30` recalls). |
-| [mas_llm_trace.json](immune_k_congestion/results/mas_llm_trace.json), [llm_probe_results.json](immune_k_congestion/results/llm_probe_results.json) | Multi-LLM agent reasoning logs & endpoint probe diagnostics. |
-| [paper_vs_ours.md](immune_k_congestion/results/paper_vs_ours.md), [line_flows_30bus.csv](immune_k_congestion/results/line_flows_30bus.csv), [fig3_before_ours.png](immune_k_congestion/results/fig3_before_ours.png) | Paper IEEE 30-bus base-case physics validation outputs from `compare_paper_30bus.py`. |
-| `results/his_aco_ga_*`, `results/immune_benchmark_report.md`, `results/fig_*.png`, `results/mas_message_log.json` | Earlier baseline study outputs retained for historical reproducibility. |
+| [immune_k_report.md](immune_k_congestion/results/immune_k_report.md), [immune_k_results.csv](immune_k_congestion/results/immune_k_results.csv), [immune_k_benchmark.png](immune_k_congestion/results/immune_k_benchmark.png) | Latest full `S1`–`S11` + Paper PSO Markdown report, CSV table, and 2x2 plot. |
+| [immune_memory.db](immune_k_congestion/results/immune_memory.db) | Populated WAL SQLite DB (`21` memories, `31` runs, `31` learning episodes, `7` consciousness events, `30` recalls). |
+| [mas_llm_trace.json](immune_k_congestion/results/mas_llm_trace.json), [llm_probe_results.json](immune_k_congestion/results/llm_probe_results.json) | Live multi-LLM audit trace and provider probe table. |
+| [paper_vs_ours.md](immune_k_congestion/results/paper_vs_ours.md), [line_flows_30bus.csv](immune_k_congestion/results/line_flows_30bus.csv), [fig3_before_ours.png](immune_k_congestion/results/fig3_before_ours.png) | Base IEEE 30-bus verification table & Fig. 3a comparison against Varghese et al. (2025). |
+| `results/his_aco_ga_*`, `results/immune_benchmark_report.md`, `results/fig_*.png`, `results/mas_message_log.json` | Historical benchmark logs & plots preserved for comparison. |
 
 ---
 
-## How to Run Everything
+## How to Run Everything (5-Minute Hands-On Learning Lab + CLI)
 
-### 1. Prerequisites & Environment Setup
+### Step 1: Enter Folder & Install Core Math Dependencies
 
 ```bash
 cd immune_k_congestion
 pip install numpy scipy matplotlib
 ```
 
-*(Optional for Timescale-2 LLM Agents)* Copy `.env.example` to `.env` (gitignored) and add any desired keys, or start Ollama (`:11434`), LM Studio (`:1234`), SFP Router (`:8787`), or OmniRoute (`http://localhost:20128/api/v1`).
+*(Optional for LLM Agents)* Copy `.env.example` to `.env` (gitignored) or launch LM Studio (`:1234`), Ollama (`:11434`), SFP Router (`:8787`), or OmniRoute (`:20128/api/v1`).
+
+### Step 2: 5-Minute Hands-On Learning Lab (See Every Piece Work!)
+
+1. **See all 8 guarantees pass in ~2–4 seconds** *(Physics, POZ safety, SQLite anti-poisoning, Kalman/Markov, Learning curve, and 22-endpoint Router)*:
+   ```bash
+   python -m unittest test_immune_k_suite.py -v
+   ```
+2. **See the overloaded grid problem directly** *(prints Line 15 at `37.00 MW > 30 MW` and matches Paper Table 4)*:
+   ```bash
+   python compare_paper_30bus.py
+   ```
+3. **Watch `Immune-K` fix it in 4 power-flow calls & print all 5 AI levels:**
+   ```python
+   from loadflow_nr import load_case30
+   from lymph_node_server import LymphNodeServer
+   from immune_cells import ImmuneKSolver
+
+   case = load_case30()
+   vault = LymphNodeServer(db_path="results/immune_memory.db", load_existing=True)
+   solver = ImmuneKSolver(ln_server=vault, use_learning=True)
+
+   # Fix live congestion + run online RLS & LinUCB update
+   rep = solver.solve(case, scenario_id="QuickLab", line_limit=30.0, limit_mode="MW")
+   print(f"Feasible={rep.feasible}, Cost=${rep.cost:.2f}/hr, NR Evals={rep.nr_evals}")
+   print("5 AI Layers:", rep.extra["ai_layers"])
+
+   # Test Level-4 Predictive Consciousness on a +5% load ramp
+   dec, next_rep = solver.predict_and_act(case, case["bus"][:, 2] * 1.05, case["bus"][:, 3] * 1.05)
+   print(f"Autonomous Intent={dec.intent}, EscRisk={dec.escalation_risk:.2f}")
+   vault.vault.close()
+   ```
+
+### Step 3: Run Full Study, LLM Probes & Inspect SQLite Memory
 
 ```bash
-cp .env.example .env
-```
-
-### 2. Run the Automated Unit, Learning & Security Test Suite (8 Tests, ~2–4s)
-
-```bash
-python -m unittest test_immune_k_suite.py -v
-```
-
-### 3. Run the Full `S1`–`S11` + Literature Paper PSO + Free/OmniRoute Study
-
-```bash
+# Run full S1-S11 benchmark, Paper PSO head-to-head & refresh plots/SQLite DB
 python run_his_aco_ga_study.py
-```
 
-Refreshes `results/immune_memory.db`, `results/immune_k_results.csv`, `results/immune_k_report.md`, `results/immune_k_benchmark.png`, and `results/mas_llm_trace.json`.
-
-### 4. Verify Base Case Physics vs Varghese et al. (2025) & Probe LLMs
-
-```bash
-# Reproduces exact IEEE 30-bus line flows & Table 4 match against Varghese et al. (2025)
-python compare_paper_30bus.py
-
-# Safely probe all free/local/OmniRoute LLM providers (--all includes paid failover pool)
+# Probe local / OmniRoute / free cloud LLM tiers (--all tests paid keys too)
 python llm_router.py --probe --test-tiers
-```
 
-### 5. Use `Immune-K` Directly in Python
-
-```python
-from loadflow_nr import load_case30
-from lymph_node_server import LymphNodeServer
-from immune_cells import ImmuneKSolver
-
-case = load_case30()
-vault = LymphNodeServer(db_path="results/immune_memory.db", load_existing=True)
-solver = ImmuneKSolver(ln_server=vault, use_learning=True)
-
-# 1. Instant Congestion Cure / AC-OPF (~4 AC-NR calls, ~15 ms)
-rep = solver.solve(case, scenario_id="Live_30MW", line_limit=30.0, limit_mode="MW")
-print(f"Feasible={rep.feasible}, Cost=${rep.cost:.2f}/hr, Evals={rep.nr_evals}, Layers={rep.extra['ai_layers']}")
-
-# 2. Predictive Kalman + Markov + Autonomous Consciousness Closed-Loop Step
-dec, next_rep = solver.predict_and_act(case, case["bus"][:, 2] * 1.05, case["bus"][:, 3] * 1.05)
-print(f"Intent={dec.intent}, PredRegime={dec.predicted_regime}, EscRisk={dec.escalation_risk:.2f}")
-vault.vault.close()
-```
-
-### 6. Inspect the Persistent SQLite Vault
-
-```bash
+# Check SQLite memory, RLS sample count & Consciousness stats
 python -c "from lymph_node_server import LymphNodeServer; ln=LymphNodeServer('results/immune_memory.db'); print(ln.vault.stats()); ln.vault.close()"
 ```
