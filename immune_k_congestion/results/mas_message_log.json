@@ -1,0 +1,592 @@
+[
+  {
+    "seq": 1,
+    "timestamp": "2026-12-05T11:03:15.654+00:00",
+    "sender": "LineSensorAgent",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "ANTIGEN_ALERT",
+    "payload": {
+      "load_scale": 1.0,
+      "outage_branches": [],
+      "infected_branches": [
+        15
+      ],
+      "danger_branches": [
+        15
+      ],
+      "total_overload_MW": 7.0,
+      "details": [
+        {
+          "branch_idx": 15,
+          "from": 12,
+          "to": 13,
+          "flow_MW": 37.0,
+          "limit_MW": 30.0,
+          "overload_MW": 7.0
+        }
+      ]
+    }
+  },
+  {
+    "seq": 2,
+    "timestamp": "2026-12-05T11:03:15.654+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "CytokineService",
+    "msg_type": "CYTOKINE_QUERY",
+    "payload": {
+      "infected_local": [
+        15
+      ],
+      "scenario": "S1_Base_1.00x"
+    }
+  },
+  {
+    "seq": 3,
+    "timestamp": "2026-12-05T11:03:15.657+00:00",
+    "sender": "CytokineService",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "CYTOKINE_RESPONSE",
+    "payload": {
+      "n_probes": 5,
+      "top_cytokine_sensitivities": [
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 4,
+          "gen_idx": 5,
+          "dP_dPg": -1.0
+        },
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 1,
+          "gen_idx": 2,
+          "dP_dPg": -0.0
+        },
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 2,
+          "gen_idx": 3,
+          "dP_dPg": -0.0
+        }
+      ]
+    }
+  },
+  {
+    "seq": 4,
+    "timestamp": "2026-12-05T11:03:15.657+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "msg_type": "AI_CONSULT_REQUEST",
+    "payload": {
+      "scenario": "S1_Base_1.00x",
+      "memory_hit": false,
+      "n_infected": 1,
+      "infected_branches": [
+        15
+      ],
+      "max_overload_mw": 6.999999996503256,
+      "contingency": false,
+      "top_cytokine_sensitivities": [
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 4,
+          "gen_idx": 5,
+          "dP_dPg": -1.0
+        },
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 1,
+          "gen_idx": 2,
+          "dP_dPg": -0.0
+        },
+        {
+          "branch_idx": 15,
+          "ctrl_idx": 2,
+          "gen_idx": 3,
+          "dP_dPg": -0.0
+        }
+      ],
+      "marginal_costs": {
+        "0": 3.039,
+        "1": 3.884,
+        "2": 2.1477,
+        "3": 4.3455,
+        "4": 4.652,
+        "5": 4.48
+      }
+    }
+  },
+  {
+    "seq": 5,
+    "timestamp": "2026-12-05T11:03:15.657+00:00",
+    "sender": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "AI_STRATEGY_DIRECTIVE",
+    "payload": {
+      "mode": "innate_plus_clonal",
+      "sigma0": 0.12,
+      "margin_mw": 0.5,
+      "priority_gens": [
+        5,
+        2,
+        3
+      ],
+      "max_gen": 35,
+      "rationale": "Single/moderate primary antigen (1 infected, 7.00 MW over); cytokine innate projection + standard CLONALG."
+    }
+  },
+  {
+    "seq": 6,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G1",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 57.07340263370441
+    }
+  },
+  {
+    "seq": 7,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G1",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 1,
+      "bus": 2,
+      "is_slack": false,
+      "accepted_pg_MW": 57.0734,
+      "marginal_cost": 3.7476
+    }
+  },
+  {
+    "seq": 8,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G2",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 50.0
+    }
+  },
+  {
+    "seq": 9,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G2",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 2,
+      "bus": 22,
+      "is_slack": false,
+      "accepted_pg_MW": 50.0,
+      "marginal_cost": 3.0
+    }
+  },
+  {
+    "seq": 10,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G3",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 16.211927969319788
+    }
+  },
+  {
+    "seq": 11,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G3",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 3,
+      "bus": 27,
+      "is_slack": false,
+      "accepted_pg_MW": 16.2119,
+      "marginal_cost": 3.8106
+    }
+  },
+  {
+    "seq": 12,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G4",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 4.936239602993243
+    }
+  },
+  {
+    "seq": 13,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G4",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 4,
+      "bus": 23,
+      "is_slack": false,
+      "accepted_pg_MW": 4.9362,
+      "marginal_cost": 3.7962
+    }
+  },
+  {
+    "seq": 14,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G5",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 19.953911401167403
+    }
+  },
+  {
+    "seq": 15,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G5",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 5,
+      "bus": 13,
+      "is_slack": false,
+      "accepted_pg_MW": 19.9539,
+      "marginal_cost": 3.7982
+    }
+  },
+  {
+    "seq": 16,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G0",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 43.83351671298907
+    }
+  },
+  {
+    "seq": 17,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "GeneratorAgent_G0",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 0,
+      "bus": 1,
+      "is_slack": true,
+      "accepted_pg_MW": 43.8335,
+      "marginal_cost": 3.7533
+    }
+  },
+  {
+    "seq": 18,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "msg_type": "AI_AUDIT_REQUEST",
+    "payload": {
+      "before": {
+        "cost_usd": 862.04,
+        "max_flow_mw": 37.0
+      },
+      "after": {
+        "cost_usd": 806.52,
+        "max_flow_mw": 29.97,
+        "limit_mw": 30.0,
+        "vmin_pu": 0.9586,
+        "vmax_pu": 1.0,
+        "vmin_lim": 0.95,
+        "vmax_lim": 1.1,
+        "slack_within_limits": true
+      }
+    }
+  },
+  {
+    "seq": 19,
+    "timestamp": "2026-12-05T11:03:15.725+00:00",
+    "sender": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "AI_AUDIT_VERDICT",
+    "payload": {
+      "approved": true,
+      "notes": "APPROVED: 0 overloads (peak 29.97/30.0 MW), V in [0.9586, 1.0000] pu, slack within limits, cost reduced by $55.52 ($862.04 -> $806.52)."
+    }
+  },
+  {
+    "seq": 20,
+    "timestamp": "2026-12-05T11:03:22.493+00:00",
+    "sender": "LineSensorAgent",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "ANTIGEN_ALERT",
+    "payload": {
+      "load_scale": 1.02,
+      "outage_branches": [],
+      "infected_branches": [
+        15
+      ],
+      "danger_branches": [
+        15
+      ],
+      "total_overload_MW": 7.0,
+      "details": [
+        {
+          "branch_idx": 15,
+          "from": 12,
+          "to": 13,
+          "flow_MW": 37.0,
+          "limit_MW": 30.0,
+          "overload_MW": 7.0
+        }
+      ]
+    }
+  },
+  {
+    "seq": 21,
+    "timestamp": "2026-12-05T11:03:22.493+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "msg_type": "AI_CONSULT_REQUEST",
+    "payload": {
+      "scenario": "S3_MemoryRecall_1.02x",
+      "memory_hit": true,
+      "n_infected": 1,
+      "infected_branches": [
+        15
+      ],
+      "max_overload_mw": 6.999999995972516,
+      "contingency": false,
+      "top_cytokine_sensitivities": [],
+      "marginal_costs": {
+        "0": 3.1964,
+        "1": 3.884,
+        "2": 2.1477,
+        "3": 4.3455,
+        "4": 4.652,
+        "5": 4.48
+      }
+    }
+  },
+  {
+    "seq": 22,
+    "timestamp": "2026-12-05T11:03:22.493+00:00",
+    "sender": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "AI_STRATEGY_DIRECTIVE",
+    "payload": {
+      "mode": "memory_recall",
+      "sigma0": 0.05,
+      "margin_mw": 0.5,
+      "priority_gens": [],
+      "max_gen": 12,
+      "rationale": "Secondary immune recall matched (1 infected line(s), max overload 7.00 MW); tight affinity maturation."
+    }
+  },
+  {
+    "seq": 23,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G1",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 60.4544691344698
+    }
+  },
+  {
+    "seq": 24,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G1",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 1,
+      "bus": 2,
+      "is_slack": false,
+      "accepted_pg_MW": 60.4545,
+      "marginal_cost": 3.8659
+    }
+  },
+  {
+    "seq": 25,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G2",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 50.0
+    }
+  },
+  {
+    "seq": 26,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G2",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 2,
+      "bus": 22,
+      "is_slack": false,
+      "accepted_pg_MW": 50.0,
+      "marginal_cost": 3.0
+    }
+  },
+  {
+    "seq": 27,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G3",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 15.464019846445872
+    }
+  },
+  {
+    "seq": 28,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G3",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 3,
+      "bus": 27,
+      "is_slack": false,
+      "accepted_pg_MW": 15.464,
+      "marginal_cost": 3.7732
+    }
+  },
+  {
+    "seq": 29,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G4",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 5.3925370722075625
+    }
+  },
+  {
+    "seq": 30,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G4",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 4,
+      "bus": 23,
+      "is_slack": false,
+      "accepted_pg_MW": 5.3925,
+      "marginal_cost": 3.8236
+    }
+  },
+  {
+    "seq": 31,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G5",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 20.462065654332747
+    }
+  },
+  {
+    "seq": 32,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G5",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 5,
+      "bus": 13,
+      "is_slack": false,
+      "accepted_pg_MW": 20.4621,
+      "marginal_cost": 3.8185
+    }
+  },
+  {
+    "seq": 33,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "GeneratorAgent_G0",
+    "msg_type": "DISPATCH_PROPOSAL",
+    "payload": {
+      "target_pg": 44.15798086446596
+    }
+  },
+  {
+    "seq": 34,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "GeneratorAgent_G0",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "DISPATCH_ACK",
+    "payload": {
+      "gen_idx": 0,
+      "bus": 1,
+      "is_slack": true,
+      "accepted_pg_MW": 44.158,
+      "marginal_cost": 3.7663
+    }
+  },
+  {
+    "seq": 35,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "msg_type": "AI_AUDIT_REQUEST",
+    "payload": {
+      "before": {
+        "cost_usd": 874.31,
+        "max_flow_mw": 37.0
+      },
+      "after": {
+        "cost_usd": 821.44,
+        "max_flow_mw": 29.99,
+        "limit_mw": 30.0,
+        "vmin_pu": 0.9574,
+        "vmax_pu": 1.0,
+        "vmin_lim": 0.95,
+        "vmax_lim": 1.1,
+        "slack_within_limits": true
+      }
+    }
+  },
+  {
+    "seq": 36,
+    "timestamp": "2026-12-05T11:03:22.568+00:00",
+    "sender": "AICortex:DeterministicExpertCortex (Local Physics-AI)",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "AI_AUDIT_VERDICT",
+    "payload": {
+      "approved": true,
+      "notes": "APPROVED: 0 overloads (peak 29.99/30.0 MW), V in [0.9574, 1.0000] pu, slack within limits, cost reduced by $52.87 ($874.31 -> $821.44)."
+    }
+  },
+  {
+    "seq": 37,
+    "timestamp": "2026-12-05T11:03:31.380+00:00",
+    "sender": "LineSensorAgent",
+    "recipient": "ImmuneManagerAgent",
+    "msg_type": "HEALTHY_SURVEILLANCE",
+    "payload": {
+      "load_scale": 0.8,
+      "outage_branches": [],
+      "infected_branches": [],
+      "danger_branches": [
+        28
+      ],
+      "total_overload_MW": 0.0,
+      "details": []
+    }
+  },
+  {
+    "seq": 38,
+    "timestamp": "2026-12-05T11:03:31.380+00:00",
+    "sender": "ImmuneManagerAgent",
+    "recipient": "AllAgents",
+    "msg_type": "SELF_TOLERANCE_NO_ACTION",
+    "payload": {
+      "scenario": "S5_Healthy_SelfTolerance_0.80x",
+      "cost_usd": 691.81,
+      "evals": 1,
+      "note": "No thermal/voltage antigen detected; homeostasis preserved."
+    }
+  }
+]

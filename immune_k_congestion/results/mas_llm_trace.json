@@ -1,0 +1,141 @@
+[
+  {
+    "scenario": "S1_Base_30MW",
+    "severity": "MODERATE",
+    "memory_hit": false,
+    "memory_cos": 0.0,
+    "logs": [
+      {
+        "role": "GeneratorAgent-G5",
+        "tier": "edge",
+        "provider": "omni_fast",
+        "model": "antigravity/gemini-3.1-flash-lite",
+        "ms": 5370.3,
+        "text": "GEN-5 confirms flexibility: available range [0, 30] MW, current 5.3 MW, MC $3.82/MWh."
+      },
+      {
+        "role": "CD4HelperAgent",
+        "tier": "tactical",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 7752.2,
+        "text": "Activate toward infected cell 15, provide help signals, and initiate coordinated clearance; no memory response, no shedding."
+      },
+      {
+        "role": "ThymusComplianceAuditor",
+        "tier": "auditor",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 3069.7,
+        "text": "PASS \u2014 Feasible, no overload, voltage acceptable, and no load shed."
+      }
+    ]
+  },
+  {
+    "scenario": "S4_Peak_1.15x_MemHit",
+    "severity": "SEVERE",
+    "memory_hit": true,
+    "memory_cos": 1.0000000000000002,
+    "logs": [
+      {
+        "role": "GeneratorAgent-G5",
+        "tier": "edge",
+        "provider": "omni_fast",
+        "model": "antigravity/gemini-3.1-flash-lite",
+        "ms": 5338.8,
+        "text": "GEN-5 confirmed. Flexibility acknowledged: available range [0, 30] MW at $3.87/MWh. Standing by for dispatch."
+      },
+      {
+        "role": "CD4HelperAgent",
+        "tier": "tactical",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 3199.9,
+        "text": "Memory hit: coordinate rapid targeted response at infected site (0,15); amplify local activation and containment."
+      },
+      {
+        "role": "ThymusComplianceAuditor",
+        "tier": "auditor",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 3135.2,
+        "text": "PASS \u2014 Feasible, zero shed, Vmin within limits, no overload."
+      }
+    ]
+  },
+  {
+    "scenario": "S6_Virus_Out12_13_22MW",
+    "severity": "VIRUS_EMERGENCY",
+    "memory_hit": false,
+    "memory_cos": 0.0,
+    "logs": [
+      {
+        "role": "GeneratorAgent-G5",
+        "tier": "edge",
+        "provider": "omni_fast",
+        "model": "antigravity/gemini-3.1-flash-lite",
+        "ms": 5300.1,
+        "text": "GEN-5 online. Immune-K emergency acknowledged. Flexibility confirmed: 0.9 MW up, 29.1 MW down available."
+      },
+      {
+        "role": "CD4HelperAgent",
+        "tier": "tactical",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 3321.1,
+        "text": "Activate targeted response, coordinate cytotoxic clearance, amplify cytokines, and limit spread; memory absent, so treat as primary infection."
+      },
+      {
+        "role": "CD8KillerAgent",
+        "tier": "virus",
+        "provider": "omni_coding",
+        "model": "auto/best-coding",
+        "ms": 8302.9,
+        "text": "Overload persists at 96.7 MW despite redispatch. Shedding 15.43 MW is mandatory to stabilize the grid and prevent catastrophic failure."
+      },
+      {
+        "role": "ThymusComplianceAuditor",
+        "tier": "auditor",
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "ms": 3512.1,
+        "text": "PASS: Feasible, zero overlimit, voltage acceptable, and load shed is quantified."
+      }
+    ]
+  },
+  {
+    "scenario": "S10_Conscious_t2",
+    "logs": [
+      {
+        "role": "ConsciousnessCore",
+        "tier": "auditor",
+        "provider": "free/local",
+        "model": "charter",
+        "text": "[omni_free_web/ddgw/gpt-5.4-mini] Increase dispatch preemptively and minimally, holding reliability with the lowest-cost adjustment."
+      }
+    ]
+  },
+  {
+    "scenario": "S10_Conscious_t4",
+    "logs": [
+      {
+        "role": "ConsciousnessCore",
+        "tier": "auditor",
+        "provider": "free/local",
+        "model": "charter",
+        "text": "[omni_free_web/ddgw/gpt-5.4-mini] Hold output steady; accept modest load increase; avoid preemptive redispatch to minimize switching and cost."
+      }
+    ]
+  },
+  {
+    "scenario": "OmniRoute_Free_LowLimit_Check",
+    "logs": [
+      {
+        "provider": "omni_free_web",
+        "model": "ddgw/gpt-5.4-mini",
+        "text": "Confirmed.",
+        "latency_ms": 2823.2
+      }
+    ]
+  }
+]

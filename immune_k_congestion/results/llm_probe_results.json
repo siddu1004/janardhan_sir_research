@@ -1,0 +1,82 @@
+[
+  {
+    "provider": "local_llm",
+    "tier": "local offline edge",
+    "status": "OFFLINE_LOCAL",
+    "model": "-",
+    "latency_ms": null,
+    "note": "Start LM Studio (:1234) or Ollama (:11434) for offline tier"
+  },
+  {
+    "provider": "sfp_router",
+    "tier": "local/free sfp proxy",
+    "status": "OFFLINE_PROXY",
+    "model": "-",
+    "latency_ms": null,
+    "note": "Run python run_router.py or sfp_route.py serve for :8787"
+  },
+  {
+    "provider": "omni_fast",
+    "tier": "edge/omniroute",
+    "status": "ONLINE",
+    "model": "antigravity/gemini-3.1-flash-lite",
+    "latency_ms": 3676.8,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "omni_free_web",
+    "tier": "tactical/free-web",
+    "status": "ONLINE",
+    "model": "ddgw/gpt-5.4-mini",
+    "latency_ms": 3122.0,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "omni_coding",
+    "tier": "virus/omniroute",
+    "status": "ONLINE",
+    "model": "auto/best-coding",
+    "latency_ms": 3561.0,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "omni_reasoning",
+    "tier": "auditor/omniroute",
+    "status": "ONLINE",
+    "model": "cohere/command-a-03-2025",
+    "latency_ms": 2938.3,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "groq",
+    "tier": "edge/tactical",
+    "status": "ONLINE",
+    "model": "qwen/qwen3.8-27b",
+    "latency_ms": 189.5,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "gemini",
+    "tier": "tactical/virus",
+    "status": "ONLINE",
+    "model": "gemini-flash-lite-latest",
+    "latency_ms": 689.2,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "cohere",
+    "tier": "auditor/free",
+    "status": "ONLINE",
+    "model": "command-a-03-2025",
+    "latency_ms": 751.0,
+    "note": "reply='OK'"
+  },
+  {
+    "provider": "deepseek",
+    "tier": "reserved (free-only guard)",
+    "status": "SKIPPED_GUARD",
+    "model": "-",
+    "latency_ms": null,
+    "note": "DEEPSEEK_FREE_ONLY=1 (DeepSeek open models run on OmniRoute/Local)"
+  }
+]
