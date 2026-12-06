@@ -11,8 +11,8 @@ Dispatch decided at t is held until load t+1 arrives -> "forward overload" = ove
 
 Methods:
   1. Paper PSO (corrected) reactive : re-solve each step at current load (Table 2 settings)
-  2. Immune-K reactive               : re-solve each step at current load
-  3. Immune-K predictive (old)       : predict_and_act (Kalman + Markov)
+  2. Immune-KS reactive               : re-solve each step at current load
+  3. Immune-KS predictive (old)       : predict_and_act (Kalman + Markov)
   4. Adaptive executor + rule adapter
   5. Adaptive executor + AI (LLM) adapter (AI only on anomalies, off the fast path)
 
@@ -45,7 +45,7 @@ LIMIT = 30.0
 T = 14
 SURVIVABLE_OUTAGES = (3, 13, 14, 20, 30)   # 3-4, 9-10, 4-12, 16-17, 22-24 (no shedding needed)
 SPIKE_BUSES = (6, 7, 11, 20, 29)          # 0-based: buses 7, 8, 12, 21, 30
-METHODS = ("Paper PSO (reactive)", "Immune-K (reactive)", "Immune-K predictive (old)",
+METHODS = ("Paper PSO (reactive)", "Immune-KS (reactive)", "Immune-KS predictive (old)",
            "Adaptive + rules", "Adaptive + AI (LLM)")
 
 
@@ -251,7 +251,7 @@ def main():
 
     fig, ax = plt.subplots(1, 2, figsize=(13, 4.6), dpi=150)
     cols = ["#dc2626", "#9ca3af", "#2563eb", "#14b8a6", "#0f766e"]
-    short = ["Paper PSO", "Immune-K\nreactive", "Immune-K\npredictive (old)", "Adaptive\n+ rules", "Adaptive\n+ AI"]
+    short = ["Paper PSO", "Immune-KS\nreactive", "Immune-KS\npredictive (old)", "Adaptive\n+ rules", "Adaptive\n+ AI"]
     bp = ax[0].boxplot([col(m, "fwd_over") for m in METHODS], patch_artist=True, widths=0.55)
     for patch, c in zip(bp["boxes"], cols):
         patch.set_facecolor(c); patch.set_alpha(0.75)

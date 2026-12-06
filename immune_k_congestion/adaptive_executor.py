@@ -7,7 +7,7 @@ Two timescales (user design):
        (EMA of past forecast misses) gives a data-driven uncertainty band.
     2. If the current dispatch already survives "now" AND the forecast envelope -> HOLD
        (no generator hunting).
-    3. Else re-dispatch with Immune-K + tissue-damage healing for the forecast envelope
+    3. Else re-dispatch with Immune-KS + tissue-damage healing for the forecast envelope
        (recruit cells before the infection grows), verified against today's load.
   SLOW LOOP (only when an ANOMALY is detected):
     - Anomalies: sudden load jump beyond forecast band, localized spike (load-shape change),

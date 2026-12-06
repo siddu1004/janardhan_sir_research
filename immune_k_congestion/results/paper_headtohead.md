@@ -1,4 +1,4 @@
-# Immune-K vs Varghese et al. (Franklin Open 2025) — Exact Head-to-Head
+# Immune-KS vs Varghese et al. (Franklin Open 2025) — Exact Head-to-Head
 
 Same system and values as the paper: PyPower `case30()`, Table 1 costs, 30 MW line limit, NR load flow; paper PSO with Table 2 settings (swarm 50, 25 iters, w=0.5, c1=1.5, c2=2, lambda=20).
 
@@ -9,13 +9,13 @@ Same system and values as the paper: PyPower `case30()`, Table 1 costs, 30 MW li
 | Paper PSO - as published (claimed objective) | n/a/30 | 637.88 | 1.39 | 636.62 | 642.02 | 1301 | 1108.0 | unbilled slack, sending-end only |
 | Paper PSO - as published (true AC check) | 17/30 | 818.36 | 2.06 | 815.03 | 823.86 | 1301 | 1108.0 | same dispatch, real physics |
 | Paper PSO - corrected physics | 30/30 | 806.46 | 0.00 | 806.46 | 806.47 | 1301 | 1077.8 | converged at iter 12.6 (mean) |
-| Immune-K (ours) | 30/30 | 806.46 | 0.00 | 806.46 | 806.46 | 4 | 20.9 | deterministic fast path |
+| Immune-KS (ours) | 30/30 | 806.46 | 0.00 | 806.46 | 806.46 | 4 | 20.9 | deterministic fast path |
 
 Paper reported: cost $854.76 -> $639.87, converged in 19 iterations, 15.4 s.
 
 ## 2. Dispatch and Line 15 (bus 12-13) after re-dispatch (seed 0)
 
-| Generator | Before (case file) | Paper PSO as published (true) | Paper PSO corrected (best) | Immune-K |
+| Generator | Before (case file) | Paper PSO as published (true) | Paper PSO corrected (best) | Immune-KS |
 |---|---:|---:|---:|---:|
 | G1 (bus 1, slack) | 25.97 | 57.32 | 43.09 | 42.96 |
 | G2 (bus 2) | 60.97 | 64.95 | 57.02 | 57.16 |
@@ -33,7 +33,7 @@ Paper reported Line 15 ATC after re-dispatch = 21.11 MW.
 
 ## 3. Varying load (paper Sec. 5; PSO given 150 iterations, 10 seeds each)
 
-| Load | Immune-K feasible | Immune-K cost | Immune-K AC flows | Immune-K ms | PSO feasible | PSO cost | PSO conv. iter | PSO AC flows | PSO ms |
+| Load | Immune-KS feasible | Immune-KS cost | Immune-KS AC flows | Immune-KS ms | PSO feasible | PSO cost | PSO conv. iter | PSO AC flows | PSO ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 0.90x | 10/10 | 735.05 | 4 | 36.4 | 10/10 | 735.10 | 9.6 | 7551 | 11552 |
 | 1.00x | 10/10 | 806.46 | 4 | 38.4 | 10/10 | 806.46 | 13.7 | 7551 | 11355 |

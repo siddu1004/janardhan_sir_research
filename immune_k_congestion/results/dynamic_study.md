@@ -5,8 +5,8 @@ Each seed: load ramp 0.85x->1.02x with SCADA noise (scenarios drawn so congestio
 | Method | Fwd overload (MW) mean ± std | Steps hit /14 (mean) | Overload at decision time (MW) | Mean cost ($/hr) | Load shed (MW) | Fast loop mean / max (ms) | AI calls / run | AI time (ms) | AI fallbacks |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Paper PSO (reactive) | 25.08 ± 19.53 | 8.3 | 0.00 | 831.37 | 0.00 | 1148 / 1721 | 0.0 | 0 | 0 |
-| Immune-K (reactive) | 26.04 ± 20.75 | 8.2 | 0.00 | 833.35 | 0.00 | 30 / 346 | 0.0 | 0 | 0 |
-| Immune-K predictive (old) | 17.62 ± 13.04 | 6.0 | 0.00 | 835.91 | 0.00 | 46 / 1030 | 0.0 | 0 | 0 |
+| Immune-KS (reactive) | 26.04 ± 20.75 | 8.2 | 0.00 | 833.35 | 0.00 | 30 / 346 | 0.0 | 0 | 0 |
+| Immune-KS predictive (old) | 17.62 ± 13.04 | 6.0 | 0.00 | 835.91 | 0.00 | 46 / 1030 | 0.0 | 0 | 0 |
 | Adaptive + rules | 10.56 ± 2.56 | 2.2 | 0.00 | 847.99 | 0.00 | 74 / 612 | 5.6 | 0 | 0 |
 | Adaptive + AI (LLM) | 16.23 ± 13.09 | 1.9 | 0.00 | 850.23 | 0.00 | 99 / 633 | 5.6 | 3134 | 13 |
 
@@ -14,15 +14,15 @@ Each seed: load ramp 0.85x->1.02x with SCADA noise (scenarios drawn so congestio
 
 - Adaptive + AI (LLM) vs Paper PSO (reactive): +35.3% reduction, p = 0.001953
 - Adaptive + rules vs Paper PSO (reactive): +57.9% reduction, p = 0.001953
-- Adaptive + AI (LLM) vs Immune-K (reactive): +37.7% reduction, p = 0.001953
-- Adaptive + rules vs Immune-K (reactive): +59.4% reduction, p = 0.001953
+- Adaptive + AI (LLM) vs Immune-KS (reactive): +37.7% reduction, p = 0.001953
+- Adaptive + rules vs Immune-KS (reactive): +59.4% reduction, p = 0.001953
 - Adaptive + AI (LLM) vs Adaptive + rules: -53.6% reduction, p = 0.4375
 
 Reduction vs paper PSO: rules 57.9%, AI 35.3%.
 
 ## Per-seed forward overload (MW)
 
-| Seed | Jump | Spike | Outage | Paper PSO (reactive) | Immune-K (reactive) | Immune-K predictive (old) | Adaptive + rules | Adaptive + AI (LLM) |
+| Seed | Jump | Spike | Outage | Paper PSO (reactive) | Immune-KS (reactive) | Immune-KS predictive (old) | Adaptive + rules | Adaptive + AI (LLM) |
 |---:|---:|---|---|---:|---:|---:|---:|---:|
 | 0 | +10.5% | bus 12 +10.2 MW | 22-24 | 15.95 | 15.62 | 12.47 | 11.28 | 12.30 |
 | 1 | +10.0% | bus 21 +10.6 MW | 3-4 | 64.16 | 65.01 | 41.98 | 12.20 | 41.76 |

@@ -1,5 +1,5 @@
 """
-Case 2: IEEE 57-bus multi-line congestion — Immune-K vs the paper's PSO (Varghese et al. 2025)
+Case 2: IEEE 57-bus multi-line congestion — Immune-KS vs the paper's PSO (Varghese et al. 2025)
 ==============================================================================================
 The base paper studies one case (IEEE 30-bus, one congested line). This adds a larger, harder case
 with the paper's own methodology applied unchanged:
@@ -96,7 +96,7 @@ def main():
     over0 = [(names[i], v0.flow_vec[i] / LIMIT) for i in np.argsort(-v0.flow_vec) if v0.flow_vec[i] > LIMIT]
 
     ik = [run_ik((1.0, s)) for s in range(n)]           # serial: timing must be uncontended
-    print(f"Immune-K static done: {sum(r['feasible'] for r in ik)}/{n} feasible", flush=True)
+    print(f"Immune-KS static done: {sum(r['feasible'] for r in ik)}/{n} feasible", flush=True)
     jobs = [(1.0, s, True) for s in range(n)] + [(1.0, s, False) for s in range(n)]
     jobs += [(ls, s, True) for ls in LOAD_SCALES if ls != 1.0 for s in range(N_SEEDS_LOAD)]
     with ProcessPoolExecutor(max_workers=min(14, os.cpu_count() or 4)) as ex:
@@ -122,7 +122,7 @@ def main():
     add("Paper PSO - as published (true AC check)", bug, "cost",
         f"max loading {np.mean([r['max_load'] for r in bug]) * 100:.0f}% (mean)")
     add("Paper PSO - corrected physics", cor, "cost", "Table-2 settings")
-    add("Immune-K (ours)", ik, "cost", f"load shed {max(r['shed'] for r in ik):.2f} MW max")
+    add("Immune-KS (ours)", ik, "cost", f"load shed {max(r['shed'] for r in ik):.2f} MW max")
 
     with open(os.path.join(out, "case2_ieee57.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
@@ -134,11 +134,11 @@ def main():
     fig, ax = plt.subplots(1, 2, figsize=(14, 4.6), dpi=150)
     idx = np.arange(len(v0.flow_vec))
     ax[0].bar(idx - 0.2, v0.flow_vec, 0.4, color="#9ca3af", label="Before re-dispatch")
-    ax[0].bar(idx + 0.2, vik.flow_vec, 0.4, color="#0f766e", label="After Immune-K")
+    ax[0].bar(idx + 0.2, vik.flow_vec, 0.4, color="#0f766e", label="After Immune-KS")
     ax[0].axhline(LIMIT, color="#dc2626", ls="--", lw=1.2, label=f"{LIMIT:.0f} MW limit")
     ax[0].set_title("(a) IEEE 57-bus line flows max(|Pf|,|Pt|)", fontweight="bold")
     ax[0].set_xlabel("Line index"); ax[0].set_ylabel("MW"); ax[0].legend(fontsize=8)
-    lab = ["Paper PSO\n(true check)", "Paper PSO\n(corrected)", "Immune-K"]
+    lab = ["Paper PSO\n(true check)", "Paper PSO\n(corrected)", "Immune-KS"]
     tms = [rows[1]["mean_time_ms"], rows[2]["mean_time_ms"], rows[3]["mean_time_ms"]]
     b = ax[1].bar(lab, tms, color=["#dc2626", "#6b7280", "#0f766e"])
     for bb, r in zip(b, rows[1:]):
@@ -151,7 +151,7 @@ def main():
     plt.tight_layout()
     fig.savefig(os.path.join(out, "case2_ieee57.png"))
 
-    L = ["# Case 2 — IEEE 57-bus multi-line congestion: Immune-K vs paper PSO", "",
+    L = ["# Case 2 — IEEE 57-bus multi-line congestion: Immune-KS vs paper PSO", "",
          f"PyPower `case57` with its own costs, uniform {LIMIT:.0f} MW limit, NR load flow, slack billed, "
          "voltage band 0.93-1.07 pu for all methods (standard case57 already sits at 0.936 pu on bus 31). "
          "Paper PSO uses Table-2 settings (swarm 50, 25 iters, w=0.5, c1=1.5, c2=2, lambda=20).", "",
@@ -164,7 +164,7 @@ def main():
         L.append(f"| {r['method']} | {r['feasible']} | {r['mean_cost']:,.2f} | {r['std_cost']:.2f} | "
                  f"{r['mean_evals']:.0f} | {r['mean_time_ms']:,.1f} | {r['note']} |")
     L += ["", f"## Varying load ({N_SEEDS_LOAD} seeds per level; 1.00x uses the static runs)", "",
-          "| Load | Immune-K feasible | Immune-K cost | Immune-K AC flows | Immune-K ms | PSO feasible | PSO cost | PSO AC flows | PSO ms |",
+          "| Load | Immune-KS feasible | Immune-KS cost | Immune-KS AC flows | Immune-KS ms | PSO feasible | PSO cost | PSO AC flows | PSO ms |",
           "|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for ls in LOAD_SCALES:
         a = [r for r in (ik if ls == 1.0 else ik_load) if r["ls"] == ls]
@@ -177,7 +177,7 @@ def main():
                  f"{np.mean(fp) if fp else float('nan'):,.2f} | {np.mean([r['evals'] for r in p]):.0f} | "
                  f"{np.mean([r['ms'] for r in p]):,.0f} |")
     L += ["", "PSO seeds ran in parallel processes (wall-clock per run may be inflated by contention); "
-          "Immune-K ran serially.", "", "![case2](case2_ieee57.png)", ""]
+          "Immune-KS ran serially.", "", "![case2](case2_ieee57.png)", ""]
     md = "\n".join(L)
     with open(os.path.join(out, "case2_ieee57.md"), "w", encoding="utf-8") as f:
         f.write(md)

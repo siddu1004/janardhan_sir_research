@@ -1,5 +1,5 @@
 """
-Exact Head-to-Head: Immune-K vs Varghese et al. (Franklin Open 12 (2025) 100303)
+Exact Head-to-Head: Immune-KS vs Varghese et al. (Franklin Open 12 (2025) 100303)
 ================================================================================
 Same system, same values as the paper:
   - PyPower case30(), 100 MVA base, Table 1 cost coefficients
@@ -118,7 +118,7 @@ def main():
         [c["best"]["cost"] for c in cor_runs], [c["evals"] for c in cor_runs],
         [c["time_ms"] for c in cor_runs],
         f"converged at iter {np.mean([c['conv_it'] for c in cor_runs if c['conv_it'] is not None]):.1f} (mean)")
-    add("Immune-K (ours)", sum(r.feasible for r in ik_runs), [r.cost for r in ik_runs],
+    add("Immune-KS (ours)", sum(r.feasible for r in ik_runs), [r.cost for r in ik_runs],
         [r.nr_evals for r in ik_runs], [r.time_ms for r in ik_runs], "deterministic fast path")
 
     # Line flows after (seed 0) for Table 5 / Fig. 3 analogue
@@ -168,13 +168,13 @@ def main():
     idx = np.arange(len(flow0))
     ax = axes[0]
     ax.bar(idx - 0.2, flow0, 0.4, label="Before re-dispatch", color="#9ca3af")
-    ax.bar(idx + 0.2, v_ik.flow_vec, 0.4, label="After Immune-K", color="#0f766e")
+    ax.bar(idx + 0.2, v_ik.flow_vec, 0.4, label="After Immune-KS", color="#0f766e")
     ax.axhline(LIMIT, color="#dc2626", ls="--", lw=1.2, label="30 MW limit")
     ax.set_title("(a) Line flows max(|Pf|,|Pt|) before/after", fontweight="bold")
     ax.set_xlabel("Line index"); ax.set_ylabel("MW"); ax.legend(fontsize=8)
 
     ax = axes[1]
-    labels = ["Paper\nclaimed", "Paper PSO\n(true check)", "Paper PSO\n(corrected)", "Immune-K"]
+    labels = ["Paper\nclaimed", "Paper PSO\n(true check)", "Paper PSO\n(corrected)", "Immune-KS"]
     vals = [rows[0]["mean_cost"], rows[1]["mean_cost"], rows[2]["mean_cost"], rows[3]["mean_cost"]]
     cols = ["#fca5a5", "#dc2626", "#6b7280", "#0f766e"]
     bars = ax.bar(labels, vals, color=cols, edgecolor="#111827", lw=0.6)
@@ -191,7 +191,7 @@ def main():
     x2 = np.arange(2)
     ax.bar(x2 - 0.2, ev, 0.4, label="AC load flows", color="#6b7280")
     ax.bar(x2 + 0.2, tm, 0.4, label="Time (ms)", color="#0f766e")
-    ax.set_yscale("log"); ax.set_xticks(x2); ax.set_xticklabels(["Paper PSO", "Immune-K"])
+    ax.set_yscale("log"); ax.set_xticks(x2); ax.set_xticklabels(["Paper PSO", "Immune-KS"])
     for xi, (e, t) in enumerate(zip(ev, tm)):
         ax.text(xi - 0.2, e * 1.1, f"{e:.0f}", ha="center", fontsize=8)
         ax.text(xi + 0.2, t * 1.1, f"{t:.1f}", ha="center", fontsize=8)
@@ -203,7 +203,7 @@ def main():
     # ---------------- Markdown report ----------------
     gnames = ["G1 (bus 1, slack)", "G2 (bus 2)", "G3 (bus 22)", "G4 (bus 27)", "G5 (bus 23)", "G6 (bus 13)"]
     L = [
-        "# Immune-K vs Varghese et al. (Franklin Open 2025) — Exact Head-to-Head",
+        "# Immune-KS vs Varghese et al. (Franklin Open 2025) — Exact Head-to-Head",
         "",
         "Same system and values as the paper: PyPower `case30()`, Table 1 costs, 30 MW line limit, "
         "NR load flow; paper PSO with Table 2 settings (swarm 50, 25 iters, w=0.5, c1=1.5, c2=2, lambda=20).",
@@ -223,7 +223,7 @@ def main():
         "",
         "## 2. Dispatch and Line 15 (bus 12-13) after re-dispatch (seed 0)",
         "",
-        "| Generator | Before (case file) | Paper PSO as published (true) | Paper PSO corrected (best) | Immune-K |",
+        "| Generator | Before (case file) | Paper PSO as published (true) | Paper PSO corrected (best) | Immune-KS |",
         "|---|---:|---:|---:|---:|",
     ]
     for g in range(6):
@@ -243,7 +243,7 @@ def main():
         "",
         f"## 3. Varying load (paper Sec. 5; PSO given 150 iterations, {N_SEEDS_DYN} seeds each)",
         "",
-        "| Load | Immune-K feasible | Immune-K cost | Immune-K AC flows | Immune-K ms | PSO feasible | PSO cost | PSO conv. iter | PSO AC flows | PSO ms |",
+        "| Load | Immune-KS feasible | Immune-KS cost | Immune-KS AC flows | Immune-KS ms | PSO feasible | PSO cost | PSO conv. iter | PSO AC flows | PSO ms |",
         "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for d in dyn:

@@ -10,7 +10,7 @@ Grid mapping (per transmission line = tissue):
   - History    : how often immune memory recorded this line as infected (scar tissue)
 
 damage_score in [0, 1]  ->  per-line margin = max_margin * damage_score
-Healing = re-solve Immune-K with tightened per-line limits rate_i * (1 - margin_i).
+Healing = re-solve Immune-KS with tightened per-line limits rate_i * (1 - margin_i).
 Healthy lines keep their full limit, so the safety margin costs as little as possible.
 """
 from dataclasses import dataclass
