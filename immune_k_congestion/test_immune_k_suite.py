@@ -195,6 +195,43 @@ class TestImmuneKSuite(unittest.TestCase):
             self.assertGreaterEqual(rep_new.extra["learning"].rls_samples, 11)
             ln2.vault.close()
 
+    def test_08_tissue_damage_healing_margin(self):
+        from congestion import PAPER_COST
+        from tissue_damage import heal
+        cure, healed, tissue, ver = heal(self.c30, 30.0, coeffs=PAPER_COST, max_margin=0.05)
+        # Healed dispatch is feasible against TRUE limits and never sheds load for a margin
+        self.assertTrue(ver.feasible)
+        self.assertEqual(healed.shed_mw, 0.0)
+        # The infected line (12-13, idx 15) is graded as the most stressed tissue
+        self.assertEqual(int(np.argmax(tissue.stress)), 15)
+        # Healthy lines get no margin; margins never exceed the budget
+        self.assertGreater(int(np.sum(tissue.margin < 1e-9)), 20)
+        self.assertLessEqual(float(tissue.margin.max()), 0.05 + 1e-12)
+        # Healing costs a little more than the pure cure, and survives +5% load growth
+        self.assertGreaterEqual(ver.cost, cure.cost - 1e-6)
+        grown = ThymusGate(self.c30, line_limit=30.0, coeffs=PAPER_COST, load_scale=1.05)
+        self.assertLess(grown.verify(ver.pg_full[grown.ctrl_pos]).total_over, 1e-3)
+
+    def test_09_adaptive_executor_anomaly_and_ai_fallback(self):
+        from congestion import PAPER_COST
+        from adaptive_executor import AdaptiveImmuneExecutor, RuleAdapter, LLMAdapter, DEFAULT_PARAMS
+
+        class DeadRouter:  # AI offline -> must fall back to rules, never break the fast loop
+            def chat_tier(self, *a, **k):
+                raise RuntimeError("offline")
+
+        ex = AdaptiveImmuneExecutor(30, LLMAdapter(DeadRouter()), 30.0, PAPER_COST)
+        pd0, qd0 = self.c30["bus"][:, 2].copy(), self.c30["bus"][:, 3].copy()
+        pg = None
+        for t, sc in enumerate((0.90, 0.92, 0.94, 1.06)):  # last step = sudden +12% jump
+            s = ex.step(self.c30, pd0 * sc, qd0 * sc, pg)
+            pg = s.pg_full[1:]
+            self.assertTrue(s.feasible_now)
+        self.assertTrue(any(a.startswith("LOAD_JUMP") for a in s.anomalies))
+        self.assertIn("rule-based", s.ai_note)
+        self.assertGreater(ex.params.margin_budget, DEFAULT_PARAMS.margin_budget)  # adapted for next step
+        self.assertGreaterEqual(ex.ai_calls, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

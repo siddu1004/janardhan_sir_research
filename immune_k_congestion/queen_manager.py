@@ -104,7 +104,12 @@ class ThymusGate:
 
         # Resolve per-branch limits from scalar `line_limit` or RATE_A (col 5)
         raw_rate = self.net["rows"][:, 5].astype(float)
-        if line_limit is not None:
+        if line_limit is not None and np.ndim(line_limit) > 0:
+            # Per-line limits (e.g. tissue-damage healing margins), one per in-service branch
+            self.rate_vec = np.asarray(line_limit, dtype=float).copy()
+            if len(self.rate_vec) != len(self.net["rows"]):
+                raise ValueError("per-line limit vector must match in-service branch count")
+        elif line_limit is not None:
             self.rate_vec = np.full(len(self.net["rows"]), float(line_limit), dtype=float)
         else:
             self.rate_vec = np.where(raw_rate > 0, raw_rate, 1e9)

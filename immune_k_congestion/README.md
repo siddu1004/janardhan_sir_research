@@ -1,17 +1,101 @@
-# Immune-K: 5-Level Hierarchical AI & Bio-Inspired Immune Framework for Power-Grid Congestion Management
+# Immune-K: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management
 
-**Immune-K** is a real-time AC Optimal Power Flow (AC-OPF), online-learning, and predictive autonomous control framework inspired by the **Human Adaptive Immune System**, **Queen Ant Stigmergy**, **Recursive Least Squares + Contextual LinUCB Learning**, **Kalman + Markov Foresight**, and a **Purpose-Bound Consciousness Core**, backed by a WAL-mode **SQLite Immune Memory Vault** and zero-token **Local / OmniRoute Free LLM MAS**.
+**Immune-K** clears transmission congestion the way the human immune system clears an infection. A fast innate response (the exact AC-sensitivity "neutrophil" re-dispatch) is verified by a thymus gate (exact AC Newton-Raphson). That is backed by memory (an SQLite antigen vault), adaptive escalation (a B-cell swarm and CD8 load isolation), **tissue-damage-aware healing margins** and a **forecast-driven executor** that heals before the next infection arrives. An optional AI slow loop re-tunes the executor only when an anomaly is detected.
 
-Across IEEE 30-Bus (`S1`–`S7`, `S9`–`S11`), IEEE 57-Bus (`S8`), and direct head-to-head comparison against the reference literature algorithm (**Varghese et al., *Franklin Open* 12 (2025) 100303 PSO**), **Immune-K** delivers:
-
-- **325x fewer AC-NR evaluations & ~28x–61x faster convergence than Paper PSO (`Varghese et al. 2025`)**: `4` exact AC-NR calls (`18.1 ms` mean) vs `1,301` calls (`1,119.4 ms`) on `S1`, while exposing and eliminating Varghese et al.'s unbilled-slack + single-end flow flaws (`$637.60` claimed vs true `$817.45/hr`, receiving-end overloaded).
-- **82.4% Online Learning Prediction Error Reduction (`S11`)**: `DispatchPolicyLearner` (Sherman-Morrison RLS) generalizes across unseen shifted load profiles where exact cosine lookup misses, dropping dispatch MAE from `14.920 MW` (Ep `0–3`) to `2.622 MW` (Ep `8–11`) in `< 0.1 ms` per step while `BanditMetaController` (LinUCB) adapts solver hyper-policies online.
-- **100% Emergency Feasibility (`S2`, `S5`, `S6`)**: Confirmed **CD8+ Virus Isolator** minimal constant-PF load shedding & $dV_m$ voltage rescue saves IEEE 30-bus $V_{\min}$ from `0.830 pu` collapse to `0.9599 pu`, whereas Paper PSO, `SLSQP-OPF`, `PSO-Valid`, and `GA-Valid` all fail.
-- **Lowest Non-Smooth Valve-Point + POZ Cost (`S7`)**: **`$825.61/hr`** (`66.1 ms`, `135` NR calls) vs `$840.64/hr` (`PSO-Valid`), `$844.05/hr` (`GA-Valid`), and `$860.54/hr` (`SLSQP-OPF`).
-- **97.3% Preemptive Dynamic Overload Reduction (`S10`)**: `0.335 MW` cumulative forward overload over a 7-step load ramp with Kalman+Markov autonomous preemption (`6` interventions) vs `12.274 MW` under standard reactive OPF.
-- **IEEE 57-Bus Speedup (`S8`)**: **`4` AC-NR calls (`$42,019.38/hr`, `786.8 ms`)** vs `SLSQP-OPF` (`310` evals, `10,649.9 ms`) and `PSO-Valid` (`477` evals, `19,917.2 ms`).
+Benchmarked against the base paper, **Varghese et al., "Congestion management in power grids using MAS and PSO", *Franklin Open* 12 (2025) 100303**, on the **same system and values**: PyPower `case30`, Table-1 costs, 30 MW line limit, NR load flow, and the paper's PSO (Table-2 settings).
 
 ---
+
+## Headline results (paper-ready)
+
+### 1. Static paper case: 30 seeds ([results/paper_headtohead.md](results/paper_headtohead.md))
+
+| Method | Feasible (true AC) | Mean cost ($/hr) | AC load flows | Time (ms) |
+|---|---:|---:|---:|---:|
+| Paper PSO, as published (its own objective) | – | 637.88 | 1301 | 1108 |
+| Paper PSO, as published (**true AC check**) | **17/30** | **818.36** | 1301 | 1108 |
+| Paper PSO, corrected physics | 30/30 | 806.46 | 1301 | 1078 |
+| **Immune-K (ours)** | **30/30** | **806.46** | **4** | **20.9** |
+
+- The paper's low objective comes from an **unbilled slack bus** and **sending-end-only flow checks**. Re-evaluated with real AC physics, its dispatch costs $818.36/hr and violates the line limit in 13 of 30 runs.
+- Immune-K reaches the **same global optimum as a correctly-modelled PSO** with **325× fewer AC load flows** and about 50× less time, deterministically (std 0.00).
+- **Varying load (0.9×–1.2×, 10 seeds each):** equal or better cost at every level, with **4 vs 7551** AC load flows (PSO given 150 iterations).
+
+### 2. Tissue-damage healing margin ([results/healing_study.md](results/healing_study.md))
+
+Each line gets a damage score from stress, fragility at +5% load, and infection history. The safety margin goes only where the tissue is damaged.
+
+| Policy (5% budget) | Extra cost | Overload if load grows +5% (no re-dispatch) |
+|---|---:|---:|
+| No margin | +$0.00 | 0.06 MW |
+| Uniform margin on all lines | +$2.32 | 0.00 MW |
+| **Damage-based margin (ours)** | **+$0.42** | **0.00 MW** |
+| Paper PSO dispatch | +$10.99 | 9.35 MW |
+
+The damage-based margin buys the same +5% resilience at **about 1/5 the cost** of a uniform margin.
+
+### 3. Dynamic multi-seed study: 10 randomized scenarios ([results/dynamic_study.md](results/dynamic_study.md))
+
+Each scenario has a load ramp with SCADA noise, a sudden +8–12% jump, a +10–14 MW local spike at a random bus, and a random line outage (5 different lines across seeds). Scenarios are drawn so congestion stays clearable by re-dispatch, as in the base paper. Dispatch is held until the next load arrives (forward overload).
+
+| Method | Forward overload (MW), mean ± std | Steps overloaded /14 | Cost ($/hr) | Fast loop (ms) |
+|---|---:|---:|---:|---:|
+| Paper PSO (reactive) | 25.08 ± 19.53 | 8.3 | 831.37 | 1148 |
+| Immune-K (reactive) | 26.04 ± 20.75 | 8.2 | 833.35 | 30 |
+| **Immune-K Adaptive executor (final)** | **10.56 ± 2.56** | **2.2** | 847.99 | 74 |
+| Adaptive + LLM slow loop | 16.23 ± 13.09 | 1.9 | 850.23 | 99 (+3.1 s AI, off the critical path) |
+
+- **−57.9% forward overload vs the paper's PSO** (paired Wilcoxon, p = 0.002). It is better on all 10 seeds, for about +2% cost, and the fast loop is about 15× faster.
+- No method shed load, and every method had zero overload at decision time. The gain comes purely from **foresight**: Kalman forecast, envelope healing and anomaly adaptation.
+- **The AI adapter is not better than the rule adapter** (p = 0.44): it is worse on 3 of 10 seeds and equal or slightly better on the rest. The final version therefore uses the **rule adapter by default**. The LLM stays an optional, non-blocking slow loop with automatic rule fallback.
+
+---
+
+## Final algorithm (what runs every dispatch step)
+
+```mermaid
+flowchart LR
+    S["SCADA load (t)"] --> K["Kalman forecast + per-bus error band"]
+    K --> A{"Anomaly?<br/>LOAD_JUMP / LOCAL_SPIKE /<br/>TOPOLOGY / SOLVER_DISTRESS"}
+    K --> H{"Current dispatch safe now<br/>AND for forecast envelope?"}
+    H -->|yes| HOLD["HOLD (no generator hunting)"]
+    H -->|no| P["PREEMPTIVE_HEAL:<br/>Immune-K reflex (4 NR) +<br/>tissue-damage margins on envelope"]
+    P -->|unsafe today| C["CURE_NOW (full Immune-K,<br/>B-cell swarm / CD8 if needed)"]
+    A -->|yes| AD["Adapter (rules; optional LLM)<br/>re-tunes margin, band, horizon<br/>-> applies next step, decays after calm"]
+```
+
+| Biology | Engineering | File |
+|---|---|---|
+| Neutrophil + dendritic cell | AC-Jacobian sensitivities + LP/surrogate-QP re-dispatch (about 4 NR) | [immune_cells.py](immune_cells.py), [loadflow_nr.py](loadflow_nr.py) |
+| Thymus | Exact AC verification (both-end MW limits, billed slack, V limits) | [queen_manager.py](queen_manager.py) |
+| Immune memory | SQLite antigen vault (cosine ≥ 0.995 recall) | [lymph_node_server.py](lymph_node_server.py) |
+| B-cell swarm / CD8 | GA/DE/ACO escalation for non-smooth cases; minimal load isolation | [immune_cells.py](immune_cells.py) |
+| Tissue-damage assessment | Per-line damage → targeted healing margin; reflex mode (no escalation) | [tissue_damage.py](tissue_damage.py) |
+| Anticipatory immunity | Forecast-envelope executor + anomaly-adaptive tuning | [adaptive_executor.py](adaptive_executor.py) |
+
+### Reproduce
+
+```bash
+python -m pytest test_immune_k_suite.py -q        # 9 tests
+python paper_headtohead.py                        # static + varying-load vs paper (30 seeds)
+python healing_study.py                           # damage-based vs uniform margins
+python dynamic_study.py 10 --no-llm               # 10-seed dynamic study (drop --no-llm to include the LLM loop)
+```
+
+### Honest limitations
+
+- Single test system (IEEE 30-bus, the paper's). IEEE 57-bus results exist only for the static solver (S8 below).
+- "4 vs 1301 AC load flows" does not count the small LP/QP solves inside Immune-K. Wall-clock time is the fairer speed metric.
+- The adaptive executor costs about 2% more than reactive dispatch; that is the price of foresight.
+- The anomaly detector raises some false positives (for example, reverse LOAD_JUMP after a jump settles).
+- The LLM adapter gave no measurable benefit over rules (10 seeds).
+
+---
+
+## Extended benchmark suite (S1–S11, earlier version)
+
+The following sections document the full 5-level framework and the earlier S1–S11 benchmark suite.
+
 
 ## 5-Level Hierarchical AI Architecture
 
@@ -104,7 +188,7 @@ flowchart TB
 ## Quickstart & Testing
 
 ```bash
-# 1. Run 7-test Unit, Learning-Layer & Fault-Correction Suite
+# 1. Run 9-test Unit, Learning-Layer & Fault-Correction Suite
 python -m unittest test_immune_k_suite.py -v
 
 # 2. Run Full S1-S11 + Paper PSO + Free/OmniRoute LLM Study

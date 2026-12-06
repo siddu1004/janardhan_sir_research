@@ -1,5 +1,7 @@
 # Physics-Informed Multi-Agent Scoping and Deterministic Guardrails for Real-Time Power Grid Congestion Management
 
+> **Latest: [Immune-K](immune_k_congestion/README.md): a damage-aware, forecast-driven, immune-inspired congestion manager.** On the base paper's exact IEEE 30-bus case it reaches the true AC optimum ($806.46/hr, 30/30 feasible) with 325x fewer AC load flows than the paper's PSO, and cuts forward overload by 57.9% vs PSO across 10 randomized dynamic scenarios (p = 0.002).
+
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-teal.svg)](https://fastapi.tiangolo.com/)
 [![Pandapower](https://img.shields.io/badge/Pandapower-2.14%2B-orange.svg)](https://www.pandapower.org/)
