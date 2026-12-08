@@ -4,11 +4,11 @@ Each seed: load ramp 0.85x->1.02x with SCADA noise (scenarios drawn so congestio
 
 | Method | Fwd overload (MW) mean ± std | Steps hit /14 (mean) | Overload at decision time (MW) | Mean cost ($/hr) | Load shed (MW) | Fast loop mean / max (ms) | AI calls / run | AI time (ms) | AI fallbacks |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Paper PSO (reactive) | 21.24 ± 15.49 | 8.3 | 0.00 | 831.69 | 0.00 | 812 / 1670 | 0.0 | 0 | 0 |
-| Immune-KS (reactive) | 22.06 ± 16.35 | 8.2 | 0.00 | 833.07 | 0.00 | 20 / 270 | 0.0 | 0 | 0 |
-| Immune-KS predictive (old) | 15.04 ± 11.10 | 5.8 | 0.00 | 835.34 | 0.00 | 26 / 603 | 0.0 | 0 | 0 |
-| Adaptive + rules | 10.35 ± 3.11 | 2.1 | 0.00 | 849.67 | 0.00 | 49 / 419 | 5.2 | 0 | 0 |
-| Adaptive + AI (LLM) | 10.35 ± 3.11 | 2.1 | 0.00 | 849.67 | 0.00 | 51 / 444 | 5.2 | 0 | 0 |
+| Paper PSO (reactive) | 21.24 ± 15.49 | 8.3 | 0.00 | 831.69 | 0.00 | 1520 / 3049 | 0.0 | 0 | 0 |
+| Immune-KS (reactive) | 22.06 ± 16.35 | 8.2 | 0.00 | 833.07 | 0.00 | 39 / 622 | 0.0 | 0 | 0 |
+| Immune-KS predictive (old) | 15.04 ± 11.10 | 5.8 | 0.00 | 835.34 | 0.00 | 51 / 957 | 0.0 | 0 | 0 |
+| Adaptive + rules | 10.35 ± 3.11 | 2.1 | 0.00 | 849.67 | 0.00 | 89 / 838 | 5.2 | 0 | 0 |
+| Adaptive + AI (LLM) | 10.35 ± 3.11 | 2.1 | 0.00 | 849.67 | 0.00 | 91 / 810 | 5.2 | 0 | 0 |
 
 **Paired Wilcoxon signed-rank tests on forward overload:**
 

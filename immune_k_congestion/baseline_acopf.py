@@ -287,9 +287,12 @@ def main():
         coeffs = cf(case)
         for ls in scales:
             ik, ik_ms = _ours(case, limit, coeffs, ls)
+            # Independent fresh AC power flow of the proposed dispatch (not the solver's own flag)
+            g_ik = ThymusGate(case, line_limit=limit, limit_mode="MW", coeffs=coeffs, load_scale=ls)
+            v_ik = g_ik.verify(ik.pg_full[g_ik.ctrl_pos])
             rows.append({"case": name, "load": ls, "method": "Proposed (Immune-KS)", "limit": "MW both ends",
                          "feasible": bool(ik.feasible), "cost": float(ik.cost), "ac_flows": int(ik.nr_evals),
-                         "time_ms": ik_ms, "gate_feasible": bool(ik.feasible), "gate_cost": float(ik.cost),
+                         "time_ms": ik_ms, "gate_feasible": bool(v_ik.feasible), "gate_cost": float(v_ik.cost),
                          "gap_pct": 0.0, "shed_mw": float(ik.shed_mw), "q_switched_buses": ""})
             variants = [("AC-OPF, gen V fixed (PV/PQ)", "MW", "fixed"), ("AC-OPF, gen V free", "MW", "free"),
                         ("AC-OPF, all gen V pinned (strict)", "MW", "fixed_strict")]
