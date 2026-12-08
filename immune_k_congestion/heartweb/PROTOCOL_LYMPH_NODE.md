@@ -1,0 +1,38 @@
+# Protocol: SHELM as the lymph node, priming the bone marrow (paper 2)
+
+Declared 2026-12-08, before any run on seeds 430-439.
+
+## What the lymph node does
+SHELM v3 (unchanged: `run_v3.py`, MIL loss, per-line thresholds at 1 false alarm/day, calibration seeds
+240-249) watches every line. When it alarms on a line, the lymph node sends the bone marrow a priming
+signal: *which line, how soon, how severe*. The bone marrow (Immune-KS `bone_marrow.py`) produces the
+immune-cell colony for that severity before the overload starts.
+
+## What was already seen (disclosed)
+- `priming.py` on test seeds 400-429 (all three grids): primed share 0.750 / 0.595 / 0.634 (30/57/118),
+  lead 44.5 / 43.0 / 40.0 min, severity class from the max-over-horizons heart forecast exact 0.894 /
+  0.897 / 0.815, under-provisioned 0.047 / 0.012 / 0.004. Because these seeds were seen, the new
+  severity head is tested on fresh seeds 430-439.
+- Dev (4-fold CV by seed on training seeds 200-219, alarm 1-4 steps before onset, 30-bus): learned
+  class head exact 0.880-0.881, rule 0.628 on the same rows. Exact class at the onset step is not
+  reliably predictable (it hinges on whether a second line crosses its rating at that same step).
+
+## Severity head (declared)
+- `severity.py`: gradient-boosted classifier on forecast and measured network statistics at the alarm
+  step; trained on training seeds 200-219 only.
+- Decision: the smallest class whose probability of being exceeded is <= tau; tau is the largest value
+  with cross-validated adequate provisioning >= 0.98 on training seeds (the bone marrow must not
+  under-produce; over-production costs only solver time).
+- **Primary metric:** adequate provisioning = predicted class >= actual class at onset, over primed
+  onsets on fresh seeds 430-439.
+- **Criteria (each grid):** S1 adequate provisioning >= 0.95; S2 mean B-cells dispensed below the
+  always-emergency colony; S3 reported, not a criterion: exact class, over-provision rate, rule baseline.
+
+## Lymph-node predictor variants (dev only)
+- Gradient-boosted trees on 34 engineered per-line features (`lymph.py`, `dev4.py`), 30-bus dev seeds
+  220-224: per-line recall 0.713 at FA 0.97 vs SHELM v3 dev 0.718. Not adopted. A SHELM + trees
+  blend is adopted only if dev recall gains >= 0.01; otherwise SHELM v3 stays the lymph node.
+
+## Fresh-seed scoring
+`score_fresh.py` retrains SHELM v3 exactly as `run_v3.py` (same seeds, config) and must reproduce the
+saved seed-400 scores (max abs diff reported); it then scores 430-439 with the saved 1 FA/day thresholds.
