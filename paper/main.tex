@@ -1,0 +1,853 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management}
+
+\author{Vanguri~Satya~Sai~Siddardh and N.~Janarthanan%
+\thanks{V.~S.~S.~Siddardh is a third-year B.Tech.\ student (Roll No.\ CB.EN.U4EEE24152) and N.~Janarthanan is an Assistant Professor (Sr.~Gr.), both with the Department of Electrical and Electronics Engineering, Amrita School of Engineering, Coimbatore, Amrita Vishwa Vidyapeetham, India. Corresponding author: N.~Janarthanan (e-mail: n\_janarthanan@cb.amrita.edu).}}
+
+\maketitle
+
+\begin{abstract}
+Relieving transmission congestion by generator re-dispatch is only useful if the new dispatch is feasible under full alternating-current (AC) physics and can be computed quickly. A recent multi-agent system (MAS) and particle swarm optimization (PSO) approach (Varghese et al., 2025) reports a low re-dispatch cost, but its objective leaves out the cost of the slack generator and checks line flows at the sending end only. This paper proposes \textbf{Immune-KS}, a deterministic congestion manager whose structure follows the human immune response. Exact AC Newton-Raphson (NR) Jacobian sensitivities feed a linear program and a trust-region quadratic program; every candidate dispatch is checked by a full AC power flow; past cures are recalled from a cosine-gated memory; a swarm and minimal load shedding are used only when the fast path fails; each line receives a safety margin in proportion to its measured stress; and a Kalman-forecast executor acts before the next load change arrives. An optional language-model advisor was also tested and gave no benefit ($p = 0.44$), so simple rules are kept. On the IEEE 30-bus base case (30 seeds), Immune-KS achieves \$806.46/hr (30/30 feasible, 4 load flows, 14.4~ms); published PSO costs \$818.36/hr under true AC physics (17/30 feasible), and physics-corrected PSO matches the optimum in 1301 flows (665~ms). On a two-congested-line IEEE 57-bus case (10 seeds), Immune-KS attains \$42,015.73/hr (10/10 feasible, 5 flows, 24~ms) against 0/10 feasible for published PSO and \$42,029.87/hr in 8.7~s (1/3 at 1.05$\times$ load) for corrected PSO. Damage healing secures +5\% load growth for +\$0.42/hr versus +\$2.32/hr for uniform margins. Across 10 dynamic scenarios, the anticipatory executor cuts forward overload by 57.9\% versus paper PSO (Wilcoxon $p = 0.002$, better on all 10 seeds) at roughly +2\% cost.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Artificial immune systems, anticipatory control, congestion management, Kalman filter, multi-agent systems, Newton-Raphson sensitivity, optimal power flow.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+A transmission line is congested when the power it carries exceeds its continuous thermal rating. If nothing is done, the conductor heats and sags, protection may trip it, and its flow moves to neighbouring lines, which can start a cascade \cite{kumar2005survey}. The usual real-time remedy is generator re-dispatch: operators shift active power between units, within their limits, so that every line returns below its rating at the lowest extra cost.
+
+Many recent studies solve this re-dispatch problem with population-based methods such as PSO \cite{kennedy1995pso,dutta2008pso} or genetic algorithms, often organised as cooperating agents \cite{mcarthur2007mas,varghese2025}. These methods need no derivatives, which makes them easy to apply. In real-time use, however, they have three weaknesses. They evaluate more than a thousand AC power flows per decision, so solve time grows quickly with network size. Their answers change from one random seed to the next, which operators find hard to trust. And when the model is simplified, for example by ignoring receiving-end flows or leaving the slack generator out of the cost, the reported cost can look good while the dispatch actually breaks a limit when checked with a full AC solver.
+
+The human immune system handles a similar trade-off between speed and thoroughness. Innate cells respond to an injury within minutes by following local chemical signals, and the slower, costly B-cell response is called in only when that is not enough. The thymus removes cells that would attack the body itself. Memory cells let the body answer a known infection without starting from scratch. After an infection, repair effort goes to the damaged tissue rather than to the whole body, and the system raises its guard when it senses that a threat is building.
+
+We use these ideas to build \textbf{Immune-KS}, a congestion manager that works directly from the Jacobian of a converged AC Newton-Raphson (NR) power flow, and we test it on two IEEE systems. The contributions of the paper are:
+\begin{enumerate}
+    \item \textbf{A re-check of the base paper under full AC physics.} We reproduce Varghese et al.~\cite{varghese2025} over 30 seeds. Their reported cost of \$639.87/hr comes from not billing the slack generator and checking only sending-end flows. Under full AC physics the same dispatches cost \$818.36/hr, and 13 of the 30 break a limit.
+    \item \textbf{A deterministic re-dispatch core.} Jacobian sensitivities, obtained without any trial power flows, drive a linear program (LP) and a trust-region quadratic program (QP). A full AC check (the ``thymus'') accepts the result. The optimum is reached in 4--5 power flows, and a swarm or minimal load shedding is used only if needed.
+    \item \textbf{Damage-based healing margins.} Each line gets a damage score from its stress before the cure, its loading under +5\% growth, and how often it has been congested before. Margins follow this score, giving the same +5\% resilience as a uniform margin for about one fifth of the cost.
+    \item \textbf{Acting before overloads arrive.} A per-bus Kalman forecast chooses between holding, healing ahead of time, or curing now, and simple rules react to load jumps, local spikes, outages and solver distress. This cuts the overload that reaches the grid by 57.9\% in dynamic tests.
+    \item \textbf{A two-system, multi-seed evaluation.} We report 30 seeds on IEEE 30-bus, a new two-line congestion case on IEEE 57-bus with 10 seeds, paired Wilcoxon tests, and scripts that reproduce every number.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews the literature and identifies the research gap, and Section~\ref{sec:basepaper} re-examines the base paper. Section~\ref{sec:formulation} states the problem and Section~\ref{sec:method} describes Immune-KS. Section~\ref{sec:setup} gives the test setup and how the results were verified, and Section~\ref{sec:results} reports them. Section~\ref{sec:discussion} discusses the findings, Section~\ref{sec:limitations} lists limitations, and Section~\ref{sec:conclusion} concludes.
+
+\section{Literature Review}
+\label{sec:related}
+
+Immune-KS combines several ideas, each with its own literature. We review them one by one. For each group we say what was done and what was left open, and Table~\ref{tab:litreview} collects the result. The section ends by showing how these gaps, taken together, lead to the design of Immune-KS.
+
+\subsection{Congestion Relief by Rescheduling and Load Control}
+Relieving overloads by shifting generation, and shedding load when that is not enough, is an old idea. Medicherla et al.~\cite{medicherla1981} studied it on practical systems, and Kumar et al.~\cite{kumar2005survey} surveyed the many methods that followed in deregulated markets. Talukdar et al.~\cite{talukdar2005} ranked generators and loads by their sensitivity to the overloaded line and by cost, which gave a fast, simple correction. The problem itself is a constrained form of AC optimal power flow (AC-OPF), first posed by Carpentier \cite{carpentier1962} and normally solved with Newton's method \cite{tinney1967nr,zimmerman2011matpower}.
+
+Work at our own institution has looked at the same problem from several sides. Janarthanan et al.~\cite{janarthanan2020jes} compared a sensitivity-based direct method with a genetic algorithm (GA) for bus power rescheduling on IEEE 5- and 30-bus systems, confirmed the 5-bus case on a laboratory hardware model, and found the GA more effective. An IoT-based central controller then used a GA to compute bus injection changes and switched loads through relays \cite{janarthanan2021cmi}. A later self-healing scheme relieved congestion by changing line reactance with a GA, leaving generation and load untouched \cite{janarthanan2022iremos}. At market level, Rejula and Balamurugan \cite{rejula2017ipact} studied price-area congestion management with loop flows using DC power flow. Together these show that sensitivity information is fast and that search methods are flexible. Each, however, treats one operating snapshot at a time and does not ask how the corrected state will cope with the next change in load.
+
+\subsection{Metaheuristic and Multi-Agent Solvers}
+PSO \cite{kennedy1995pso} was applied to OPF on IEEE 30-bus by Abido \cite{abido2002opf} and to generator rescheduling for congestion by Dutta and Singh \cite{dutta2008pso}. Newer variants include a hybrid Nelder--Mead grey wolf optimizer \cite{charlesraja2021hnmgwo}. Differential evolution \cite{storn1997de} and ant colony methods, including $\text{ACO}_\mathbb{R}$ for continuous variables \cite{dorigo1996ant,socha2008acor}, are used in the same way. These methods are valuable when the cost curve has valve-point ripples or prohibited zones. Multi-agent systems \cite{mcarthur2007mas} add a way to split the decision between generator and coordinator agents. Varghese et al.\ combined agents with PSO \cite{varghese2025} and later with a grey wolf optimizer \cite{varghese2026gwo}. The common weakness is cost of evaluation and repeatability: every candidate needs its own power flow, results change with the random seed, and modelling shortcuts inside the fitness function are not caught unless the final answer is checked separately.
+
+\subsection{Sensitivities, Fast Solvers and Re-Using Past Solutions}
+Because flows change almost linearly with generator output near a solved point, sensitivity factors from the power-flow Jacobian give the effect of every generator on every line at once \cite{talukdar2005,kumar2005survey}. Modern LP solvers such as HiGHS \cite{huangfu2018highs} solve the resulting problem in milliseconds. Baker \cite{baker2019warm} showed that solutions of past OPF problems can be used to warm-start new ones, although the benefit depended on the solver. What is missing is a safeguard: a remembered or linearized answer must still be checked against the full AC model, and recall should be refused when the new load pattern differs too much from the stored one.
+
+\subsection{Immune-Inspired and Self-Healing Methods}
+Artificial immune systems \cite{decastro2002ais} and the clonal selection algorithm \cite{decastro2002clonalg} borrow cloning, hypermutation and memory from immunology. Panigrahi et al.~\cite{panigrahi2007clonal} applied a clonal algorithm to economic dispatch with prohibited zones and ramp limits. Self-healing congestion control has also been proposed \cite{janarthanan2022iremos}. In most of this work the immune idea is used as a search loop or as a one-time repair action. The other parts of the immune response, such as a check that rejects harmful actions, targeted repair of damaged tissue, and raised alertness before a threat arrives, are not used.
+
+\subsection{Security Margins and Load Shedding}
+Security-constrained OPF keeps the system safe against a list of contingencies, either preventively or by corrective action \cite{capitanescu2011scopf}. The cost is a much larger problem, and margins are usually applied uniformly or through a contingency list. Load shedding is the last resort when rescheduling cannot remove an overload \cite{medicherla1981,talukdar2005}. Little work sizes the safety margin of each line from how stressed it actually was, so healthy lines pay for protection they do not need.
+
+\subsection{Load Forecasting for Anticipatory Control}
+The Kalman filter \cite{kalman1960} tracks level and ramp from noisy measurements, and Trudnowski et al.~\cite{trudnowski2001vstlp} used Kalman estimators to predict load a few minutes ahead for generation control. Mohan et al.~\cite{mohan2025etis} proposed dynamic mode decomposition with control for short-term load forecasting and reported lower error than a Kalman filter. These studies stop at the forecast, however. How a forecast and its uncertainty should change a congestion dispatch, and when the operator should simply hold, is not addressed.
+
+\subsection{Language Models in Power-System Operation}
+Large language models are being explored for power-system tasks \cite{huang2023lfm}, but studies of their limits point to accuracy, reliability and domain-knowledge problems in this sector \cite{majumder2024llm}. Whether an LLM improves a real-time control decision, when compared statistically with a simple rule set, has not been tested.
+
+\subsection{Evaluating Stochastic Optimizers}
+Single-run comparisons of stochastic optimizers can mislead. Derrac et al.~\cite{derrac2011tutorial} recommend non-parametric tests, such as the Wilcoxon signed-rank test \cite{wilcoxon1945}, over many independent runs. Many congestion papers, including the base paper, report one run.
+
+\begin{table*}[!t]
+\centering
+\caption{Summary of the Literature Review: What Each Work Contributes, the Gap It Leaves, and Where Immune-KS Takes It Up}
+\label{tab:litreview}
+\footnotesize
+\begin{tabular}{@{}p{2.1cm}p{2.3cm}p{4.3cm}p{4.2cm}p{3.1cm}@{}}
+\toprule
+Aspect & Work & What was done & Gap left open & Used in Immune-KS as \\
+\midrule
+Rescheduling and load control & \cite{medicherla1981,kumar2005survey,talukdar2005} & Generation rescheduling and load shedding ranked by line sensitivity and cost & One-shot correction of the present state; no look-ahead & Stages 3--4 and 7 \\
+ & \cite{janarthanan2020jes} (Amrita) & Sensitivity method vs.\ GA for bus power rescheduling; IEEE 5/30-bus and hardware & GA needs many evaluations; single snapshot & Stages 3--5 \\
+ & \cite{janarthanan2021cmi} (Amrita) & IoT central controller; GA sets bus injections, relays switch loads & Relief through load switching; laboratory scale & Stage 7 (last resort) \\
+ & \cite{rejula2017ipact} (Amrita) & Price-area congestion management with loop flows (DC model) & DC model; market level, no AC check & Stage 5 \\
+\midrule
+Metaheuristics and MAS & \cite{abido2002opf,dutta2008pso,charlesraja2021hnmgwo} & PSO and hybrid GWO for OPF and congestion & Hundreds to thousands of power flows; seed-dependent & Stage 6 (fallback only) \\
+ & \cite{mcarthur2007mas,varghese2025,varghese2026gwo} & Agent-based coordination with PSO or GWO & Slack not billed, one-end flow check (\cite{varghese2025}) & Corrected baseline \\
+\midrule
+Sensitivities and re-use & \cite{huangfu2018highs,baker2019warm} & Fast LP solvers; warm starts learned from past OPF solutions & No safety check on recalled answers & Stages 2--5 \\
+\midrule
+Immune and self-healing & \cite{decastro2002clonalg,panigrahi2007clonal,janarthanan2022iremos} & Clonal search for dispatch; GA-based self-healing by reactance change & Immune idea used only as search or one-time repair & Stages 5, 6, 8 \\
+\midrule
+Security margins & \cite{capitanescu2011scopf} & Preventive and corrective security-constrained OPF & Large problems; uniform or list-based margins & Stage 8 \\
+\midrule
+Forecasting & \cite{kalman1960,trudnowski2001vstlp} & Kalman-based very short-term load prediction & Forecast not linked to congestion dispatch & Stage 9 \\
+ & \cite{mohan2025etis} (Amrita) & DMDc short-term load forecasting, compared with Kalman & Forecast only; no dispatch decision & Stage 9 (future option) \\
+\midrule
+Language models & \cite{huang2023lfm,majumder2024llm} & LLMs proposed for power-system tasks & Reliability concerns; no controlled test in a control loop & Optional advisor (ablation) \\
+\midrule
+Evaluation & \cite{derrac2011tutorial,wilcoxon1945} & Non-parametric tests over many runs & Often skipped in congestion studies & Sections~\ref{sec:setup}--\ref{sec:results} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Research Gap and How It Shapes This Work}
+Taken together, the reviewed work leaves six gaps. Immune-KS is built so that each of its stages closes one of them.
+\begin{enumerate}
+    \item \emph{Fast but unchecked, or checked but slow.} Sensitivity methods are fast, and search methods are flexible but expensive. Immune-KS solves smooth cases from exact AC Jacobian sensitivities (Stages 3--4), keeps the swarm as a fallback (Stage 6), and checks every answer with a full AC power flow (Stage 5).
+    \item \emph{Modelling shortcuts go unnoticed.} The thymus check bills the slack generator and tests both ends of every line, for every method compared (Section~\ref{sec:basepaper}).
+    \item \emph{Past solutions are not re-used safely.} Cosine-gated memory recalls a past cure only when the load pattern matches, and the AC check still applies (Stage 2).
+    \item \emph{Margins are uniform.} Damage-based healing gives margin only to lines that were stressed, are fragile, or have been congested before (Stage 8).
+    \item \emph{Forecasts are not used in dispatch.} The anticipatory executor turns a Kalman forecast and its error band into a hold, heal-ahead or cure-now decision (Stage 9).
+    \item \emph{Claims rest on single runs.} We report multi-seed results with paired Wilcoxon tests, and test the LLM idea statistically rather than assuming it helps.
+\end{enumerate}
+
+\section{Base Paper and Its Re-Evaluation}
+\label{sec:basepaper}
+
+Our reference is Varghese et al.~\cite{varghese2025}, who apply MAS and PSO to congestion relief on the PYPOWER \texttt{case30} IEEE 30-bus system \cite{zimmerman2011matpower,lincoln_pypower}. The network has 30 buses, 6 generators, 41 branches, 20 loads totaling 189.2~MW, and a uniform line thermal rating of 30~MW. Quadratic generator cost curves $C_i(P_{g,i}) = a_i P_{g,i}^2 + b_i P_{g,i} + c_i$ use the coefficients reproduced from Table~1 of \cite{varghese2025} and listed in Table~\ref{tab:case30_costs}. Before re-dispatch, line~15 (bus 12--13, radial feed from G6 at bus~13) carries 37.00~MW (123.3\% loading), leaving an available transfer capability (ATC) of $-7.00$~MW.
+
+\begin{table}[!t]
+\centering
+\caption{IEEE 30-Bus Generator Cost Coefficients and Limits (from \cite{varghese2025}, Table~1)}
+\label{tab:case30_costs}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Generator (Bus) & $a_i$ (\$/MW$^2$hr) & $b_i$ (\$/MWh) & $c_i$ (\$/hr) & $P_{g}^{\min}$ (MW) & $P_{g}^{\max}$ (MW) \\
+\midrule
+G1 (Bus 1, slack) & 0.0200 & 2.00 & 50.0 & 0.0 & 80.0 \\
+G2 (Bus 2)        & 0.0175 & 1.75 & 60.0 & 0.0 & 80.0 \\
+G3 (Bus 22)       & 0.0150 & 1.50 & 70.0 & 0.0 & 50.0 \\
+G4 (Bus 27)       & 0.0250 & 3.00 & 40.0 & 0.0 & 55.0 \\
+G5 (Bus 23)       & 0.0300 & 3.50 & 30.0 & 0.0 & 30.0 \\
+G6 (Bus 13)       & 0.0200 & 3.00 & 20.0 & 0.0 & 40.0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The base paper configures PSO (their Table~2) with swarm size 50, 25 iterations, inertia weight $w = 0.5$, cognitive and social coefficients $c_1 = 1.5$ and $c_2 = 2.0$, penalty factor $\lambda = 20$ on $\sum \max(0, |P_{ij}| - 30)$, and update rule
+\begin{equation}
+v \leftarrow w v + c_1 r_1 (p_{\text{best}} - x) + c_2 r_2 (g_{\text{best}} - x).
+\label{eq:pso_update}
+\end{equation}
+Varghese et al.~\cite{varghese2025} report reducing generation cost from \$854.76/hr to \$639.87/hr in 19 iterations (15.4~s), raising line-15 ATC to 21.11~MW. In our AC solution of the same base case, with every generator (including the slack) billed at its solved output, the starting cost is \$862.04/hr; all comparisons below use this value as the starting point (Table~\ref{tab:case1_seed0}).
+
+When we reproduced this setup over 30 random seeds, we found three differences between the published formulation and the physical problem:
+\begin{enumerate}
+    \item \emph{The slack generator is not billed.} G1 is treated as a PSO variable, but the objective does not charge for the power it actually produces in the AC solution. Because one of the largest units is missing from the bill, the reported cost can fall below what is physically possible.
+    \item \emph{Only sending-end flows are checked.} Line loading uses $|P_{f,\ell}|$ alone. On lossy lines the receiving-end flow $|P_{t,\ell}|$ can be larger.
+    \item \emph{No final feasibility check.} The slack limits ($P_{g,1} \in [0, 80]$~MW) and bus voltage limits are not verified by a full AC solution at the end.
+\end{enumerate}
+
+With these three simplifications kept, our reproduction gives an objective of \$637.88~$\pm$~1.39/hr, close to the \$639.87/hr reported in \cite{varghese2025}. When the same 30 dispatches are evaluated properly, billing the slack at its solved output and checking both ends of every line, the cost is \$818.36~$\pm$~2.06/hr and 13 of the 30 runs break a limit (17/30 feasible). So that the comparison in Section~\ref{sec:results} is fair, we also report a corrected PSO that uses the proper model.
+
+\section{Problem Formulation}
+\label{sec:formulation}
+
+Congestion management by generator re-dispatch seeks controllable generator active-power setpoints $P_g$ that minimize total generation cost, with the slack generator billed at its AC-solved output, while satisfying physical AC network constraints:
+\begin{equation}
+\min_{P_g} \sum_{i \in \mathcal{G}} \left( a_i P_{g,i}^2 + b_i P_{g,i} + c_i \right)
+\label{eq:obj}
+\end{equation}
+subject to the AC power-flow nodal balance equations at every bus $k \in \mathcal{N}$ solved by Newton-Raphson with generator reactive-power ($Q$) limit enforcement (PV-to-PQ bus switching):
+\begin{align}
+P_{g,k} - P_{d,k} &= |V_k| \sum_{m \in \mathcal{N}} |V_m| \left(G_{km}\cos\theta_{km} + B_{km}\sin\theta_{km}\right), \label{eq:ac_p}\\
+Q_{g,k} - Q_{d,k} &= |V_k| \sum_{m \in \mathcal{N}} |V_m| \left(G_{km}\sin\theta_{km} - B_{km}\cos\theta_{km}\right), \label{eq:ac_q}\\
+Q_{g,i}^{\min} &\le Q_{g,i} \le Q_{g,i}^{\max}, \quad \forall i \in \mathcal{G}, \label{eq:q_lim}
+\end{align}
+along with bidirectional line thermal limits on both sending ($f$) and receiving ($t$) terminals, active-power box limits on all units including the slack generator, and bus voltage magnitude bands:
+\begin{align}
+\max\!\left(|P_{f,\ell}|, |P_{t,\ell}|\right) &\le \bar{P}_\ell, \quad \forall \ell \in \mathcal{L}, \label{eq:line_lim}\\
+P_{g,i}^{\min} &\le P_{g,i} \le P_{g,i}^{\max}, \quad \forall i \in \mathcal{G}, \label{eq:pg_lim}\\
+V_{\min} &\le |V_k| \le V_{\max}, \quad \forall k \in \mathcal{N}, \label{eq:v_lim}
+\end{align}
+where $V_{\min}$--$V_{\max}$ is 0.94--1.06~pu on the IEEE 30-bus case and 0.93--1.07~pu on the IEEE 57-bus case (Section~\ref{sec:limitations}). Where prohibited operating zones (POZs) or sinusoidal valve-point ripples $\sum_i |e_i \sin(f_i(P_{g,i}^{\min} - P_{g,i}))|$ apply, dispatches must additionally lie outside every forbidden interval $[P_{g,i}^{\text{lo}}, P_{g,i}^{\text{hi}}]$.
+
+\section{The Immune-KS Framework}
+\label{sec:method}
+
+Immune-KS couples a fast physics-exact congestion core (Stages~0--8) with a forecast-driven real-time anticipatory loop (Stage~9). Fig.~\ref{fig:architecture} illustrates the per-step anticipatory workflow and internal core stages, and Table~\ref{tab:biology_map} maps every biological mechanism to its mathematical component.
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.55cm and 0.65cm,
+    box/.style={rectangle, rounded corners=3pt, draw=black!80, fill=blue!5, align=center, font=\footnotesize, minimum height=0.68cm, inner sep=4pt},
+    gate/.style={rectangle, rounded corners=3pt, draw=teal!80!black, fill=teal!8, align=center, font=\footnotesize\bfseries, minimum height=0.68cm, inner sep=4pt},
+    ai/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!8, align=center, font=\footnotesize, minimum height=0.68cm, inner sep=4pt},
+    mem/.style={cylinder, shape border rotate=90, aspect=0.22, draw=gray!80, fill=gray!10, align=center, font=\footnotesize, minimum height=0.72cm, inner sep=4pt},
+    arr/.style={-{Stealth[length=2mm]}, thick}
+]
+% Panel (a): Core Immune-KS stages
+\node[font=\footnotesize\bfseries, anchor=west] at (-0.4, 2.25) {(a) Immune-KS Core Optimization \& Healing Pipeline};
+\node[box] (mac) at (0.8, 1.4) {1. Macrophage\\(AC PF, $>$100\% / $\ge$85\%)};
+\node[box, right=0.5cm of mac] (mem) {2. CD4 Memory\\($\cos \ge 0.995$)};
+\node[box, right=0.5cm of mem] (dc) {3--4. Dendritic + Neutrophil\\(AC Jacobian + HiGHS LP / QP)};
+\node[gate, right=0.55cm of dc] (thy) {5. Thymus Gate\\(Full AC-NR Check)};
+\node[box, right=0.55cm of thy] (heal) {8. Tissue Healing\\($m_\ell = m_{\max} d_\ell$, 3 rds)};
+
+\node[box, below=0.6cm of dc, fill=purple!6, draw=purple!70] (swarm) {6. B-Cell Swarm\\(ACOR+DE+BLX, Queen Ant)};
+\node[box, right=0.55cm of swarm, fill=red!6, draw=red!70] (cd8) {7. CD8 Isolator\\(Min PF Load Shed)};
+
+\draw[arr] (mac) -- (mem);
+\draw[arr] (mem) -- (dc);
+\draw[arr] (dc) -- (thy);
+\draw[arr] (thy) -- (heal);
+\draw[arr] (dc.south) -- node[right, font=\scriptsize]{Non-smooth / Inf.} (swarm.north);
+\draw[arr] (swarm.east) -- (cd8.west);
+\draw[arr] (cd8.north) -- (thy.south east);
+\draw[arr] (swarm.north east) -- (thy.south west);
+
+% Divider
+\draw[dashed, gray] (-0.4, -0.35) -- (16.9, -0.35);
+
+% Panel (b): Anticipatory Executor (Stage 9)
+\node[font=\footnotesize\bfseries, anchor=west] at (-0.4, -0.65) {(b) Stage 9: Forecast-Driven Anticipatory Executor \& Non-Blocking Anomaly Adapter};
+
+\node[box] (sense) at (0.6, -1.6) {Sense Load\\($P_d^t, Q_d^t$, Outages)};
+\node[box, right=0.5cm of sense] (kal) {Kalman Forecast\\($\hat{P}_d^{t+h}$ + EMA Band)};
+\node[gate, right=0.55cm of kal, text width=3.5cm] (act) {Decision Rule\\HOLD / PREEMPTIVE\_HEAL / CURE\_NOW};
+\node[gate, right=0.55cm of act] (thy2) {Thymus Gate\\(Feasible Now?)};
+\node[mem, right=0.55cm of thy2] (db) {SQLite\\Memory};
+
+\node[ai, below=0.65cm of kal] (anom) {Anomaly Detector\\(Jump, Spike, Topo, Distress)};
+\node[ai, right=0.65cm of anom] (adap) {Rule Adapter (Final)\\(Optional Non-Blocking LLM)};
+\node[ai, right=0.65cm of adap] (homeo) {Homeostasis\\(Decay after 3 Calm Steps)};
+
+\draw[arr] (sense) -- (kal);
+\draw[arr] (kal) -- (act);
+\draw[arr] (act) -- (thy2);
+\draw[arr] (thy2) -- (db);
+\draw[arr] (sense.south) |- (anom.west);
+\draw[arr] (anom) -- (adap);
+\draw[arr] (adap) -- (homeo);
+\draw[arr] (homeo.north) |- node[pos=0.25, right, font=\scriptsize]{Next Step ($t+1$)} (kal.south east);
+
+\end{tikzpicture}%
+}
+\caption{Two-level Immune-KS architecture: (a) deterministic physics-exact congestion cure and selective tissue-damage healing (Stages~0--8); (b) real-time closed-loop anticipatory executor combining Kalman load-ramp forecasting, error-band envelope protection, and non-blocking anomaly adaptation with homeostatic reset.}
+\label{fig:architecture}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Mapping Between Biological Immune Mechanisms and Grid Control Modules in Immune-KS}
+\label{tab:biology_map}
+\begin{tabular}{@{}p{2.35cm}p{5.85cm}@{}}
+\toprule
+Biological Concept & Power-Grid Engineering Counterpart \\
+\midrule
+Self-tolerance & Step~0 bypass (1 AC-NR check) when base grid is already feasible; avoids generator hunting. \\
+Macrophage & AC-NR state assessor flagging infected ($>100\%$) and danger ($\ge 85\%$) lines and building normalized antigen signature. \\
+CD4 helper / memory & Cosine-gated ($\ge 0.995$) SQLite recall of verified cures matching topology, thermal limit, and cost form. \\
+Dendritic cell & Exact zero-probe AC-NR Jacobian extractor yielding line, slack, and voltage sensitivities. \\
+Neutrophil & Fast bounded HiGHS LP + K-cell trust-region surrogate QP solving smooth re-dispatch analytically. \\
+Thymus gate & Exact full AC-NR verification (both line ends, slack, voltages, POZ snapping); vetoes unsafe dispatches. \\
+B-cell swarm & Escalation heuristic (ACOR + DE + BLX + hypermutation) activated only for non-smooth or LP-infeasible cases. \\
+Queen ant & Directional pheromone trails ($\tau_{\text{up}}, \tau_{\text{down}}$) weighted by $1/\text{MC}_g$ guiding swarm sampling. \\
+Bone marrow & Dynamic colony sizing across severity regimes plus apoptotic culling of duplicate/stagnant clones. \\
+CD8 killer & Last-resort minimal constant-power-factor LP load shedding constrained by voltage sensitivities. \\
+Tissue-damage healing & Per-line injury score (stress, fragility, history) setting targeted safety margins while leaving healthy lines unconstrained. \\
+Anticipatory immunity & Kalman ramp forecast + EMA uncertainty band initiating \texttt{PREEMPTIVE\_HEAL} or \texttt{CURE\_NOW}, with anomaly adaptation and homeostatic reset. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Core Congestion Cure and Escalation (Stages 0--7)}
+\label{subsec:core}
+
+\textbf{Stage 0 (Self-tolerance):} Immune-KS runs one AC Newton-Raphson power flow at the current setpoint. If all constraints \eqref{eq:ac_p}--\eqref{eq:v_lim} hold, the dispatch is retained immediately with zero changes (1 load flow).
+
+\textbf{Stage 1 (Macrophage sensing):} Lines exceeding 100\% of $\bar{P}_\ell$ are marked \emph{infected}, and lines at $\ge 85\%$ loading are marked in \emph{danger}. The normalized active-load vector $\hat{p}_d = P_d / \|P_d\|_2$, outage mask, and branch loading ratios form the antigen DNA.
+
+\textbf{Stage 2 (CD4 helper memory):} A persistent WAL-mode SQLite vault stores verified dispatches alongside converged complex bus voltages $V_{\text{init}}$. When an incoming case matches grid topology, branch rating, outage set, and cost structure with cosine similarity
+\begin{equation}
+\cos(\hat{p}_d, \hat{p}_d^{\text{mem}}) = \frac{\hat{p}_d^\top \hat{p}_d^{\text{mem}}}{\|\hat{p}_d\|_2 \|\hat{p}_d^{\text{mem}}\|_2} \ge 0.995,
+\label{eq:cosine}
+\end{equation}
+the recalled setpoint warm-starts Stage~4 directly. Under localized bus spikes (e.g., $\cos = 0.874$ in Scenario S4b), the threshold automatically blocks stale recall.
+
+\textbf{Stage 3 (Dendritic exact sensitivities):} From the single converged NR Jacobian $J$ already built during Stage~1, solving $J \Delta x = \text{RHS}$ directly (requiring zero trial load-flow probes) extracts exact partial derivatives for every active branch and controllable generator $j$:
+\begin{equation}
+S_{pf} = \frac{\partial P_f}{\partial P_g}, \quad S_{pt} = \frac{\partial P_t}{\partial P_g}, \quad \frac{\partial P_s}{\partial P_g}, \quad \frac{\partial |V|}{\partial P_g}.
+\label{eq:sens}
+\end{equation}
+
+\textbf{Stage 4 (Neutrophil LP and K-cell trust-region surrogate QP):} With marginal cost $\text{MC}_j = b_j + 2 a_j P_{g,j}$, the effective incremental objective accounting for linearized slack losses is $c_j^{\text{eff}} = \text{MC}_j + \text{MC}_s (\partial P_s / \partial P_{g,j})$. The neutrophil solves a bounded HiGHS LP \cite{huangfu2018highs}:
+\begin{align}
+\min_{\Delta P_g}\ &\sum_{j \in \mathcal{G}_{\text{ctrl}}} \left(\text{MC}_j + \text{MC}_s \frac{\partial P_s}{\partial P_{g,j}}\right) \Delta P_{g,j} \label{eq:lp_obj}\\
+\text{s.t.}\ & \left| P_{f/t,\ell}^0 + S_{pf/pt,\ell}\,\Delta P_g \right| \le \bar{P}_\ell (1 - 0.015), \ \forall \ell, \label{eq:lp_flow}
+\end{align}
+on all branches (guarded whenever $|\mathcal{L}| \le 120$), subject to linearized slack bounds and generator box constraints. Because quadratic fuel costs exhibit curvature not captured by a single LP vertex, Stage~4 follows immediately with a \textbf{K-cell trust-region surrogate QP} (radius 0.80 of generator span, SLSQP over the linearized AC constraints, 0.02\% inner guard margin) minimizing exact quadratic cost over the Jacobian model. Updated NR Jacobian passes refine curvature in 2--3 outer iterations.
+
+\textbf{Stage 5 (Thymus gate):} Every candidate dispatch is snapped outside any POZ, clamped to generator bounds, and verified by exact full AC-NR (\eqref{eq:ac_p}--\eqref{eq:v_lim} across both line ends, slack limits, and bus voltages). Smooth constrained cases converge to the exact AC optimum in 4--5 load flows total.
+
+\textbf{Stage 6 (Adaptive B-cell swarm escalation):} Only if the cost curve is non-smooth (valve-point ripples or POZs) or the kinetic fast path finds no feasible dispatch, Immune-KS triggers a hybrid B-cell swarm combining $\text{ACO}_\mathbb{R}$ sampling \cite{socha2008acor}, differential evolution (\texttt{current-to-best}) \cite{storn1997de}, BLX-$\alpha$ crossover, and clonal hypermutation \cite{decastro2002clonalg}. Queen-ant directional pheromone vectors $(\tau_{\text{up}}, \tau_{\text{down}})$ weighted by $1/\text{MC}_g$ prevent scalar pheromone traps on cheap generators, while bone-marrow sizing scales worker count dynamically and triggers apoptotic clone culling on stagnation. A vectorized linearized pre-screen filters weak candidates before NR evaluation.
+
+\textbf{Stage 7 (CD8 killer isolator):} Strictly when no generation-only dispatch is feasible, CD8 killer cells solve a joint constant-power-factor LP minimizing generator adjustments plus heavy load-shedding penalty ($1500\,\text{MW}^{-1}\sum \Delta L_b$) constrained by both-end line flow sensitivities and linearized bus voltage-floor inequalities derived from $\partial |V|/\partial P_g$ and $\partial |V|/\partial L$.
+
+\subsection{Tissue-Damage Healing (Stage 8)}
+\label{subsec:healing}
+
+A pure minimum-cost cure pushes congested corridors exactly to 100\% of $\bar{P}_\ell$, leaving zero buffer against subsequent demand growth. Uniformly tightening all lines (e.g., to 95\%) penalizes healthy corridors needlessly. Instead, after obtaining a feasible cure, Immune-KS assigns each branch $\ell$ an injury score $d_\ell \in [0, 1]$ from three normalized terms:
+\begin{align}
+\text{stress}_\ell &= \mathrm{clip}\!\left(\frac{L^{\text{pre}}_\ell - 0.70}{0.50},\ 0,\ 1\right), \label{eq:stress}\\
+\text{fragility}_\ell &= \mathrm{clip}\!\left(\frac{L^{+5\%}_\ell - 0.80}{0.25},\ 0,\ 1\right), \label{eq:fragility}\\
+\text{history}_\ell &= \mathrm{clip}\!\left(\frac{n^{\text{inf}}_\ell}{3},\ 0,\ 1\right), \label{eq:history}\\
+d_\ell &= 0.50\,\text{stress}_\ell + 0.35\,\text{fragility}_\ell + 0.15\,\text{history}_\ell, \label{eq:damage}
+\end{align}
+where $L^{\text{pre}}_\ell$ is pre-cure loading, $L^{+5\%}_\ell$ is the loading of the cured dispatch evaluated at +5\% system load, and $n^{\text{inf}}_\ell$ counts recurring infections in the memory vault. Each line receives a targeted healing margin $m_\ell = m_{\max} d_\ell$, leaving uninjured lines at $m_\ell = 0$, and Immune-KS re-solves in \emph{reflex mode} (fast path only, without triggering swarm escalation) under tightened limits $\bar{P}_\ell (1 - m_\ell)$ with backoff multipliers $(1.0, 0.5, 0.25)$ across up to 3 re-assessment rounds so newly stressed parallel lines also receive protective margin.
+
+\subsection{Anticipatory Executor and Anomaly Adaptation (Stage 9)}
+\label{subsec:anticipatory}
+
+At each dispatch interval $t$ with measured demand $(P_d^t, Q_d^t)$ and outage mask, the anticipatory executor performs five operations (summarized in Algorithm~\ref{alg:executor}):
+
+\textbf{Kalman forecasting and uncertainty envelope:} Each bus tracks state $[\text{level},\ \text{ramp}]^\top$ via a vectorized 2-state Kalman filter \cite{kalman1960} with state transition
+\begin{equation}
+F = \begin{bmatrix} 1 & \Delta t \\ 0 & 0.98 \end{bmatrix},
+\label{eq:kalman_F}
+\end{equation}
+producing $h$-step forecast $\hat{P}_d^{t+h}$. An exponential moving average (EMA, weight 0.3) of per-bus forecast misses (updated only on steps without an anomaly, so that a single disturbance does not inflate the band permanently) defines the uncertainty envelope:
+\begin{equation}
+\text{band}_k = \sigma \cdot \max\!\left(\text{EMA}_k\!\left|P_d - \hat{P}_d\right|,\ 0.02\,\hat{P}_{d,k}\right),
+\label{eq:band}
+\end{equation}
+with forecast envelope $P_d^{\text{env}} = \max(\hat{P}_d^{t+h} + \text{band},\ P_d^t)$.
+
+\textbf{Three-way action selection:}
+\begin{itemize}
+    \item \texttt{HOLD}: If the existing dispatch is AC-feasible both at $P_d^t$ and at $P_d^{\text{env}}$ with peak loading $\le 1 - m_{\max}/2$, keep generators fixed to prevent generator hunting.
+    \item \texttt{PREEMPTIVE\_HEAL}: Otherwise, run Immune-KS with tissue-damage healing against $P_d^{\text{env}}$ in reflex mode. Accept the preemptive dispatch if and only if it is feasible without load shedding and passes the thymus AC-NR check at current demand $P_d^t$.
+    \item \texttt{CURE\_NOW}: Otherwise, invoke full Immune-KS (swarm and CD8 shedding permitted) on current demand $P_d^t$.
+\end{itemize}
+
+\textbf{Deterministic anomaly detection, rule adaptation, and homeostasis:} Four anomalies are monitored continuously: \texttt{LOAD\_JUMP} when $| \sum P_d^t - \sum \hat{P}_d^t | > \max(3\sigma_{\text{band}},\, 0.03\sum P_d^t)$; \texttt{LOCAL\_SPIKE} when $\cos(P_d^t, P_d^{t-1}) < 0.995$; \texttt{TOPOLOGY} when the outage set changes; and \texttt{SOLVER\_DISTRESS} when load shedding occurs. The deterministic \textbf{Rule Adapter} (final method, Table~\ref{tab:rules}) updates next-step parameters clamped to $m_{\max} \in [0, 0.20]$, $\sigma \in [0, 4]$, and $h \in [1, 3]$. After 3 consecutive calm steps, settings revert to defaults ($m_{\max} = 0.05$, $\sigma = 1.0$, $h = 1$) to maintain homeostasis.
+
+An optional non-blocking LLM adapter uses the exact same JSON parameter interface (validated and clamped, with automatic fallback to Table~\ref{tab:rules}); as shown in Section~\ref{sec:results}, it is reported purely as an ablation and yields no benefit over rules.
+
+\begin{table}[!t]
+\centering
+\caption{Deterministic Anomaly-Adaptation Rules (Final Method)}
+\label{tab:rules}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+Detected Anomaly & Parameter Update (Applied from Step $t+1$) \\
+\midrule
+\texttt{LOAD\_JUMP} & $\sigma \leftarrow \max(\sigma, 2.5)$, $m_{\max} \leftarrow \max(m_{\max}, 0.10)$ \\
+\texttt{LOCAL\_SPIKE} & $m_{\max} \leftarrow \max(m_{\max}, 0.10)$, $\sigma \leftarrow \max(\sigma, 1.5)$ \\
+\texttt{TOPOLOGY} & $m_{\max} \leftarrow \max(m_{\max}, 0.08)$, $h \leftarrow \max(h, 2)$ \\
+\texttt{SOLVER\_DISTRESS} & $m_{\max} \leftarrow \min(m_{\max}, 0.03)$ \\
+\midrule
+3 consecutive calm steps & Reset to $(m_{\max}=0.05,\ \sigma=1.0,\ h=1)$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{algorithm}[!t]
+\caption{Immune-KS Anticipatory Step at Time $t$}
+\label{alg:executor}
+\begin{algorithmic}[1]
+\State Observe $(P_d^t, Q_d^t)$, active outage set $\mathcal{O}^t$, and current dispatch $P_g^{t-1}$.
+\State Detect anomalies (\texttt{LOAD\_JUMP}, \texttt{LOCAL\_SPIKE}, \texttt{TOPOLOGY}) relative to $\hat{P}_d^t, P_d^{t-1}, \mathcal{O}^{t-1}$.
+\If{no anomalies}
+    \State Update per-bus error tracker $\text{EMA} \leftarrow 0.7\,\text{EMA} + 0.3\,|P_d^t - \hat{P}_d^t|$.
+\EndIf
+\State Update 2-state Kalman filter; build forecast envelope $P_d^{\text{env}} = \max(\hat{P}_d^{t+h} + \text{band},\ P_d^t)$.
+\If{current $P_g^{t-1}$ feasible at $P_d^t$ and $P_d^{\text{env}}$ with loading $\le 1 - m_{\max}/2$}
+    \State \textbf{action} $\leftarrow$ \texttt{HOLD}; keep $P_g^t \leftarrow P_g^{t-1}$.
+\Else
+    \State Try \texttt{PREEMPTIVE\_HEAL} via Immune-KS core (Stages~1--5, 8) in reflex mode on $P_d^{\text{env}}$.
+    \If{feasible, zero load shed, and AC-NR feasible at $P_d^t$}
+        \State \textbf{action} $\leftarrow$ \texttt{PREEMPTIVE\_HEAL}.
+    \Else
+        \State Execute full Immune-KS (with Stages~6--7 if needed) on $P_d^t$; \textbf{action} $\leftarrow$ \texttt{CURE\_NOW}.
+    \EndIf
+\EndIf
+\State Flag \texttt{SOLVER\_DISTRESS} if load shed $> 0$.
+\If{any anomaly occurred}
+    \State Reset calm counter; adapt $(m_{\max}, \sigma, h)$ for step $t+1$ (Table~\ref{tab:rules}); clamp to bounds.
+\ElsIf{calm steps $\ge 3$}
+    \State Restore defaults $(0.05, 1.0, 1)$.
+\EndIf
+\State Update memory vault if non-shed feasible; predict $\hat{P}_d^{t+1}$.
+\end{algorithmic}
+\end{algorithm}
+
+\section{Experimental Setup and Verification}
+\label{sec:setup}
+
+\subsection{Computing Environment}
+All experiments were executed on an Intel Core Ultra 9 285H processor with 31~GB RAM using Python 3.13.14, NumPy 2.5.1, SciPy 1.18.1 (HiGHS LP and SLSQP), and our own vectorized AC Newton-Raphson solver with PV-to-PQ reactive-power limit enforcement.
+
+\subsection{Benchmark Test Cases}
+\textbf{Case 1 (Base paper IEEE 30-bus):} Exact PYPOWER \texttt{case30} topology, Table~\ref{tab:case30_costs} quadratic cost curves, and uniform 30~MW line thermal limit matching \cite{varghese2025}. Static evaluation uses 30 random seeds, followed by varying load scales (0.90$\times$, 1.00$\times$, 1.10$\times$, and 1.20$\times$) over 10 seeds each where PSO is allotted 150 iterations.
+
+\textbf{Case 2 (New IEEE 57-bus multi-line congestion):} PYPOWER \texttt{case57} with its standard quadratic generator costs and a uniform 140~MW limit, creating two simultaneous base overloads: line 8--9 at 127\% and line 1--15 at 106\% (initial cost \$51,348.21/hr). All methods use voltage limits 0.93--1.07~pu (Section~\ref{sec:limitations}). Static benchmarking spans 10 seeds; varying load tests 0.95$\times$ and 1.05$\times$ across 3 seeds each. PSO seeds use Table~2 parameters of \cite{varghese2025} and run in parallel single-threaded processes while Immune-KS runs serially.
+
+\subsection{PSO Baseline Variants}
+To prevent unfair comparison against either weak or unverified baselines, PSO is evaluated in two forms: (i) \emph{Paper PSO as published}, preserving unbilled slack and sending-end-only checks in its objective and subsequently re-evaluated under true AC physics; and (ii) \emph{Paper PSO corrected}, where the slack unit is billed at its solved output, both line terminals are checked, and slack and voltage limits are enforced.
+
+\subsection{Healing and Dynamic Multi-Seed Protocols}
+\textbf{Healing study:} On Case 1, margin budgets $m_{\max} \in \{0\%, 5\%, 10\%, 15\%, 20\%\}$ compare targeted damage-based healing against uniform line tightening. Resilience is quantified by fixing the dispatch and measuring thermal overload when total load subsequently grows by +5\% and +10\%.
+
+\textbf{Dynamic study:} Ten randomized 15-step (14-transition) trajectories start from a smooth ramp $0.85\times \to \sim 1.02\times$ corrupted by zero-mean Gaussian SCADA noise ($\sigma = 0.15$~MW per loaded bus), overlaid with three compound shocks: a sudden +8--12\% load jump at $t = 5$, a localized +10--14~MW spike at a randomly chosen heavy bus ($7, 8, 12, 21,$ or $30$) at $t = 8$, and a random branch outage from $\{3\text{--}4,\ 9\text{--}10,\ 4\text{--}12,\ 16\text{--}17,\ 22\text{--}24\}$ at $t = 10$. Scenarios are resampled so that every step remains solvable by generator re-dispatch alone without load shedding, matching the operating regime assumed in \cite{varghese2025}. Performance is measured by \emph{forward overload}: the real thermal overload suffered by the dispatch computed at step $t$ when load $t+1$ arrives and is held until the next dispatch step. Significance across the $n=10$ seeds is evaluated using the two-sided paired Wilcoxon signed-rank test \cite{wilcoxon1945}.
+
+\subsection{Verification and Fairness Controls}
+\label{subsec:verification}
+
+All experimental runs follow a four-layer verification protocol completed prior to compiling results:
+\begin{enumerate}
+    \item \emph{Physics and sensitivity validation:} On the IEEE 30-bus base case, our AC-NR solver reproduces the base-case operating point (Fig.~3a) of \cite{varghese2025} (Fig.~\ref{fig:fig3}): slack G1 = 25.9738~MW, active losses = 2.4438~MW, and line-15 flow = 37.00~MW (123.3\% loading). On the 5-bus check case, losses match 6.122~MW. Exact Jacobian sensitivities ($S_{pf}$, line~15 with respect to G6) agree with central finite differences to $10^{-3}$. The same full AC check is applied to the output of every method, including the published PSO, with the same both-end limits, slack bounds and voltage limits.
+    \item \emph{Automated test suite:} Ten unit and integration tests in \texttt{test\_immune\_k\_suite.py} pass 10/10 on the final code (detailed in Appendix~\ref{app:tests}, Table~\ref{tab:tests}), covering AC physics, POZ clamping, SQLite anti-poisoning recall, Kalman/Markov forecasting, core scenarios S1/S6/S7/S8, closed-loop execution, online RLS learning, tissue-damage healing, anticipatory anomaly adaptation, and optional multi-provider router safety. A companion pandapower-based framework in the repository (GridPulse) also passes 49/49 independent tests and is excluded from Immune-KS metrics.
+    \item \emph{Determinism and fresh-clone execution:} Immune-KS exhibits 0.00~\$/hr cost standard deviation across seeds on static smooth benchmarks, confirming deterministic convergence; costs, feasibility rates, and AC-NR counts reproduce identically across runs (only wall-clock timings vary). Every benchmark script ran cleanly from a fresh clone of \texttt{main} with exit code 0 (runtimes listed in Appendix~\ref{app:repro}).
+    \item \emph{Fairness controls:} All solvers share the identical AC-NR physics engine, branch limits, cost tables, and widened 57-bus voltage band; PSO retains exact Table~2 budgets (plus 150 iterations under varying load) and is evaluated both as-published and physics-corrected; and dynamic trajectories exclude impossible steps so every method is judged fairly on feasible re-dispatch steps.
+\end{enumerate}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig3_before_ours.png}
+\caption{Base-case IEEE 30-bus AC Newton-Raphson power-flow verification matching Varghese et al.~\cite{varghese2025} (Fig.~3a): branch loading before re-dispatch (top/left) showing line~15 (12--13) congested at 37.00~MW (ATC = $-7.00$~MW).}
+\label{fig:fig3}
+\end{figure}
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Case 1: IEEE 30-Bus Base Paper Head-to-Head}
+\label{subsec:res_case1}
+
+On every one of the 30 seeds Immune-KS reaches the AC optimum of \$806.46/hr, using 4 load flows and 14.4~ms. Corrected PSO reaches the same cost but needs 325 times more power flows and 46 times more time, and the published PSO is infeasible in 13 of 30 runs.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{paper_headtohead.png}
+\caption{Case 1 (IEEE 30-bus, 30 seeds) comparison against Varghese et al.~\cite{varghese2025}: (a) bidirectional line flows $\max(|P_f|, |P_t|)$ before vs.\ after Immune-KS relative to the 30~MW limit; (b) generation cost over 30 seeds comparing paper claimed objective, true AC check of paper PSO, corrected PSO, and Immune-KS with feasibility counts; (c) computational effort in AC load flows and wall-clock time (log scale).}
+\label{fig:paper_headtohead}
+\end{figure*}
+
+Table~\ref{tab:case1_static} summarizes the 30-seed static comparison, Table~\ref{tab:case1_seed0} reports the seed-0 generator dispatch and line-15 metrics, and Table~\ref{tab:case1_load} compares performance across 0.90--1.20$\times$ load scaling.
+
+\begin{table}[!t]
+\centering
+\caption{Case 1 (IEEE 30-Bus, 30 Seeds): Static Re-Dispatch Comparison}
+\label{tab:case1_static}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & Feas. & Mean (\$/hr) & Std & Best & AC Flows & Time (ms) \\
+\midrule
+Paper PSO (claimed) & -- & 637.88 & 1.39 & 636.62 & 1301 & 769.6 \\
+Paper PSO (true AC) & 17/30 & 818.36 & 2.06 & 815.03 & 1301 & 769.6 \\
+Corrected PSO       & \textbf{30/30} & \textbf{806.46} & \textbf{0.00} & \textbf{806.46} & 1301 & 664.7 \\
+Immune-KS            & \textbf{30/30} & \textbf{806.46} & \textbf{0.00} & \textbf{806.46} & \textbf{4} & \textbf{14.4} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Case 1 Seed-0 Dispatch (MW) and Line-15 Metrics Under True AC Physics}
+\label{tab:case1_seed0}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Quantity & Before & Paper PSO (true) & Corrected PSO & Immune-KS \\
+\midrule
+G1 (bus 1, slack) & 25.97 & 57.32 & 43.09 & 42.96 \\
+G2 (bus 2)        & 60.97 & 64.95 & 57.02 & 57.16 \\
+G3 (bus 22)       & 21.59 & 48.98 & 50.00 & 50.00 \\
+G4 (bus 27)       & 26.91 & 10.24 & 15.81 & 15.79 \\
+G5 (bus 23)       & 19.20 & 0.99  & 5.28  & 5.26  \\
+G6 (bus 13)       & 37.00 & 10.39 & 20.78 & 20.81 \\
+\midrule
+Line 15 flow (MW) & 37.00 & 10.39 & 20.78 & 20.81 \\
+Line 15 ATC (MW)  & $-7.00$ & 19.61 & 9.22 & 9.19 \\
+Overloaded lines  & 1 & 1 & \textbf{0} & \textbf{0} \\
+Max loading (\%)  & 123.3\% & 100.1\% & \textbf{100.0\%} & \textbf{100.0\%} \\
+Total cost (\$/hr) & 862.04 & 817.45 & \textbf{806.46} & \textbf{806.46} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Case 1 Varying Load (10 Seeds Each; PSO 150 Iterations, Both 10/10 Feasible)}
+\label{tab:case1_load}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}r|rrr|rrrr@{}}
+\toprule
+ & \multicolumn{3}{c|}{Immune-KS} & \multicolumn{4}{c}{Corrected PSO} \\
+Load & Cost (\$/hr) & Flows & Time (ms) & Cost (\$/hr) & Conv.\ It. & Flows & Time (ms) \\
+\midrule
+0.90$\times$ & \textbf{735.05} & \textbf{4} & \textbf{13.9} & 735.10 & 9.6 & 7551 & 3929 \\
+1.00$\times$ & \textbf{806.46} & \textbf{4} & \textbf{23.2} & \textbf{806.46} & 13.7 & 7551 & 7883 \\
+1.10$\times$ & \textbf{883.28} & \textbf{4} & \textbf{41.4} & 883.42 & 24.9 & 7551 & 11638 \\
+1.20$\times$ & 970.61 & \textbf{4} & \textbf{37.0} & \textbf{970.58} & 38.6 & 7551 & 12314 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+When the base paper's PSO particle is evaluated honestly with G1 billed and receiving-end flows checked, its seed-0 dispatch relieves line~15 (10.39~MW) but shifts flow onto another branch that is left overloaded at 100.1\% (\$817.45/hr true cost). Across all 30 seeds, published PSO fails AC feasibility 13 times (worst cost \$823.86/hr), whereas corrected PSO converges at iteration 12.6 on average to match Immune-KS's \$806.46/hr optimum, albeit requiring 1301 load flows versus 4. Note that the base paper's post-cure line-15 ATC figure of 21.11~MW is not a meaningful indicator of dispatch quality: line~15 is a radial branch carrying exclusively G6's output, so maximizing ATC trivially tracks how far G6 is turned down, regardless of total system cost or the loading of other lines. Under 0.90--1.20$\times$ load scaling, Immune-KS holds 4 load flows and 13.9--41.4~ms across every level while PSO requires 9.6--38.6 iterations to converge inside 7551 evaluations (3.9--12.3~s).
+
+\subsection{Case 2: IEEE 57-Bus Multi-Line Congestion}
+\label{subsec:res_case2}
+
+On the 57-bus system with two congested lines, Immune-KS is feasible in all 10 runs at \$42,015.73/hr, using 5 load flows and 23.7~ms. The published PSO is feasible in none of the 10 runs (its worst line averages 201\% loading). Corrected PSO is about 367 times slower at nominal load, and at 1.05$\times$ load it finds a feasible dispatch in only 1 of 3 runs.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{case2_ieee57.png}
+\caption{Case 2 (IEEE 57-bus, 140~MW uniform limit, 10 seeds): (a) line flows before vs.\ after Immune-KS showing simultaneous relief of lines 8--9 (127\%) and 1--15 (106\%); (b) wall-clock solve time (log scale) annotated with cost, feasibility counts, and AC load flows.}
+\label{fig:case2}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Case 2 (IEEE 57-Bus, 140~MW Limit, 10 Seeds): Static Re-Dispatch}
+\label{tab:case2_static}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Feas. & Mean (\$/hr) & Std & AC Flows & Time (ms) \\
+\midrule
+Paper PSO (claimed) & -- & 18251.85 & 285.30 & 1301 & 7384.3 \\
+Paper PSO (true AC) & 0/10 & 86048.60 & 2286.34 & 1301 & 7384.3 \\
+Corrected PSO       & \textbf{10/10} & 42029.87 & 16.58 & 1301 & 8697.1 \\
+Immune-KS            & \textbf{10/10} & \textbf{42015.73} & \textbf{0.00} & \textbf{5} & \textbf{23.7} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{Case 2 Varying Load (3 Seeds for 0.95$\times$/1.05$\times$; 10 Seeds for 1.00$\times$)}
+\label{tab:case2_load}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}r|rrrr|rrrr@{}}
+\toprule
+ & \multicolumn{4}{c|}{Immune-KS} & \multicolumn{4}{c}{Corrected PSO} \\
+Load & Feas. & Cost (\$/hr) & Flows & ms & Feas. & Cost (\$/hr) & Flows & ms \\
+\midrule
+0.95$\times$ & \textbf{3/3} & \textbf{39257.68} & \textbf{5} & \textbf{30} & \textbf{3/3} & 39302.44 & 1301 & 6358 \\
+1.00$\times$ & \textbf{10/10} & \textbf{42015.73} & \textbf{5} & \textbf{24} & \textbf{10/10} & 42029.87 & 1301 & 8697 \\
+1.05$\times$ & \textbf{3/3} & \textbf{46117.49} & \textbf{115} & \textbf{172} & 1/3 & 47182.83 & 1301 & 7207 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Tables~\ref{tab:case2_static} and~\ref{tab:case2_load} demonstrate the advantage of exact Jacobian guidance as network dimension increases. Under 1.05$\times$ peak loading, the kinetic fast path alone hits linear approximation limits; Immune-KS detects this via its thymus gate and automatically escalates to the B-cell swarm (115 load flows, 172~ms), recovering 3/3 feasibility at \$46,117.49/hr with zero load shedding, while fixed-iteration corrected PSO succeeds in only 1/3 runs at \$47,182.83/hr.
+
+\subsection{Tissue-Damage Healing}
+\label{subsec:res_healing}
+
+Damage-based healing removes the overload caused by +5\% load growth for an extra \$0.42/hr, about one fifth of the \$2.32/hr that a uniform 5\% margin costs. At +10\% growth no fixed margin is enough.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{healing_study.png}
+\caption{Resilience to subsequent +5\% and +10\% load growth versus extra dispatch cost for targeted tissue-damage healing and uniform line-margin tightening.}
+\label{fig:healing}
+\end{figure}
+
+\begin{table}[!t]
+\centering
+\caption{Tissue-Damage Healing vs.\ Uniform Safety Margins on IEEE 30-Bus (Case 1)}
+\label{tab:healing}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Method & Budget & Max/Mean & Cost & Extra & Min Head. & Over & Over \\
+ & (\%) & Margin (\%) & (\$/hr) & (\$/hr) & (MW) & +5\% & +10\% \\
+\midrule
+No margin       & 0  & 0.0 / 0.0 & \textbf{806.46} & +0.00 & 0.01 & 0.06 & 5.95 \\
+Damage-based    & 5  & 2.5 / 0.2 & 806.88 & \textbf{+0.42} & 0.43 & \textbf{0.00} & 6.30 \\
+Uniform         & 5  & 5.0 / 5.0 & 808.78 & +2.32 & 1.51 & \textbf{0.00} & 6.73 \\
+Damage-based    & 10 & 5.0 / 0.4 & 807.60 & +1.13 & 0.85 & \textbf{0.00} & 6.53 \\
+Uniform         & 10 & 10.0 / 10.0 & 811.82 & +5.36 & 3.01 & 0.39 & 7.25 \\
+Damage-based    & 15 & 7.5 / 0.6 & 808.36 & +1.90 & 1.28 & \textbf{0.00} & 6.66 \\
+Uniform         & 15 & 15.0 / 15.0 & 818.22 & +11.76 & 4.51 & \textbf{0.00} & 6.32 \\
+Damage-based    & 20 & 10.0 / 0.8 & 809.16 & +2.69 & 1.70 & \textbf{0.00} & 6.79 \\
+Uniform         & 20 & 20.0 / 20.0 & 833.90 & +27.44 & \textbf{6.00} & \textbf{0.00} & \textbf{5.14} \\
+Paper PSO (pub.) & -- & -- & 817.45 & +10.99 & $-0.03$ & 9.35 & 22.91 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:healing} shows that the damage-based method puts margin only on stressed or fragile lines: at a 5\% budget the average margin over the grid is just 0.2\%, and the most loaded line stays at 98.8\% after +5\% growth, against 100.2\% with no margin. A uniform margin can even backfire. At 10\% it pushes flow onto other lines, and one of them overloads by 0.39~MW (101.3\%) under +5\% growth. At +10\% growth even a 20\% uniform margin, costing \$27.44/hr extra, leaves 5.14~MW of overload. Fixed margins are therefore not enough on their own, which is why the dispatch must also look ahead (Section~\ref{subsec:res_dynamic}).
+
+\subsection{Dynamic Multi-Seed Anticipatory Study}
+\label{subsec:res_dynamic}
+
+We ran 10 random 15-step scenarios, each with measurement noise, a sudden load jump, a local spike and a line outage. Across them, the rule-based anticipatory executor cuts forward overload by \textbf{57.9\%} compared with the paper's PSO ($p = 0.002$, better on every seed). Compared with reactive Immune-KS the cut is \textbf{59.4\%} ($p = 0.002$). No method sheds load, and none is overloaded at the moment it decides.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{dynamic_study.png}
+\caption{Dynamic 10-seed trajectory study on IEEE 30-bus: (a) cumulative forward overload suffered by step-$t$ dispatches when step $t+1$ arrives across all 10 randomized runs; (b) Seed-0 time-series trace illustrating \texttt{HOLD}, \texttt{PREEMPTIVE\_HEAL}, and \texttt{CURE\_NOW} responses to the $t=5$ load jump, $t=8$ bus-12 spike, and $t=10$ line 22--24 outage.}
+\label{fig:dynamic}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Dynamic Study Aggregate Metrics Across 10 Randomized Scenarios (14 Transitions Each)}
+\label{tab:dynamic_agg}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Method & Fwd Over.\ (MW) & Steps Hit & Over.\ Now & Cost (\$/hr) & Shed & Fast ms & AI Calls & AI ms (Fallbacks) \\
+\midrule
+Paper PSO (reactive)         & 25.08 $\pm$ 19.53 & 8.3 & 0.00 & \textbf{831.37} & 0.00 & 1940 / 3222 & 0.0 & 0 (0) \\
+Immune-KS (reactive)         & 26.04 $\pm$ 20.75 & 8.2 & 0.00 & 833.35 & 0.00 & \textbf{45 / 456} & 0.0 & 0 (0) \\
+Immune-KS predictive (old)   & 17.62 $\pm$ 13.04 & 6.0 & 0.00 & 835.91 & 0.00 & 68 / 1297 & 0.0 & 0 (0) \\
+Rules executor (final) & \textbf{10.56 $\pm$ 2.56} & 2.2 & 0.00 & 847.99 & 0.00 & 114 / 822 & 5.6 & 0 (0) \\
+LLM executor (ablation)      & 16.64 $\pm$ 13.43 & \textbf{1.9} & 0.00 & 848.73 & 0.00 & 140 / 763 & 5.6 & 3627 (16) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\caption{Two-Sided Paired Wilcoxon Signed-Rank Tests ($n = 10$)}
+\label{tab:wilcoxon}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Comparison & Fwd Over.\ Reduction & Exact $p$-value \\
+\midrule
+Rules executor vs.\ Paper PSO (reactive) & \textbf{57.9\%} & 0.001953 (0.002) \\
+Rules executor vs.\ Immune-KS (reactive) & \textbf{59.4\%} & 0.001953 (0.002) \\
+LLM executor vs.\ Paper PSO (reactive)   & 33.6\% & 0.001953 (0.002) \\
+LLM executor vs.\ Immune-KS (reactive)   & 36.1\% & 0.001953 (0.002) \\
+LLM executor vs.\ Rules executor         & $-57.6\%$ (worse) & 0.4375 (0.44) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Per-Seed Dynamic Forward Overload (MW) and Random Disturbance Realizations}
+\label{tab:dynamic_seeds}
+\begin{tabular}{@{}rrrr|rrrrr@{}}
+\toprule
+Seed & Jump & Bus Spike & Outage & Paper PSO & IK Reactive & IK Pred.\ (old) & Rules (final) & LLM Ablation \\
+\midrule
+0 & +10.5\% & bus 12 (+10.2 MW) & 22--24 & 15.95 & 15.62 & 12.47 & 11.28 & \textbf{8.45} \\
+1 & +10.0\% & bus 21 (+10.6 MW) & 3--4   & 64.16 & 65.01 & 41.98 & \textbf{12.20} & 42.06 \\
+2 & +9.0\%  & bus 7 (+13.3 MW)  & 4--12  & 14.75 & 15.60 & 8.54  & \textbf{10.61} & \textbf{10.61} \\
+3 & +8.3\%  & bus 7 (+13.2 MW)  & 16--17 & 9.05  & 9.13  & 5.46  & \textbf{5.31}  & \textbf{5.31} \\
+4 & +9.5\%  & bus 21 (+13.6 MW) & 16--17 & 20.13 & 20.66 & 12.80 & 10.90 & \textbf{10.84} \\
+5 & +11.2\% & bus 7 (+12.1 MW)  & 16--17 & 13.31 & 13.94 & 11.10 & \textbf{9.55}  & \textbf{9.55} \\
+6 & +10.2\% & bus 12 (+11.5 MW) & 4--12  & 17.57 & 17.88 & 14.45 & \textbf{7.79}  & 12.75 \\
+7 & +10.5\% & bus 21 (+13.1 MW) & 3--4   & 63.25 & 69.09 & 44.48 & \textbf{15.29} & 44.33 \\
+8 & +11.1\% & bus 7 (+13.5 MW)  & 9--10  & 14.15 & 14.02 & 12.68 & \textbf{10.23} & \textbf{10.23} \\
+9 & +11.3\% & bus 21 (+10.9 MW) & 22--24 & 18.50 & 19.41 & 12.28 & 12.44 & \textbf{12.27} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\caption{Seed-0 Dynamic Trace (Anticipatory Actions and Detected Anomalies)}
+\label{tab:seed0_trace}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}rll@{}}
+\toprule
+$t$ & Action & Detected Events \\
+\midrule
+0    & \texttt{PREEMPTIVE\_HEAL} & -- \\
+1--4 & \texttt{HOLD}             & -- \\
+5    & \texttt{PREEMPTIVE\_HEAL} & \texttt{LOAD\_JUMP} (+21.0 MW vs.\ forecast) \\
+6--7 & \texttt{PREEMPTIVE\_HEAL} & Reverse \texttt{LOAD\_JUMP} settling ($-13.9, -6.4$ MW) \\
+8    & \texttt{PREEMPTIVE\_HEAL} & \texttt{LOAD\_JUMP} (+11.3 MW) + \texttt{LOCAL\_SPIKE} (bus 12, cos 0.9869) \\
+9    & \texttt{PREEMPTIVE\_HEAL} & Reverse \texttt{LOAD\_JUMP} ($-8.7$ MW) \\
+10   & \texttt{PREEMPTIVE\_HEAL} & \texttt{TOPOLOGY} (line 22--24 out) \\
+11--13 & \texttt{CURE\_NOW}      & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Tables~\ref{tab:dynamic_agg}--\ref{tab:seed0_trace} establish three findings. First, proactive forecast-envelope healing lowers not only mean forward overload (25.08~MW $\to$ 10.56~MW) but also variance across difficult contingencies (std falls from 19.53~MW to 2.56~MW; seeds 1 and 7 with outage 3--4 drop from $>63$~MW down to 12.20 and 15.29~MW). Second, the average steps experiencing overload drop from 8.3/14 to 2.2/14, keeping the fast control loop at 114~ms mean (822~ms max) versus 1940~ms mean (3222~ms max) for reactive PSO. Third, replacing rules with the LLM adapter does not improve performance ($p = 0.4375$), performing worse on seeds 1, 6, and 7 due to 16 unavailable/parse fallbacks and conservative parameter tuning while adding 3.63~s of asynchronous LLM latency.
+
+\subsection{Supplementary Single-Seed Stress Tests}
+\label{subsec:res_supp}
+
+To evaluate non-smooth generation curves and unsolvable crises, single-seed supplementary stress tests from an earlier snapshot of the codebase (\texttt{results/immune\_k\_report.md}) examine three additional regimes:
+\begin{itemize}
+    \item \emph{Non-smooth valve-point and POZ dispatch (S7):} Adding sinusoidal valve-point ripples and prohibited zones to IEEE 30-bus triggers Immune-KS Stage~6 swarm escalation, achieving \$825.61/hr (135 AC load flows, 66~ms) versus \$840.64/hr for valid PSO, \$844.05/hr for GA, and \$860.54/hr for SLSQP.
+    \item \emph{Emergency load shedding (S2, S5, S6):} Under tightened 30~MVA rating (S2), outage 6--8 at 1.20$\times$ peak load (S5), and outage 12--13 with 22~MW rating (S6), non-shedding baselines fail AC feasibility (collapsing to $V_{\min} = 0.83$~pu in S5), whereas Immune-KS with CD8 shedding maintains feasibility (e.g., $V_{\min} = 0.9599$~pu in S5). Because load shedding expands the feasible set relative to generation-only baselines, these emergency runs are not like-for-like economic comparisons.
+    \item \emph{Memory poisoning resistance (S4b):} Under a +35~MW localized bus-12 spike, cosine similarity drops to $\cos = 0.874 < 0.995$, blocking stale recall and preventing erroneous dispatch transfer.
+\end{itemize}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why Exact Sensitivities Beat Random Search}
+When the physics is modelled correctly, PSO and Immune-KS find the same cost on the 30-bus system (\$806.46/hr). The difference is the effort: 4 power flows against 1301 on 30-bus, and 5 against 1301 on 57-bus. The reason is simple. Near a solved operating point, line flows change almost linearly with generator output, and one Jacobian factorization gives these sensitivities for every line at once. The LP and QP can then move straight to the binding limits instead of sampling random particles. Random search is still useful, but as a fallback (Stage~6) for cases where the linear picture breaks down, such as valve-point costs, prohibited zones, or the heavily loaded 57-bus case at 1.05$\times$.
+
+\subsection{Why Foresight Drives Dynamic Performance}
+Table~\ref{tab:dynamic_agg} shows that reactive Immune-KS has about the same forward overload as reactive PSO (26.04~MW against 25.08~MW), even though it is 43 times faster per step. Speed alone does not help: a dispatch optimized for the current load leaves the critical lines at exactly 100\%, so they overload as soon as the load rises. The 57.9\% reduction comes from looking ahead. The Kalman forecast and its error band tell the executor where the load is going, the healing margins create headroom on the lines that need it, and during calm periods the executor holds the dispatch instead of moving generators.
+
+\subsection{The Economic Cost of Foresight}
+Looking ahead has a price. The mean generation cost rises from \$833.35/hr for reactive Immune-KS to \$847.99/hr for the rule-based executor, an increase of 1.76\%. For this, nearly 60\% of the overload between steps disappears, and the number of overloaded steps falls from 8.2 to 2.2 out of 14. Operators who prefer a different balance can change the default margin budget $m_{\max}$ and the band multiplier $\sigma$.
+
+\subsection{Why the Deterministic Rule Adapter Outperforms the LLM Ablation}
+We also tried replacing the rules with a large language model (LLM) that returns the same parameters as JSON, running in the background so the control loop never waits for it. It did not help ($p = 0.44$), and it was clearly worse on seeds 1, 6 and 7 (for example 42.06~MW against 12.20~MW on seed~1). We see two reasons. First, each anomaly has an obvious physical meaning: a jump means the forecast is less certain, a spike needs local margin, and shedding means the limits are too tight. Four short rules (Table~\ref{tab:rules}) capture this without the variability of a language model. Second, the LLM was unavailable or gave unusable output 16 times over the 10 runs, and its answers arrived about 3.6~s late. We therefore keep the rules, and treat the LLM as an optional advisor only.
+
+\section{Limitations and Future Work}
+\label{sec:limitations}
+
+The study has the following limitations:
+\begin{enumerate}
+    \item \emph{Test system scale:} Static benchmarks examine IEEE 30- and 57-bus grids only; tissue-damage healing and dynamic studies ran exclusively on IEEE 30-bus. Scaling behavior on 118- and 300-bus sparse systems remains to be tested.
+    \item \emph{Economic cost parity with corrected PSO:} When given identical physics and sufficient iterations, corrected PSO finds the same global cost on 30-bus (\$806.46/hr) and comes within 0.03\% on 57-bus (\$42,029.87 vs.\ \$42,015.73/hr). The advantages of Immune-KS lie elsewhere: feasibility in every run we tested, identical results on every seed, computational speed ($\approx 46\times$ on 30-bus, $\approx 367\times$ on 57-bus), and dynamic foresight.
+    \item \emph{Power-flow count accounting:} Reported ``4 vs.\ 1301'' AC load-flow counts exclude the lightweight linear (HiGHS) and linearized QP solves inside Immune-KS; wall-clock time (14.4~ms vs.\ 664.7~ms on Case~1; 23.7~ms vs.\ 8.7~s on Case~2) is the proper end-to-end speed metric.
+    \item \emph{Widened 57-bus voltage band:} Standard \texttt{case57} already exhibits 0.936~pu at bus~31 before optimization, and active-power re-dispatch cannot raise that bus above 0.94~pu. The 0.93--1.07~pu band was therefore applied equally to every method.
+    \item \emph{Dynamic baseline scope:} Dynamic comparisons evaluate reactive baselines; a ``corrected PSO paired with the same Kalman forecast'' baseline and a strict component ablation isolating memory, tissue damage, swarm escalation, and forecasting individually remain future work.
+    \item \emph{Cost of foresight and detector false positives:} Preemptive healing adds $\sim$2\% fuel cost over reactive dispatch, and the simple threshold anomaly detector triggers false-positive reverse \texttt{LOAD\_JUMP} events while Kalman velocity settles immediately after a step jump (e.g., $t=6, 7$ and $t=9$ in Table~\ref{tab:seed0_trace}).
+    \item \emph{LLM non-benefit:} As established in Section~\ref{sec:results}, the LLM adapter yields $p = 0.44$ against rules and is excluded from the core controller.
+\end{enumerate}
+
+Future work will address these gaps by benchmarking against interior-point AC-OPF solvers (e.g., IPOPT) as an independent optimality yardstick, extending sparse linear solvers to IEEE 118- and 300-bus systems, coupling multi-period battery storage and generator ramp-rate limits into the anticipatory horizon, and validating closed-loop execution on field SCADA streams.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented Immune-KS, a congestion manager modelled on the immune response and built on exact AC Newton-Raphson sensitivities. Re-checking a recent MAS and PSO method showed that its reported cost depends on not billing the slack generator and on checking only sending-end flows; under full AC physics its dispatches were infeasible in 13 of 30 runs on IEEE 30-bus and in all 10 runs on a congested IEEE 57-bus case. Immune-KS was feasible in every run on both systems, needed only 4--5 power flows (14--24~ms), and reached the same or a slightly lower cost than a corrected PSO. Its damage-based margins gave +5\% load resilience for about one fifth of the cost of a uniform margin. Its forecast-driven executor reduced the overload reaching the grid by 57.9\% ($p = 0.002$) over 10 random disturbance scenarios. The next steps are larger systems (IEEE 118 and 300 bus), comparison with an interior-point AC-OPF, and tests on recorded SCADA data.
+
+\appendices
+
+\section{Reproducibility Commands}
+\label{app:repro}
+
+All code, test cases, and benchmark scripts reside on \texttt{main} inside \texttt{immune\_k\_congestion/}. Table~\ref{tab:runtimes} lists single-command reproduction instructions and exact execution times measured on a fresh clone of \texttt{main} (Intel Core Ultra 9 285H, 31~GB RAM):
+\begin{verbatim}
+pip install -r requirements.txt
+cd immune_k_congestion
+python -m pytest test_immune_k_suite.py -q
+python paper_headtohead.py
+python case2_ieee57.py 10
+python healing_study.py
+python dynamic_study.py 10 --no-llm
+\end{verbatim}
+Dropping \texttt{--no-llm} in \texttt{dynamic\_study.py} runs the optional LLM ablation. All Immune-KS costs, feasibility rates, and AC load-flow counts are deterministic and reproduce identically; only wall-clock durations and non-deterministic LLM ablation responses vary across runs.
+
+\begin{table}[!t]
+\centering
+\caption{Fresh-Clone Verification Script Runtimes (All Exit Code 0)}
+\label{tab:runtimes}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lr@{}}
+\toprule
+Script / Command & Measured Runtime \\
+\midrule
+\texttt{compare\_paper\_30bus.py} & 4~s \\
+\texttt{healing\_study.py}       & 8~s \\
+\texttt{dynamic\_study.py} (1 seed) & 39~s \\
+\texttt{case2\_ieee57.py} (1 seed)  & 21~s \\
+\texttt{paper\_headtohead.py} (30 seeds + varying load) & 407~s \\
+\texttt{run\_his\_aco\_ga\_study.py} & 268~s \\
+\texttt{llm\_router.py --probe}  & 32~s \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Key Framework Parameters}
+\label{app:params}
+
+Table~\ref{tab:params} summarizes the default algorithmic parameters used across all experiments unless overridden by anomaly adaptation (Table~\ref{tab:rules}).
+
+\begin{table}[!t]
+\centering
+\caption{Default Immune-KS Hyperparameters}
+\label{tab:params}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Component & Parameter & Default Value \\
+\midrule
+Innate LP / QP & Guard margin / Trust radius & 1.5\% / 0.80 span \\
+CD4 Memory & Cosine similarity threshold & 0.995 \\
+Tissue Assessor & Weights $(w_{\text{stress}}, w_{\text{frag}}, w_{\text{hist}})$ & $(0.50, 0.35, 0.15)$ \\
+Tissue Healing & Reflex backoff / Max rounds & $(1.0, 0.5, 0.25)$ / 3 \\
+Kalman Filter & Ramp damping / Horizon $h$ & 0.98 / 1 step \\
+Error Tracker & EMA weight / Floor & 0.30 / $0.02\,\hat{P}_d$ \\
+Executor Defaults & Budget $m_{\max}$, Band $\sigma$, Horizon $h$ & $(0.05,\ 1.0,\ 1)$ \\
+Clamp Ranges & $m_{\max}$, $\sigma$, $h$ & $[0,0.20]$, $[0,4]$, $[1,3]$ \\
+Homeostasis & Calm steps to reset defaults & 3 steps \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Automated Verification Suite Summary}
+\label{app:tests}
+
+Table~\ref{tab:tests} documents all 10 unit and integration tests implemented in \texttt{immune\_k\_congestion/test\_immune\_k\_suite.py} (10/10 passing).
+
+\begin{table}[!t]
+\centering
+\caption{Automated Unit and Integration Verification Matrix (\texttt{test\_immune\_k\_suite.py}, 10/10 Pass)}
+\label{tab:tests}
+\begin{tabular}{@{}r p{2.7cm} p{4.8cm}@{}}
+\toprule
+\# & Test Name & Verified Guarantee \\
+\midrule
+01 & Power flow & NR converges; 30-bus matches \cite{varghese2025}; Jacobian $S_{pf}$ matches finite differences to $10^{-3}$. \\
+02 & POZ clamping & Dispatches snap strictly outside prohibited zones (e.g., 48--56~MW and 28--34~MW). \\
+03 & SQLite memory & Recalls when $\cos \ge 0.999$; blocks recall when $\cos < 0.995$ (anti-poisoning). \\
+04 & Kalman/Markov & Forecast tracks +15\% ramp with $\sigma > 0$; Markov rows sum to 1; alignment $\ge 0.95$. \\
+05 & Core S1, S6, S7, S8 & S1 $\le$\$807 in $\le 10$ flows; S6 zero-overload shed; S7 $<$\$835; S8 $\le 12$ flows. \\
+06 & Closed loop & Every step AC-feasible; $\ge 5$ anticipatory triggers across ramp run. \\
+07 & Online learning & Error (MAE) falls over time; RLS trains $\ge 10$ samples; policy reused on new case. \\
+08 & Tissue healing & Line~15 graded highest; $>20$ healthy lines get 0 margin; margin $\le 5\%$; 0 overload at +5\%. \\
+09 & Anticipatory exec. & Detects \texttt{LOAD\_JUMP}; adapts next-step margin; auto-falls back to rules without LLM. \\
+10 & Router wiring & All providers chained; local/free tiers ordered before paid keys; zero secrets exposed. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

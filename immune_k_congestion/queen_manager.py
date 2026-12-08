@@ -175,7 +175,7 @@ class ThymusGate:
                 self.case,
                 pg=pg_in,
                 load_scale=self.load_scale,
-                enforce_q_limits=True,
+                enforce_q_limits=None,
                 V_init=v_init,
                 net=self.net,
                 pd_override=pd_use,

@@ -101,6 +101,13 @@ def heal(
     pd_override=None,
     qd_override=None,
     cure_escalate: bool = True,
+    equal_headroom: bool = False,
+    use_recall: bool = True,
+    use_qp: bool = True,
+    use_swarm: bool = True,
+    use_shed: bool = True,
+    ln_server=None,
+    use_learning: bool = False,
 ):
     """
     Cure, grade tissue damage, then heal with per-line margins.
@@ -115,11 +122,13 @@ def heal(
     from immune_cells import ImmuneKSolver
 
     def fresh():
-        return ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False)
+        ln = ln_server if ln_server is not None else LymphNodeServer(db_path=":memory:")
+        return ImmuneKSolver(ln, use_learning=use_learning)
 
     ov = {"pd_override": pd_override, "qd_override": qd_override}
+    solve_sw = dict(use_recall=use_recall, use_qp=use_qp, use_swarm=use_swarm, use_shed=use_shed)
     cure = fresh().solve(case, "cure", line_limit, limit_mode, coeffs=coeffs,
-                         load_scale=load_scale, seed=seed, escalate=cure_escalate, **ov)
+                         load_scale=load_scale, seed=seed, escalate=cure_escalate, **solve_sw, **ov)
     gate = ThymusGate(case, line_limit=line_limit, limit_mode=limit_mode, coeffs=coeffs,
                       load_scale=load_scale, **ov)
     base_ver = gate.verify(case["gen"][gate.ctrl_pos, 1])
@@ -128,7 +137,11 @@ def heal(
     assessor = TissueDamageAssessor(max_margin=max_margin)
     tissue = assessor.assess(gate, base_ver, cure_ver, vault=vault)
     if uniform:
-        tissue.margin = np.full_like(tissue.margin, max_margin)
+        if equal_headroom:
+            m_eq = float(np.sum(gate.rate_vec * tissue.margin) / max(float(np.sum(gate.rate_vec)), 1e-12))
+            tissue.margin = np.full_like(tissue.margin, m_eq)
+        else:
+            tissue.margin = np.full_like(tissue.margin, max_margin)
         tissue.rates_tight = gate.rate_vec * (1.0 - tissue.margin)
 
     healed, healed_true = cure, cure_ver
@@ -137,7 +150,7 @@ def heal(
         for factor in (1.0, 0.5, 0.25):
             rates = gate.rate_vec * (1.0 - factor * tissue.margin)
             rep = fresh().solve(case, "heal", rates, limit_mode, coeffs=coeffs,
-                                load_scale=load_scale, seed=seed, escalate=False, **ov)
+                                load_scale=load_scale, seed=seed, escalate=False, **solve_sw, **ov)
             if rep.feasible and rep.shed_mw <= 1e-6:
                 healed = rep
                 healed_true = gate.verify(rep.pg_full[gate.ctrl_pos])

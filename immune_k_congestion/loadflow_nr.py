@@ -170,10 +170,12 @@ def _solve_pf_core(case, gen, Pd, Qd, net, enforce_q_limits, tol, max_it, V_init
     return V, S, Qg, ref, pv, pq, total_it, q_limited
 
 
-def run_pf(case, pg=None, load_scale=1.0, enforce_q_limits=True, tol=1e-8, max_it=20,
+def run_pf(case, pg=None, load_scale=1.0, enforce_q_limits=None, tol=1e-8, max_it=20,
            Y=None, V_init=None, net=None, pd_override=None, qd_override=None,
            return_jacobian=False):
     """Solve the AC load flow (with optional warm-start, network cache, & Jacobian state)."""
+    if enforce_q_limits is None:
+        enforce_q_limits = bool(case.get("enforce_q_limits", True))
     if net is None:
         net = prepare_network(case)
         if Y is not None:
@@ -360,6 +362,26 @@ def load_case57():
     c = _extract_pypower_case(ppc)
     # PyPower gencost columns [model, startup, shutdown, n, c2, c1, c0]
     c["coeffs"] = [(float(r[4]), float(r[5]), float(r[6])) for r in ppc["gencost"]]
+    return c
+
+
+def load_case118():
+    """IEEE 118-bus from case118_pypower.case118(), plus quadratic gencost coefficients."""
+    from case118_pypower import case118
+    ppc = case118()
+    c = _extract_pypower_case(ppc)
+    c["coeffs"] = [(float(r[4]), float(r[5]), float(r[6])) for r in ppc["gencost"]]
+    return c
+
+
+def load_case300():
+    """IEEE 300-bus from case300_pypower.case300(), plus quadratic gencost coefficients."""
+    from case300_pypower import case300
+    ppc = case300()
+    c = _extract_pypower_case(ppc)
+    c["coeffs"] = [(float(r[4]), float(r[5]), float(r[6])) for r in ppc["gencost"]]
+    # pandapower.runpp(case300(), enforce_q_lims=True) itself diverges at base dispatch (24 simultaneous PV Q-violations)
+    c["enforce_q_limits"] = False
     return c
 
 

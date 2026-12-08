@@ -267,6 +267,148 @@ class TestImmuneKSuite(unittest.TestCase):
                 if isinstance(val, str):
                     self.assertFalse(val.startswith(("sk-", "gsk_", "AIza", "hf_")))
 
+    def test_11_ablation_switches_default_on_and_regression_guard(self):
+        import inspect
+        from immune_cells import CD4HelperAgent
+        from tissue_damage import heal
+        from adaptive_executor import AdaptiveImmuneExecutor, RuleAdapter
+        from congestion import PAPER_COST
+
+        # 1. Verify every opt-out switch defaults to current ON behavior
+        sig_solve = inspect.signature(ImmuneKSolver.solve).parameters
+        for k in ("escalate", "use_recall", "use_qp", "use_swarm", "use_shed"):
+            self.assertTrue(sig_solve[k].default, f"ImmuneKSolver.solve.{k} must default to True")
+
+        sig_cd4 = inspect.signature(CD4HelperAgent.assemble_seeds).parameters
+        self.assertTrue(sig_cd4["use_recall"].default)
+
+        sig_heal = inspect.signature(heal).parameters
+        self.assertFalse(sig_heal["uniform"].default)
+        self.assertFalse(sig_heal["equal_headroom"].default)
+        for k in ("use_recall", "use_qp", "use_swarm", "use_shed"):
+            self.assertTrue(sig_heal[k].default, f"tissue_damage.heal.{k} must default to True")
+
+        ex_def = AdaptiveImmuneExecutor(30)
+        self.assertIsInstance(ex_def.adapter, RuleAdapter)
+        self.assertTrue(ex_def.use_forecast)
+        self.assertFalse(ex_def.use_hold)
+        self.assertIsNotNone(ex_def.ln_server)
+        self.assertTrue(ex_def.use_damage_margins)
+        self.assertFalse(ex_def.equal_headroom_uniform)
+        self.assertTrue(ex_def.use_recall)
+        ex_no_adapt = AdaptiveImmuneExecutor(30, adapter=None)
+        self.assertIsNone(ex_no_adapt.adapter)
+
+        # 2. Regression guard (fresh-audit fixed solver):
+        #    30-bus ($806.46/hr, 5 flows) and 57-bus ($42,023.28/hr, 13 flows)
+        r30 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            self.c30, "reg30", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        self.assertTrue(r30.feasible)
+        self.assertAlmostEqual(r30.cost, 806.46, places=2)
+        self.assertEqual(r30.nr_evals, 5)
+
+        c57_reg = load_case57()
+        c57_reg["bus"][:, 12] = 0.93
+        c57_reg["bus"][:, 11] = 1.07
+        r57 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            c57_reg, "reg57", 140.0, "MW", coeffs=c57_reg["coeffs"], seed=0
+        )
+        self.assertTrue(r57.feasible)
+        self.assertAlmostEqual(r57.cost, 42023.28, places=2)
+        self.assertEqual(r57.nr_evals, 13)
+
+    def test_12_case118_case300_loaders_match_pandapower(self):
+        import pandapower as pp
+        import pandapower.networks as pn
+        from loadflow_nr import load_case118, load_case300
+
+        for name, loader, fn, ql in (
+            ("case118", load_case118, pn.case118, True),
+            ("case300", load_case300, pn.case300, False),
+        ):
+            c = loader()
+            r = run_pf(c)
+            self.assertTrue(r["converged"], f"{name} NR failed to converge")
+            net = fn()
+            pp.runpp(net, enforce_q_lims=ql, trafo_model="pi")
+            pp_pf = np.concatenate([net.res_line.p_from_mw.values, net.res_trafo.p_hv_mw.values])
+            pp_pt = np.concatenate([net.res_line.p_to_mw.values, net.res_trafo.p_lv_mw.values])
+            self.assertLess(float(np.max(np.abs(r["flows"]["Pf"] - pp_pf))), 0.1, f"{name} |dPf| >= 0.1 MW")
+            self.assertLess(float(np.max(np.abs(r["flows"]["Pt"] - pp_pt))), 0.1, f"{name} |dPt| >= 0.1 MW")
+
+    def test_13_fresh_powerflow_audit_matches_report(self):
+        from immune_cells import ThymusGate
+        from congestion import PAPER_COST
+
+        r30 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            self.c30, "audit30", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        g30 = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST)
+        fv30 = g30.verify(r30.pg_full[g30.ctrl_pos])  # fresh PF, no v_init
+        self.assertTrue(fv30.feasible)
+        self.assertAlmostEqual(fv30.cost, r30.cost, places=4)
+        self.assertIn(r30.extra.get("fresh_audit"), ("pass", "repaired"))
+
+        c57 = load_case57()
+        c57["bus"][:, 12] = 0.93
+        c57["bus"][:, 11] = 1.07
+        r57 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            c57, "audit57", 140.0, "MW", coeffs=c57["coeffs"], seed=0
+        )
+        g57 = ThymusGate(c57, 140.0, "MW", coeffs=c57["coeffs"])
+        fv57 = g57.verify(r57.pg_full[g57.ctrl_pos])  # fresh PF, no v_init
+        self.assertTrue(fv57.feasible)
+        self.assertAlmostEqual(fv57.cost, r57.cost, places=4)
+        self.assertIn(r57.extra.get("fresh_audit"), ("pass", "repaired"))
+
+    def test_14_phase3_recall_persistence_default_no_hold_and_fresh_baseline_gate(self):
+        import inspect
+        import baseline_acopf
+        from adaptive_executor import AdaptiveImmuneExecutor
+        from congestion import PAPER_COST
+        from immune_cells import ThymusGate
+
+        # (b) Default executor has use_hold=False and creates one persistent vault
+        sig_ex = inspect.signature(AdaptiveImmuneExecutor.__init__).parameters
+        self.assertFalse(sig_ex["use_hold"].default)
+        ex = AdaptiveImmuneExecutor(30, line_limit=30.0, coeffs=PAPER_COST)
+        self.assertFalse(ex.use_hold)
+        self.assertIsNotNone(ex.ln_server)
+
+        # (a) Recall persists across steps in a trajectory & recalled dispatches are re-verified
+        pd0 = self.c30["bus"][:, 2].copy()
+        qd0 = self.c30["bus"][:, 3].copy()
+        pg_cur = None
+        step_hits = []
+        for s_scale in (1.00, 1.005, 1.00, 1.00):
+            res = ex.step(self.c30, pd0 * s_scale, qd0 * s_scale, pg_cur)
+            self.assertTrue(res.feasible_now)
+            g_chk = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST, pd_override=pd0 * s_scale, qd_override=qd0 * s_scale)
+            v_chk = g_chk.verify(res.pg_full[g_chk.ctrl_pos])
+            self.assertTrue(v_chk.feasible)
+            pg_cur = res.pg_full[g_chk.ctrl_pos]
+            step_hits.append(res.recall_hits)
+        self.assertGreater(ex.ln_server.vault.hits, 0)
+        self.assertGreater(sum(step_hits[1:]), 0)
+
+        # Also check direct ImmuneKSolver memory_recall path runs ThymusGate verification (>= 2 NR evals)
+        rep_mem = ImmuneKSolver(ex.ln_server, use_learning=False).solve(
+            self.c30, "recall_ver", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        self.assertTrue(rep_mem.feasible)
+        self.assertGreaterEqual(rep_mem.nr_evals, 2)
+        g_fin = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST)
+        v_fin = g_fin.verify(rep_mem.pg_full[g_fin.ctrl_pos])
+        self.assertTrue(v_fin.feasible)
+        self.assertAlmostEqual(v_fin.cost, rep_mem.cost, places=4)
+
+        # (c) baseline_acopf proposed row checks independent fresh ThymusGate
+        src = inspect.getsource(baseline_acopf.main)
+        self.assertIn("g_ik = ThymusGate(", src)
+        self.assertIn("v_ik = g_ik.verify(", src)
+        self.assertIn('"gate_feasible": bool(v_ik.feasible)', src)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
