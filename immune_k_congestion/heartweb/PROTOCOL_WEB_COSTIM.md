@@ -42,3 +42,18 @@ Diagnosis on dev seeds 0–2 only:
 - Events are located from the label list (oracle segmentation); this measures classification of known events, not detection.
 - Real events are observed up to 2 steps after onset, wind at its single step. Same as the existing harness.
 - Synthetic IEEE 30-bus data from `body.py`.
+
+---
+
+## Run 1 result (seeds 10–29, as declared)
+
+Success criteria met: AUROC 0.919 vs 0.706 unweighted (20/20, p = 1.9e-6); wind false-real 0.351 vs 0.459 (20/20, p = 8.8e-5); real-event accuracy 0.812 vs 0.746. Not in the criteria but reported: all-class accuracy 0.295 vs 0.560, because the class label ignores the gate, and the 0.5 cut-off still lets 35% of wind through.
+
+## Run 2 (declared after Run 1, before any seed 30–49 or 100–104 was run)
+
+Two changes, nothing else:
+1. **Consistent label:** if real_prob < θ the label is `wind`; otherwise the best-scoring real class.
+2. **Threshold θ** chosen on calibration seeds 100–104 only (leave-one-seed-out within them), as the value maximising Youden's J = (real events gated real) − (wind gated real), over a grid of 0.05..0.95 in steps of 0.05. The same θ procedure is applied to the Unweighted mode for a fair comparison (it also gets the consistent label).
+- Test: fresh seeds 30–49, leave-one-seed-out (20 folds).
+- Primary: all-class accuracy and wind false-real rate at θ. Secondary: real-event recall (real events gated real), real-event type accuracy, AUROC.
+- Success: Co-stimulation beats Unweighted on all-class accuracy and wind false-real rate (p < 0.05), with real-event recall ≥ 0.80.
