@@ -78,19 +78,28 @@ class DendriticMemory:
       3. Otherwise the antigen is presented: a full Immune-KS solve, and the remedy is stored.
     """
 
-    def __init__(self, base_load):
+    def __init__(self, base_load, ed_first=False, refresh=None):
         self.base = base_load
+        self.refresh = refresh             # Run 2: re-present a held remedy after this many tolerance steps
+        self.streak = 0
         self.mem = {}
-        self.n = {"tolerance": 0, "memory": 0, "presented": 0}
+        self.ed_first = ed_first           # Run 2: stand down (clearance) when ED already holds on the forecast
+        self.n = {"tolerance": 0, "memory": 0, "presented": 0, "clearance": 0}
 
     def sig(self, risk, line_out, gen_on, pd):
         return (tuple(np.where(risk)[0]), tuple(np.where(line_out)[0]), tuple(np.where(~gen_on)[0]),
                 int(round(pd.sum() / (0.02 * self.base))))
 
     def respond(self, act, current, risk, pd, qd, line_out, gen_on, pg0, rates):
-        if current is not None and check(act.case, rates, line_out, gen_on, current, pd, qd):
+        if self.ed_first and check(act.case, rates, line_out, gen_on, pg0, pd, qd):
+            self.n["clearance"] += 1
+            return pg0.copy()
+        fresh = self.refresh is not None and self.streak >= self.refresh
+        if current is not None and not fresh and check(act.case, rates, line_out, gen_on, current, pd, qd):
             self.n["tolerance"] += 1
+            self.streak += 1
             return current
+        self.streak = 0
         s = self.sig(risk, line_out, gen_on, pd)
         for k in (s, s[:3] + (s[3] - 1,), s[:3] + (s[3] + 1,)):
             if k in self.mem and check(act.case, rates, line_out, gen_on, self.mem[k], pd, qd):

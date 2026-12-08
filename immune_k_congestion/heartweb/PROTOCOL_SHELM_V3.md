@@ -42,3 +42,20 @@ Policies: ED only; Reactive Immune-KS; Always preventive; Heart-triggered; SHELM
 ## Known limits
 
 Synthetic data; redispatch only (no shedding or switching); one model per case (per-line parameters do not transfer between cases); 10 seeds in the closed loop because of solver time on 118-bus.
+
+---
+
+## Run 1 closed-loop findings (reported as found; full tables in `results/closed_loop_case30.md`, `results/closed_loop_case57.md`)
+
+- 30-bus: C1–C4 met (C1 p = 0.049; C3 met but the dimmer saves only $1.7/week, 2%).
+- 57-bus: **Reactive Immune-KS was worse than ED alone** on all 10 seeds (518 vs 383 MWh). Its remedy is solved at 0% margin on the measured load; one step later many lines sit just above their rating (861 vs 687 overloaded line-steps). Run 1 also applied infeasible remedies (assumed to relieve part of the overload); on 57-bus that is not safe. Extra cost was $7–11k/week against $2.7k for the oracle.
+- The Run 1 closed loop was **not run on 118-bus**: its rules have the flaw above, so Run 2 replaces it there.
+
+## Run 2 (declared after Run 1, before any closed-loop seed 410–419 was run)
+
+Changes, nothing else (`shelm/closed_loop2.py`; Run 1 code unchanged in `closed_loop.py`):
+1. **Do no harm (all policies):** a remedy is applied only if the solver reports it feasible, or it leaves less overload than ED at the load it was solved for (one power flow).
+2. **New baseline:** Reactive Immune-KS with the same 3% margin as the forecast-triggered policies.
+3. **Dendritic memory refined:** (a) clearance: if ED already holds on the forecast, return to ED with no presentation; (b) a held remedy is re-presented at least every 2 steps (30 min), so tolerance cannot hold a stale, costly cure. Set on dev seeds 220–221, one day each: refresh 2 cut presentations 35–45% vs SHELM-triggered at +$0.3–10/day; refresh off cost up to +$52/day.
+- Seeds: closed-loop test seeds **410–419** on 30, 57 and 118-bus (SHELM scores and thresholds from the v3 prediction run, unchanged).
+- Criteria: C1–C4 as above, plus **C1b:** SHELM-triggered < Reactive Immune-KS (3% margin), p < 0.05.
