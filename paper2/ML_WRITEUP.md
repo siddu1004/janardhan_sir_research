@@ -109,12 +109,13 @@ with the strongest non-learned baseline so the comparison is fair.
 |---|---|---|
 | v1 (30-bus, seeds 300–329) | phasor + gate + fractional memory | 0.677 vs Heart 1 h 0.675: **no win** (p = 0.64) |
 | v2 (30-bus, seeds 330–359) | episode-level MIL loss + per-line budget | 0.717 vs 0.657 (Heart 1 h) and 0.680 (Heart multi-horizon + per-line); ran at 1.13 FA/day, matched-alarm gain ≈ +0.02 |
-| **v3 (30/57/118, seeds 400–429)** | v2 model, 10 calibration seeds, three grids | see §9 |
+| v3 (30/57/118, seeds 400–429) | v2 model, 10 calibration seeds, three grids | see §9 |
+| **v4 (30/57/118, seeds 430–449)** | 0.5 · SHELM v3 logit + 0.5 · gradient-boosted-tree logit (standardized) | see §13 |
 
 Tried on dev and dropped (reported so nobody repeats them): neighbour forecast input (+0.001), MLP core
 (−0.012), 3-model ensemble (−0.007), damped heatwave trend in the Heart, fractional-order gradient
-descent (its gain came with a looser threshold), FGSM adversarial training (−0.035), gradient-boosted
-trees on 34 engineered features (`shelm/lymph.py`: 0.713 vs 0.718).
+descent (its gain came with a looser threshold), FGSM adversarial training (−0.035). Gradient-boosted trees on 34 engineered features alone
+(`shelm/lymph.py`: 0.713 vs 0.718) did not beat SHELM, but blending the two did (0.745 on dev) — that is v4.
 
 ## 9. Results: prediction (test seeds 400–429, n = 30, budget 1 false alarm/day)
 
@@ -191,3 +192,25 @@ is not fully predictable (it hinges on whether a second line crosses its rating 
 What did not work on dev: tuning the tree classifier to the same adequacy target forced it to
 over-produce almost always (exact 0.20 on 30-bus); training on every onset, including ones the lymph
 node never catches, capped adequacy at 0.95.
+
+## 13. SHELM v4: SHELM + gradient-boosted trees (test seeds 430–449, n = 20)
+
+Protocol: `PROTOCOL_SHELM_V4.md`, declared after dev and before the test. Model: `shelm/lymph.py`
+(HistGradientBoosting, 400 trees, 63 leaves, 34 features: the four forecasts and their exceedance
+scores in units of forecast error, yesterday's loading, recent maxima, photoelectric energy and its
+persistence, time of day, Jacobian stress, neighbour stress and a per-line prior), cross-fitted on training seeds (4 folds), blended
+50/50 with SHELM v3 on standardized logits, then the same per-line alarm-budget allocator.
+
+| Grid | Heart MH + per-line | SHELM v3 | Trees | **SHELM v4** | v4 FA/day | v4 any line | Matched 1 FA/day: v4 vs v3 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 30-bus | 0.733 | 0.758 | 0.757 | **0.785** | 1.43 | 0.866 | 0.742 vs 0.732 (p 0.19) |
+| 57-bus | 0.572 | 0.618 | 0.623 | **0.650** | 1.01 | 0.831 | 0.648 vs 0.620 (p 2.0e-4) |
+| 118-bus | 0.631 | 0.648 | 0.669 | **0.680** | 0.90 | 0.928 | 0.688 vs 0.648 (p 1.9e-6) |
+
+- V1 (v4 > v3) and V2 (v4 > Heart MH + per-line) met on every grid (Holm p ≤ 2.9e-4).
+- V3 (FA/day in 0.8–1.2) fails on 30-bus (1.43): there the gain is mostly extra alarms; at equal
+  alarms v4 and v3 are tied. On 57 and 118-bus the gain holds at equal alarms.
+- Recall cannot reach 95% at one false alarm per day: trip/outage-driven onsets are invisible in load
+  data. The any-line warning reaches 0.83–0.93; more alarms buy more recall (fig_recall_budget).
+- Priming, severity and closed-loop results above used v3 alarms; v4 changes which onsets are primed,
+  not the severity rule.

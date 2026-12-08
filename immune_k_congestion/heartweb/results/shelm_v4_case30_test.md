@@ -12,3 +12,15 @@
 |---|---:|---:|---:|
 | SHELM v3 (per-line) | +0.028 | 17 / 2 | 0.000292 |
 | Heart multi-horizon + per-line | +0.052 | 19 / 0 | 0.000263 |
+
+Post hoc (not a criterion): thresholds set on the test seeds to exactly 1 FA/day pooled, so every method spends the same alarms.
+
+| Method | Recall at matched 1 FA/day | FA/day |
+|---|---:|---:|
+| Heart 1 h | 0.681 | 0.99 |
+| Heart multi-horizon + per-line | 0.703 | 0.98 |
+| SHELM v3 (per-line) | 0.732 | 1.00 |
+| Trees (per-line) | 0.726 | 0.99 |
+| SHELM v4 (SHELM + trees) | 0.742 | 1.00 |
+
+v4 - v3 at matched alarms: +0.009, 11/6 seeds, p 0.193
