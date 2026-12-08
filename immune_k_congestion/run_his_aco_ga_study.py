@@ -26,7 +26,7 @@ sys.path.insert(0, DIR)
 from loadflow_nr import load_case30, load_case57, run_pf
 from lymph_node_server import LymphNodeServer
 from immune_cells import ImmuneKSolver
-from llm_router import LLMRouter
+from immune_router import ImmuneRouter
 from baselines import (
     run_pso_baseline,
     run_ga_baseline,
@@ -58,7 +58,7 @@ def run_benchmark():
     # Warm up BLAS/SciPy once so cold-import jitter does not distort ms measurements
     _ = run_pf(c30, return_jacobian=True)
 
-    router = LLMRouter(timeout_s=15.0)
+    router = ImmuneRouter()
     shared_ln = LymphNodeServer(db_path=db_path, cosine_threshold=0.995, load_existing=False)
     solver_ik = ImmuneKSolver(ln_server=shared_ln, llm_router=router)
     solver_ga = ImmuneKSolver(ln_server=LymphNodeServer(db_path=":memory:", cosine_threshold=0.995), llm_router=None)
