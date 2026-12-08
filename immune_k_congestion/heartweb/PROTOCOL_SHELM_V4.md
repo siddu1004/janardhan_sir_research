@@ -22,3 +22,9 @@ The weight was picked on dev from three values; the test below is the check.
 - V2: v4 > Heart multi-horizon + per-line, Holm p < 0.05, on each grid.
 - V3: test FA/day within 0.8-1.2 on each grid (reported for every method).
 If V1 fails on a grid, SHELM v3 stays the lymph node there and the paper says so.
+
+## Added after the 30-bus test (post hoc, not a criterion)
+30-bus: v4 0.785 vs v3 0.758 (Holm p 2.9e-4) and Heart MH + per-line 0.733 (2.6e-4), but test FA/day
+1.43 (v3 1.26): V3 not met, part of the gain is extra alarms. Added: recall with thresholds set on the
+test seeds to exactly 1 FA/day for every method (matched alarms), reported alongside. 30 and 57-bus
+are re-run with this addition after 118-bus; the declared numbers do not change.

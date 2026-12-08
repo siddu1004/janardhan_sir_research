@@ -42,7 +42,7 @@ def main(case):
     methods = {"Heart 1 h": (raw(lambda d: d["X"][..., CI["L_heart"]]), False),
                "Heart multi-horizon + per-line": (raw(lambda d: d["X"][..., [CI[c] for c in HEART_CH]].max(-1)), True),
                "SHELM v3 (per-line)": (Sh, True), "Trees (per-line)": (Lg, True), MAIN: (Mx, True)}
-    rows = []
+    rows, matched = [], []
     for name, (S, per_line) in methods.items():
         if per_line:
             g, p = A.fit_path([(ds[s], S[s]) for s in TRAIN])
@@ -53,6 +53,14 @@ def main(case):
             r = E.event_metrics(ds[s], S[s], th)
             rows.append(dict(case=case, method=name, seed=s, recall=r["recall"], recall_any=r["recall_any"],
                              lead_all=r["lead_all"], fa_day=r["fa_day"]))
+        # post hoc, not a criterion: thresholds set on the test seeds themselves to exactly 1 FA/day (matched alarms)
+        if per_line:
+            thm = A.thresholds(g, p, A.calibrate_k(g, p, [(ds[s], S[s]) for s in TEST], 1.0))[None, :]
+        else:
+            thm = E.calibrate([(ds[s], S[s]) for s in TEST], 1.0)
+        for s in TEST:
+            r = E.event_metrics(ds[s], S[s], thm)
+            matched.append(dict(case=case, method=name, seed=s, recall=r["recall"], fa_day=r["fa_day"]))
     out = os.path.join(RES, f"shelm_v4_{case}_test")
     with open(out + ".csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
@@ -70,6 +78,16 @@ def main(case):
     for m in ps:
         d = col(MAIN, "recall") - col(m, "recall")
         L.append(f"| {m} | {d.mean():+.3f} | {(d > 0).sum()} / {(d < 0).sum()} | {hp[m]:.3g} |")
+    with open(out + "_matched.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(matched[0])); w.writeheader(); w.writerows(matched)
+    cm = lambda m, k: np.array([r[k] for r in matched if r["method"] == m], float)
+    L += ["", "Post hoc (not a criterion): thresholds set on the test seeds to exactly 1 FA/day pooled, so every method "
+          "spends the same alarms.", "", "| Method | Recall at matched 1 FA/day | FA/day |", "|---|---:|---:|"]
+    for m in methods:
+        L.append(f"| {m} | {cm(m, 'recall').mean():.3f} | {cm(m, 'fa_day').mean():.2f} |")
+    d = cm(MAIN, "recall") - cm("SHELM v3 (per-line)", "recall")
+    L.append(f"\nv4 - v3 at matched alarms: {d.mean():+.3f}, {(d > 0).sum()}/{(d < 0).sum()} seeds, "
+             f"p {wilcoxon(cm(MAIN, 'recall'), cm('SHELM v3 (per-line)', 'recall')).pvalue:.3g}")
     open(out + ".md", "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
