@@ -291,7 +291,8 @@ class TestImmuneKSuite(unittest.TestCase):
         ex_def = AdaptiveImmuneExecutor(30)
         self.assertIsInstance(ex_def.adapter, RuleAdapter)
         self.assertTrue(ex_def.use_forecast)
-        self.assertTrue(ex_def.use_hold)
+        self.assertFalse(ex_def.use_hold)
+        self.assertIsNotNone(ex_def.ln_server)
         self.assertTrue(ex_def.use_damage_margins)
         self.assertFalse(ex_def.equal_headroom_uniform)
         self.assertTrue(ex_def.use_recall)
@@ -360,6 +361,53 @@ class TestImmuneKSuite(unittest.TestCase):
         self.assertTrue(fv57.feasible)
         self.assertAlmostEqual(fv57.cost, r57.cost, places=4)
         self.assertIn(r57.extra.get("fresh_audit"), ("pass", "repaired"))
+
+    def test_14_phase3_recall_persistence_default_no_hold_and_fresh_baseline_gate(self):
+        import inspect
+        import baseline_acopf
+        from adaptive_executor import AdaptiveImmuneExecutor
+        from congestion import PAPER_COST
+        from immune_cells import ThymusGate
+
+        # (b) Default executor has use_hold=False and creates one persistent vault
+        sig_ex = inspect.signature(AdaptiveImmuneExecutor.__init__).parameters
+        self.assertFalse(sig_ex["use_hold"].default)
+        ex = AdaptiveImmuneExecutor(30, line_limit=30.0, coeffs=PAPER_COST)
+        self.assertFalse(ex.use_hold)
+        self.assertIsNotNone(ex.ln_server)
+
+        # (a) Recall persists across steps in a trajectory & recalled dispatches are re-verified
+        pd0 = self.c30["bus"][:, 2].copy()
+        qd0 = self.c30["bus"][:, 3].copy()
+        pg_cur = None
+        step_hits = []
+        for s_scale in (1.00, 1.005, 1.00, 1.00):
+            res = ex.step(self.c30, pd0 * s_scale, qd0 * s_scale, pg_cur)
+            self.assertTrue(res.feasible_now)
+            g_chk = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST, pd_override=pd0 * s_scale, qd_override=qd0 * s_scale)
+            v_chk = g_chk.verify(res.pg_full[g_chk.ctrl_pos])
+            self.assertTrue(v_chk.feasible)
+            pg_cur = res.pg_full[g_chk.ctrl_pos]
+            step_hits.append(res.recall_hits)
+        self.assertGreater(ex.ln_server.vault.hits, 0)
+        self.assertGreater(sum(step_hits[1:]), 0)
+
+        # Also check direct ImmuneKSolver memory_recall path runs ThymusGate verification (>= 2 NR evals)
+        rep_mem = ImmuneKSolver(ex.ln_server, use_learning=False).solve(
+            self.c30, "recall_ver", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        self.assertTrue(rep_mem.feasible)
+        self.assertGreaterEqual(rep_mem.nr_evals, 2)
+        g_fin = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST)
+        v_fin = g_fin.verify(rep_mem.pg_full[g_fin.ctrl_pos])
+        self.assertTrue(v_fin.feasible)
+        self.assertAlmostEqual(v_fin.cost, rep_mem.cost, places=4)
+
+        # (c) baseline_acopf proposed row checks independent fresh ThymusGate
+        src = inspect.getsource(baseline_acopf.main)
+        self.assertIn("g_ik = ThymusGate(", src)
+        self.assertIn("v_ik = g_ik.verify(", src)
+        self.assertIn('"gate_feasible": bool(v_ik.feasible)', src)
 
 
 if __name__ == "__main__":

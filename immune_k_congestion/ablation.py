@@ -572,6 +572,7 @@ def _make_dynamic_deciders(sd: int):
             return s.pg_full, {
                 "action": s.action, "shed": s.shed_mw, "fast_ms": s.fast_ms,
                 "ai_ms": s.ai_ms, "anom": s.anomalies, "note": s.ai_note,
+                "recall_hits": s.recall_hits, "recall_cos_mean": s.recall_cos_mean,
             }
         return f
 
@@ -581,6 +582,10 @@ def _make_dynamic_deciders(sd: int):
     return {
         "Full method": exec_dec(AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST)),
         "Without recall": exec_dec(AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST, use_recall=False)),
+        "With hold (calm-period hold)": exec_dec(AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST, use_hold=True)),
+        "Without forecast": exec_dec(
+            AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST, use_forecast=False, use_hold=False)
+        ),
         "Without stress-weighted margins (equal headroom)": exec_dec(
             AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST,
                                    use_damage_margins=False, equal_headroom_uniform=True)
@@ -588,14 +593,6 @@ def _make_dynamic_deciders(sd: int):
         "Without stress-weighted margins (uniform 5%)": exec_dec(
             AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST,
                                    use_damage_margins=False, equal_headroom_uniform=False)
-        ),
-        "Without forecast and hold logic": exec_dec(
-            AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST,
-                                   use_forecast=False, use_hold=False)
-        ),
-        "Without hold only": exec_dec(
-            AdaptiveImmuneExecutor(30, RuleAdapter(), DYN_LIMIT, PAPER_COST,
-                                   use_forecast=True, use_hold=False)
         ),
         "Without anomaly adaptation": exec_dec(
             AdaptiveImmuneExecutor(30, None, DYN_LIMIT, PAPER_COST)
@@ -611,18 +608,20 @@ def _make_dynamic_deciders(sd: int):
     }
 
 
-def _run_method_with_movement(steps, decide) -> Tuple[List[dict], float, int]:
-    """Run dynamic_study.run_method and also track total |ΔPg| (MW) on controllable generators
-    and count of steps with any controllable generator redispatch (> 0.01 MW)."""
+def _run_method_with_movement(steps, decide) -> Tuple[List[dict], float, int, int, float]:
+    """Run dynamic_study.run_method and track total |ΔPg| (MW), redispatch steps,
+    recall hits, and mean recall cosine across the trajectory."""
     c0 = steps[0][0]
     g0 = ThymusGate(c0, line_limit=DYN_LIMIT, coeffs=PAPER_COST)
     ctrl_pos = g0.ctrl_pos
     prev_ctrl = c0["gen"][ctrl_pos, 1].copy()
     total_dpg = 0.0
     redispatch_steps = 0
+    rec_hits = 0
+    rec_cos_sum = 0.0
 
     def wrapped(t, case, pd, qd, pg_ctrl):
-        nonlocal prev_ctrl, total_dpg, redispatch_steps
+        nonlocal prev_ctrl, total_dpg, redispatch_steps, rec_hits, rec_cos_sum
         pg_full, info = decide(t, case, pd, qd, pg_ctrl)
         cur_ctrl = pg_full[ctrl_pos]
         dpg = float(np.sum(np.abs(cur_ctrl - prev_ctrl)))
@@ -630,10 +629,17 @@ def _run_method_with_movement(steps, decide) -> Tuple[List[dict], float, int]:
         if dpg > 1e-2:
             redispatch_steps += 1
         prev_ctrl = cur_ctrl.copy()
+        rh = int(info.get("recall_hits", 0))
+        if rh > 0:
+            rc = float(info.get("recall_cos_mean", float("nan")))
+            rec_hits += rh
+            if np.isfinite(rc):
+                rec_cos_sum += rh * rc
         return pg_full, info
 
     log = run_method(steps, wrapped)
-    return log, total_dpg, redispatch_steps
+    rec_cos = (rec_cos_sum / rec_hits) if rec_hits > 0 else float("nan")
+    return log, total_dpg, redispatch_steps, rec_hits, rec_cos
 
 
 def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_method: str, holm_family: List[str]):
@@ -647,8 +653,13 @@ def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_meth
     for m in method_names:
         fo = col(m, "fwd_over")
         dpg = col(m, "total_dpg_mw")
+        rc_vals = col(m, "recall_cos_mean")
+        rh_vals = col(m, "recall_hits")
+        rc_fin = rc_vals[np.isfinite(rc_vals)]
         p_raw = float("nan") if m == ref_method else safe_wilcoxon(fo, ref_fo)
         p_holm = adj_map.get(m, float("nan"))
+        full_better = int(np.sum(ref_fo < fo - 1e-9))
+        other_better = int(np.sum(fo < ref_fo - 1e-9))
         summary[m] = {
             "fwd_mean": float(fo.mean()),
             "fwd_std": float(fo.std()),
@@ -659,8 +670,13 @@ def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_meth
             "dpg_mean": float(dpg.mean()),
             "dpg_std": float(dpg.std()),
             "redisp_steps": float(col(m, "redispatch_steps").mean()),
+            "recall_hits": float(rh_vals.mean()),
+            "recall_cos": float(rc_fin.mean()) if len(rc_fin) else float("nan"),
             "ms_mean": float(col(m, "step_ms_mean").mean()),
             "ms_median": float(np.median(col(m, "step_ms_median"))),
+            "full_better": full_better,
+            "other_better": other_better,
+            "n_seeds": int(len(fo)),
             "p_raw": p_raw,
             "p_holm": p_holm,
         }
@@ -682,7 +698,7 @@ def _run_dynamic_seed(args: Tuple[int, List[str]]) -> Tuple[int, dict, List[dict
     decs = _make_dynamic_deciders(sd)
     seed_rows = []
     for m in all_methods:
-        log, total_dpg, redisp_steps = _run_method_with_movement(steps, decs[m])
+        log, total_dpg, redisp_steps, rec_hits, rec_cos = _run_method_with_movement(steps, decs[m])
         step_ms = [r["ms"] for r in log]
         ms_mean, _, ms_med = stat_summary(step_ms)
         seed_rows.append({
@@ -696,6 +712,8 @@ def _run_dynamic_seed(args: Tuple[int, List[str]]) -> Tuple[int, dict, List[dict
             "shed": round(float(sum(r["shed"] for r in log)), 4),
             "total_dpg_mw": round(float(total_dpg), 3),
             "redispatch_steps": int(redisp_steps),
+            "recall_hits": int(rec_hits),
+            "recall_cos_mean": round(float(rec_cos), 6) if np.isfinite(rec_cos) else float("nan"),
             "step_ms_mean": round(ms_mean, 2),
             "step_ms_median": round(ms_med, 2),
         })
@@ -707,10 +725,10 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
     ablation_methods = [
         "Full method",
         "Without recall",
+        "With hold (calm-period hold)",
+        "Without forecast",
         "Without stress-weighted margins (equal headroom)",
         "Without stress-weighted margins (uniform 5%)",
-        "Without forecast and hold logic",
-        "Without hold only",
         "Without anomaly adaptation",
     ]
     pso_methods = [
@@ -735,9 +753,9 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
                 s_map = {r["method"]: r["fwd_over"] for r in seed_rows}
                 print(
                     f"  seed {sd:2d} ({meta['outage']}, +{meta['jump_pct']}%): "
-                    f"Full={s_map['Full method']:.2f} | NoFc={s_map['Without forecast and hold logic']:.2f} | "
-                    f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env={s_map['Corrected PSO + forecast envelope']:.2f} | "
-                    f"PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
+                    f"Full={s_map['Full method']:.2f} | Hold={s_map['With hold (calm-period hold)']:.2f} | "
+                    f"NoFc={s_map['Without forecast']:.2f} | "
+                    f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
                     flush=True,
                 )
         runs = [r for sd in range(n_seeds) for r in runs_by_seed[sd]]
@@ -752,12 +770,11 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
             s_map = {r["method"]: r["fwd_over"] for r in seed_rows}
             print(
                 f"  seed {sd:2d} ({meta['outage']}, +{meta['jump_pct']}%): "
-                f"Full={s_map['Full method']:.2f} | NoFc={s_map['Without forecast and hold logic']:.2f} | "
-                f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env={s_map['Corrected PSO + forecast envelope']:.2f} | "
-                f"PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
+                f"Full={s_map['Full method']:.2f} | Hold={s_map['With hold (calm-period hold)']:.2f} | "
+                f"NoFc={s_map['Without forecast']:.2f} | "
+                f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
                 flush=True,
             )
-    # Clean out duplicate tail print in parallel/serial unified loop above (was lines 716-724)
 
     write_csv(os.path.join(RES_DIR, "ablation_dynamic.csv"), runs)
     pso_csv_rows = [r for r in runs if r["method"] in pso_methods]
@@ -768,40 +785,47 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
     runs10 = [r for r in runs if r["seed"] < 10]
     sum_10, col_10 = _summarize_dynamic_slice(runs10, all_methods, "Full method", holm_family)
 
+    def _rec_str(s: dict) -> str:
+        if s["recall_hits"] <= 0.0 or not np.isfinite(s["recall_cos"]):
+            return f"{s['recall_hits']:.2f} (-)"
+        return f"{s['recall_hits']:.2f} ({s['recall_cos']:.5f})"
+
     # ---- Write ablation_dynamic.md ----
     L_dyn = [
         f"# Dynamic Component Ablation (n = {n_seeds} seeds, IEEE 30-bus, --no-llm)",
         "",
-        "Each variant disables exactly one component of the `AdaptiveImmuneExecutor` (`RuleAdapter` controller). "
+        "`Full method` uses persistent per-trajectory recall, forecast envelope, stress-weighted margins, anomaly adaptation, and `use_hold=False` (default updated post-hoc after Phase 1 ablation; `With hold` retains calm-period holding as an ablation row). "
         "Two-sided paired Wilcoxon signed-rank `p`-values are computed against `Full method` and adjusted with Holm-Bonferroni.",
         "",
         f"## 1. Main Dynamic Ablation Table ({n_seeds} seeds)",
         "",
-        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Over now (MW) | Total |ΔPg| (MW, mean ± std) | Redisp. steps (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p raw | p (Holm) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Over now (MW) | Total |ΔPg| (MW, mean ± std) | Redisp. steps (/14) | Recall hits (cos) | Mean cost ($/hr) | Mean / Med step (ms) | Full better | p raw | p (Holm) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in ablation_methods:
         s = sum_all[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
         ph = "-" if np.isnan(s["p_holm"]) else f"{s['p_holm']:.4g}"
+        wb = "-" if m == "Full method" else f"{s['full_better']}/{s['n_seeds']}"
         L_dyn.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | {s['over_now']:.2f} | "
-            f"{s['dpg_mean']:.1f} ± {s['dpg_std']:.1f} | {s['redisp_steps']:.2f} | "
-            f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {pr} | {ph} |"
+            f"{s['dpg_mean']:.1f} ± {s['dpg_std']:.1f} | {s['redisp_steps']:.2f} | {_rec_str(s)} | "
+            f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {wb} | {pr} | {ph} |"
         )
     L_dyn += [
         "",
         "## 2. First-10-Seed Continuity Slice (seeds 0..9)",
         "",
-        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | p raw vs Full |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Recall hits (cos) | Mean cost ($/hr) | Full better | p raw vs Full |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in ablation_methods:
         s = sum_10[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
+        wb = "-" if m == "Full method" else f"{s['full_better']}/{s['n_seeds']}"
         L_dyn.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
-            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {s['cost']:.2f} | {pr} |"
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {_rec_str(s)} | {s['cost']:.2f} | {wb} | {pr} |"
         )
     L_dyn += ["", "![ablation_dynamic](ablation_dynamic.png)", ""]
     with open(os.path.join(RES_DIR, "ablation_dynamic.md"), "w", encoding="utf-8") as f:
@@ -811,21 +835,22 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
     L_pso = [
         f"# Forecast-Equipped PSO vs Immune-KS Executor (n = {n_seeds} seeds, IEEE 30-bus)",
         "",
-        "Separates (1) Kalman forecast envelope, (2) redispatch optimizer (Corrected PSO vs Immune-KS), "
+        "Separates (1) Kalman forecast envelope, (2) redispatch optimizer (Corrected PSO vs Immune-KS with new `use_hold=False` default), "
         "and (3) stress-weighted vs uniform margins on identical trajectories.",
         "",
         f"## 1. Main Comparison ({n_seeds} seeds)",
         "",
-        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p vs Full method |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Recall hits (cos) | Mean cost ($/hr) | Mean / Med step (ms) | Full better | p vs Full method |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in pso_methods:
         s = sum_all[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
+        wb = "-" if m == "Full method" else f"{s['full_better']}/{s['n_seeds']}"
         L_pso.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
-            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | "
-            f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {pr} |"
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {_rec_str(s)} | "
+            f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {wb} | {pr} |"
         )
 
     # Effect decomposition pairs
@@ -835,28 +860,35 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
         ("Redispatch method effect (given forecast): Full Immune-KS vs PSO+env+unif", "Full method", "Corrected PSO + envelope + uniform margin"),
         ("Forecast + margin effect (Immune-KS): Full method vs Immune-KS reactive", "Full method", "Immune-KS (reactive)"),
         ("Stress-weighted vs uniform equal headroom (Immune-KS)", "Full method", "Without stress-weighted margins (equal headroom)"),
-        ("Forecast PSO+env vs reactive Immune-KS", "Corrected PSO + forecast envelope", "Immune-KS (reactive)"),
+        ("Forecast PSO+env vs Full Immune-KS", "Full method", "Corrected PSO + forecast envelope"),
+        ("Hold effect (Immune-KS): Full (no hold) vs With hold", "Full method", "With hold (calm-period hold)"),
     ]
     L_pso += ["", f"## 2. Factor Decomposition (Paired Wilcoxon, n = {n_seeds})", ""]
     for desc, a, b in pairs:
         va, vb = col_all(a, "fwd_over"), col_all(b, "fwd_over")
         red = (1.0 - va.mean() / max(vb.mean(), 1e-9)) * 100.0
         pv = safe_wilcoxon(va, vb)
-        L_pso.append(f"- {desc}: {va.mean():.2f} vs {vb.mean():.2f} MW ({red:+.1f}%), p = {pv:.4g}")
+        wa = int(np.sum(va < vb - 1e-9))
+        wb_cnt = int(np.sum(vb < va - 1e-9))
+        L_pso.append(
+            f"- {desc}: {va.mean():.2f}±{va.std():.2f} vs {vb.mean():.2f}±{vb.std():.2f} MW "
+            f"({red:+.1f}%, {wa}/{len(va)} seeds lower vs {wb_cnt}/{len(va)}), p = {pv:.4g}"
+        )
 
     L_pso += [
         "",
         "## 3. First-10-Seed Continuity Slice (seeds 0..9)",
         "",
-        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | p vs Full |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | Full better | p vs Full |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in pso_methods:
         s = sum_10[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
+        wb = "-" if m == "Full method" else f"{s['full_better']}/{s['n_seeds']}"
         L_pso.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
-            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {s['cost']:.2f} | {pr} |"
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {s['cost']:.2f} | {wb} | {pr} |"
         )
     L_pso += ["", "![forecast_pso](forecast_pso.png)", ""]
     with open(os.path.join(RES_DIR, "forecast_pso.md"), "w", encoding="utf-8") as f:
@@ -864,8 +896,8 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
 
     # Plot 1: Dynamic ablation + generator-movement trade-off
     fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=150)
-    short_dyn = ["Full", "No\nRecall", "Uniform\nEqHead", "Uniform\n5%", "No Fc\n& Hold", "No\nHold", "No\nAdapt"]
-    dyn_colors = ["#0f766e", "#14b8a6", "#2563eb", "#60a5fa", "#dc2626", "#f59e0b", "#9333ea"]
+    short_dyn = ["Full\n(No Hold)", "No\nRecall", "With\nHold", "No\nForecast", "Uniform\nEqHead", "Uniform\n5%", "No\nAdapt"]
+    dyn_colors = ["#0f766e", "#14b8a6", "#f59e0b", "#dc2626", "#2563eb", "#60a5fa", "#9333ea"]
     bp = ax[0].boxplot([col_all(m, "fwd_over") for m in ablation_methods], patch_artist=True, widths=0.55)
     for patch, c in zip(bp["boxes"], dyn_colors):
         patch.set_facecolor(c); patch.set_alpha(0.78)
@@ -891,7 +923,7 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
 
     # Plot 2: Forecast-equipped PSO vs Immune-KS (distinct figure)
     fig2, ax2 = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=150)
-    short_pso = ["PSO\nReac", "PSO+\nEnv", "PSO+Env\n+Unif", "IK\nReac", "IK\nFull"]
+    short_pso = ["PSO\nReac", "PSO+\nEnv", "PSO+Env\n+Unif", "IK\nReac", "IK Full\n(No Hold)"]
     pso_colors = ["#dc2626", "#f59e0b", "#2563eb", "#9ca3af", "#0f766e"]
     bp2 = ax2[0].boxplot([col_all(m, "fwd_over") for m in pso_methods], patch_artist=True, widths=0.52)
     for patch, c in zip(bp2["boxes"], pso_colors):
@@ -903,7 +935,7 @@ def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
 
     lat_med = [max(sum_all[m]["ms_median"], 0.1) for m in pso_methods]
     fwd_m = [sum_all[m]["fwd_mean"] for m in pso_methods]
-    for m, lbl, c, xm, ym in zip(pso_methods, ["PSO Reac", "PSO+Env", "PSO+Env+Unif", "IK Reac", "IK Full"], pso_colors, lat_med, fwd_m):
+    for m, lbl, c, xm, ym in zip(pso_methods, ["PSO Reac", "PSO+Env", "PSO+Env+Unif", "IK Reac", "IK Full (No Hold)"], pso_colors, lat_med, fwd_m):
         ax2[1].scatter([xm], [ym], s=110, color=c, edgecolors="black", linewidths=0.7, zorder=4)
         ax2[1].annotate(f"{lbl}\n({xm:.1f} ms, {ym:.2f} MW)", (xm, ym),
                         xytext=(6, 4), textcoords="offset points", fontsize=7.5)
@@ -998,8 +1030,8 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             f"- **Reactive policy:** {ql_note}.",
             f"- **Base dispatch:** cost = `${pp_chk['base_cost']:,.2f}/hr`, max branch flow = `{fmax0:.2f} MW`.",
             "",
-            f"| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |",
-            "|---|---:|---:|---:|---|---|---:|---:|---:|---:|---|",
+            f"| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Fresh check | Mean Time (s) | Median Time (s) | Note |",
+            "|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---|",
         ]
         print(f"=== {pretty}: max|dPf|={pp_chk['max_dpf']:.2e}, fmax={fmax0:.2f} MW ===", flush=True)
 
@@ -1019,24 +1051,31 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
                     )
                 )
             ik_feas = sum(1 for r in ik_runs if r.feasible)
+            g_chk = ThymusGate(case, line_limit=lim, limit_mode="MW", coeffs=case["coeffs"])
+            fresh_ok = 0
+            for r in ik_runs:
+                vc = g_chk.verify(r.pg_full[g_chk.ctrl_pos])
+                if vc.feasible and abs(vc.cost - r.cost) < 1e-2:
+                    fresh_ok += 1
             ik_c_m, ik_c_s, _ = stat_summary([r.cost for r in ik_runs if r.feasible] or [r.cost for r in ik_runs])
             ik_fl, _, _ = stat_summary([r.nr_evals for r in ik_runs])
             ik_tm, _, ik_tmed = stat_summary([r.time_ms / 1e3 for r in ik_runs])
             ik_shed = max(r.shed_mw for r in ik_runs)
             ik_note = f"shed max {ik_shed:.2f} MW"
             if not case.get("enforce_q_limits", True):
-                ik_note = f"Q-limits off; {ik_note}"
+                ik_note = f"Q-limits off, V=[{v_widen[0]:.2f},{v_widen[1]:.2f}]; {ik_note}"
             rows.append({
                 "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                 "method": "Immune-KS", "feasible": f"{ik_feas}/10",
                 "mean_cost": round(ik_c_m, 2), "std_cost": round(ik_c_s, 2),
-                "mean_flows": round(ik_fl, 1), "mean_s": round(ik_tm, 4), "median_s": round(ik_tmed, 4), "note": ik_note,
+                "mean_flows": round(ik_fl, 1), "fresh_check": f"{fresh_ok}/10",
+                "mean_s": round(ik_tm, 4), "median_s": round(ik_tmed, 4), "note": ik_note,
             })
             md.append(
                 f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | Immune-KS | {ik_feas}/10 | {ik_c_m:,.2f} ± {ik_c_s:.2f} | "
-                f"{ik_fl:.1f} | {ik_tm:.3f} | {ik_tmed:.3f} | {ik_note} |"
+                f"{ik_fl:.1f} | {fresh_ok}/10 | {ik_tm:.3f} | {ik_tmed:.3f} | {ik_note} |"
             )
-            print(f"  X={int(X*100)}% IK: {ik_feas}/10, ${ik_c_m:,.2f}, flows={ik_fl:.1f}, med={ik_tmed:.3f}s", flush=True)
+            print(f"  X={int(X*100)}% IK: {ik_feas}/10 (fresh={fresh_ok}/10), ${ik_c_m:,.2f}, flows={ik_fl:.1f}, med={ik_tmed:.3f}s", flush=True)
 
             # 2. Corrected PSO (Table-2 settings, 10 seeds, 30 min/seed cap)
             pso_paper(DispatchProblem(case, line_limit=lim, coeffs=case["coeffs"]), seed=0, swarm=50, iters=5, lam=20.0, bill_slack=True)
@@ -1072,18 +1111,18 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             pt_m, _, pt_med = stat_summary([pr["time_s"] for pr in p_runs])
             p_note = aborted_note or (f"feasible-only mean ({p_feas}/{len(p_runs)})" if feas_p else "0 feasible (evaluated best)")
             if not case.get("enforce_q_limits", True):
-                p_note = f"Q-limits off; {p_note}"
+                p_note = f"Q-limits off, V=[{v_widen[0]:.2f},{v_widen[1]:.2f}]; {p_note}"
             rows.append({
                 "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                 "method": "Corrected PSO", "feasible": f"{p_feas}/{len(p_runs)}",
                 "mean_cost": round(pc_m, 2) if np.isfinite(pc_m) else float("nan"),
                 "std_cost": round(pc_s, 2) if np.isfinite(pc_s) else float("nan"),
-                "mean_flows": round(pe_m, 1), "mean_s": round(pt_m, 2), "median_s": round(pt_med, 2), "note": p_note,
+                "mean_flows": round(pe_m, 1), "fresh_check": "-", "mean_s": round(pt_m, 2), "median_s": round(pt_med, 2), "note": p_note,
             })
             c_str = f"{pc_m:,.2f} ± {pc_s:.2f}" if np.isfinite(pc_m) else "inf"
             md.append(
                 f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | Corrected PSO | {p_feas}/{len(p_runs)} | {c_str} | "
-                f"{pe_m:.0f} | {pt_m:.2f} | {pt_med:.2f} | {p_note} |"
+                f"{pe_m:.0f} | - | {pt_m:.2f} | {pt_med:.2f} | {p_note} |"
             )
 
             # 3. AC-OPF via guarded solve_acopf(v_mode='fixed')
@@ -1093,27 +1132,29 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
                     "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                     "method": "AC-OPF (fixed V)", "feasible": "n/a",
                     "mean_cost": float("nan"), "std_cost": 0.0,
-                    "mean_flows": float("nan"), "mean_s": float("nan"), "median_s": float("nan"),
+                    "mean_flows": float("nan"), "fresh_check": "-", "mean_s": float("nan"), "median_s": float("nan"),
                     "note": "baseline_acopf.py pending on branch",
                 })
                 md.append(
-                    f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |"
+                    f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | n/a | n/a | - | - | n/a | n/a | baseline_acopf.py not present |"
                 )
             else:
                 ac_s = ac["time_ms"] / 1e3
+                ac_chk = g_chk.verify(ac["pg_full"][g_chk.ctrl_pos]) if ac.get("feasible") and "pg_full" in ac else None
+                ac_fstr = ("feasible" if ac_chk.feasible else "VIOLATES") if ac_chk is not None else "-"
                 ac_note = f"{ac.get('solver', '')} {ac.get('status', '')}".strip()
                 if not case.get("enforce_q_limits", True):
-                    ac_note = f"Q-limits off (widened); {ac_note}"
+                    ac_note = f"Q-limits off (widened), V=[{v_widen[0]:.2f},{v_widen[1]:.2f}]; {ac_note}"
                 rows.append({
                     "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                     "method": "AC-OPF (fixed V)", "feasible": str(ac["feasible"]),
                     "mean_cost": round(float(ac["cost"]), 2), "std_cost": 0.0,
-                    "mean_flows": float("nan"), "mean_s": round(ac_s, 3), "median_s": round(ac_s, 3),
+                    "mean_flows": float("nan"), "fresh_check": ac_fstr, "mean_s": round(ac_s, 3), "median_s": round(ac_s, 3),
                     "note": ac_note,
                 })
                 md.append(
                     f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | {ac['feasible']} | {ac['cost']:,.2f} ± 0.00 | "
-                    f"- | {ac_s:.3f} | {ac_s:.3f} | {ac_note} |"
+                    f"- | {ac_fstr} | {ac_s:.3f} | {ac_s:.3f} | {ac_note} |"
                 )
         md.append("")
 
@@ -1143,6 +1184,254 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
     fig.savefig(os.path.join(RES_DIR, "large_cases.png"))
     plt.close(fig)
     print(f"Saved {os.path.join(RES_DIR, 'large_cases.md')}", flush=True)
+
+
+def run_large_fresh_check():
+    """Run independent fresh ThymusGate checks on 118- and 300-bus Immune-KS (and AC-OPF) rows and
+    insert the `Fresh check` column into existing `results/large_cases.{csv,md}` without re-running PSO."""
+    csv_path = os.path.join(RES_DIR, "large_cases.csv")
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        old_rows = list(csv.DictReader(f))
+
+    loaders = {
+        "case118": (load_case118, None, "IEEE 118-bus"),
+        "case300": (load_case300, (0.87, 1.09), "IEEE 300-bus"),
+    }
+    fresh_map: Dict[Tuple[str, int, str], Tuple[str, Optional[float]]] = {}
+    info_blocks: Dict[str, dict] = {}
+    for cname, (loader, v_widen, pretty) in loaders.items():
+        case = loader()
+        base_vmin_col = (float(case["bus"][:, 12].min()), float(case["bus"][:, 11].max()))
+        pp_chk = _verify_pandapower_match(cname, case)
+        if v_widen is not None:
+            case["bus"][:, 12] = v_widen[0]
+            case["bus"][:, 11] = v_widen[1]
+            vband_note = f"widened equally from [{base_vmin_col[0]:.2f}, {base_vmin_col[1]:.2f}] to [{v_widen[0]:.2f}, {v_widen[1]:.2f}] (base Vm=[{pp_chk['base_vmin']:.4f}, {pp_chk['base_vmax']:.4f}])"
+        else:
+            vband_note = f"case default [{base_vmin_col[0]:.2f}, {base_vmin_col[1]:.2f}] (base Vm=[{pp_chk['base_vmin']:.4f}, {pp_chk['base_vmax']:.4f}])"
+        pretty_tbl = pretty if case.get("enforce_q_limits", True) else f"{pretty} (Q-limits OFF, V=[0.87, 1.09])"
+        ql_note = (
+            "Q-limits enforced (`enforce_q_limits=True`)"
+            if case.get("enforce_q_limits", True)
+            else "Q-limits disabled (`enforce_q_limits=False`, matching `pandapower.runpp` on case300; AC-OPF widens Qmin=-1e6, Qmax=1e6 Mvar for like-for-like comparison)"
+        )
+        fl0 = pp_chk["flow_vec"]
+        fmax0 = float(fl0.max())
+        info_blocks[pretty] = {
+            "pretty_tbl": pretty_tbl, "pp_chk": pp_chk, "vband_note": vband_note,
+            "ql_note": ql_note, "fmax0": fmax0,
+        }
+        for X in (1.10, 1.25):
+            lim = fmax0 / X
+            g_chk = ThymusGate(case, line_limit=lim, limit_mode="MW", coeffs=case["coeffs"])
+            fresh_ok = 0
+            costs = []
+            for sd in range(10):
+                rep = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+                    case, f"{cname}_{X}_fchk_{sd}", lim, "MW", coeffs=case["coeffs"], seed=sd
+                )
+                vc = g_chk.verify(rep.pg_full[g_chk.ctrl_pos])  # fresh, no v_init
+                if vc.feasible and abs(vc.cost - rep.cost) < 1e-2:
+                    fresh_ok += 1
+                costs.append(rep.cost)
+            fresh_map[(pretty, int(X * 100), "Immune-KS")] = (f"{fresh_ok}/10", float(np.mean(costs)))
+            ac = try_acopf(case, lim, case["coeffs"], load_scale=1.0, v_mode="fixed")
+            if ac is not None and ac.get("feasible") and "pg_full" in ac:
+                ac_chk = g_chk.verify(ac["pg_full"][g_chk.ctrl_pos])
+                fresh_map[(pretty, int(X * 100), "AC-OPF (fixed V)")] = ("feasible" if ac_chk.feasible else "VIOLATES", float(ac["cost"]))
+            print(f"Fresh check {pretty_tbl} X={int(X*100)}%: IK={fresh_ok}/10 (mean ${np.mean(costs):,.2f})", flush=True)
+
+    new_rows = []
+    for r in old_rows:
+        base_pretty = "IEEE 118-bus" if r["case"].startswith("IEEE 118") else "IEEE 300-bus"
+        pretty_tbl = info_blocks[base_pretty]["pretty_tbl"]
+        sev = int(r["severity_pct"])
+        meth = r["method"]
+        fc, _ = fresh_map.get((base_pretty, sev, meth), ("-", None))
+        note = r["note"]
+        if base_pretty == "IEEE 300-bus" and "V=[0.87" not in note:
+            note = note.replace("Q-limits off", "Q-limits off, V=[0.87,1.09]")
+        new_rows.append({
+            "case": pretty_tbl,
+            "severity_pct": sev,
+            "limit_mw": float(r["limit_mw"]),
+            "congested_base": int(r["congested_base"]),
+            "method": meth,
+            "feasible": r["feasible"],
+            "mean_cost": float(r["mean_cost"]) if r["mean_cost"] != "nan" else float("nan"),
+            "std_cost": float(r["std_cost"]) if r["std_cost"] != "nan" else float("nan"),
+            "mean_flows": float(r["mean_flows"]) if r["mean_flows"] != "nan" else float("nan"),
+            "fresh_check": fc,
+            "mean_s": float(r["mean_s"]),
+            "median_s": float(r["median_s"]),
+            "note": note,
+        })
+
+    write_csv(csv_path, new_rows)
+    md = [
+        "# Large-Scale Evaluation: IEEE 118- and 300-Bus Systems (Task C)",
+        "",
+        "Single BLAS thread, serial execution for Immune-KS/AC-OPF (`Fresh check` independently calls fresh `ThymusGate.verify()` with no `v_init`), "
+        "Table-2 PSO settings (10 seeds). IEEE 300-bus uses `enforce_q_limits=False` and widened voltage band `[0.87, 1.09]` pu equally across all methods.",
+        "",
+    ]
+    for base_pretty in ("IEEE 118-bus", "IEEE 300-bus"):
+        ib = info_blocks[base_pretty]
+        pp_chk = ib["pp_chk"]
+        md += [
+            f"## {ib['pretty_tbl']}",
+            "",
+            f"- **NR vs pandapower match (`trafo_model='pi'`):** max |dPf| = `{pp_chk['max_dpf']:.2e} MW`, max |dPt| = `{pp_chk['max_dpt']:.2e} MW`, max |dVm| = `{pp_chk['max_dvm']:.2e} pu` (< 0.1 MW threshold verified).",
+            f"- **Voltage band:** {ib['vband_note']}.",
+            f"- **Reactive policy:** {ib['ql_note']}.",
+            f"- **Base dispatch:** cost = `${pp_chk['base_cost']:,.2f}/hr`, max branch flow = `{ib['fmax0']:.2f} MW`.",
+            "",
+            "| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Fresh check | Mean Time (s) | Median Time (s) | Note |",
+            "|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|---|",
+        ]
+        for r in [x for x in new_rows if x["case"] == ib["pretty_tbl"]]:
+            c_str = f"{r['mean_cost']:,.2f} ± {r['std_cost']:.2f}" if np.isfinite(r["mean_cost"]) else "inf"
+            fl_str = "-" if not np.isfinite(r["mean_flows"]) else (f"{r['mean_flows']:.1f}" if r["method"] == "Immune-KS" else f"{r['mean_flows']:.0f}")
+            md.append(
+                f"| {r['case']} | {r['severity_pct']}% | {r['limit_mw']:.2f} | {r['congested_base']} | {r['method']} | "
+                f"{r['feasible']} | {c_str} | {fl_str} | {r['fresh_check']} | {r['mean_s']:.3f} | {r['median_s']:.3f} | {r['note']} |"
+            )
+        md.append("")
+    md += ["![large_cases](large_cases.png)", ""]
+    with open(os.path.join(RES_DIR, "large_cases.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(md))
+    print(f"Updated {csv_path} & large_cases.md with Fresh check column", flush=True)
+
+
+def run_clean_timing():
+    """Clean single-process serial timing benchmark (machine idle, 1 BLAS thread, no workers,
+    1 warm-up per method/case). Used as the sole timing source for latency & speedup ratios."""
+    c30 = load_case30()
+    c57 = _prepare_case57()
+    rows = []
+
+    print("=== Clean Serial Timing Table (1 process, 1 BLAS thread, 0 workers) ===", flush=True)
+
+    # --- Static 30-bus 1.00x and 57-bus 1.00x ---
+    for cname, case, lim, coeffs, n_sd in (
+        ("30-bus 1.00x (static)", c30, 30.0, PAPER_COST, 30),
+        ("57-bus 1.00x (static)", c57, 140.0, c57["coeffs"], 10),
+    ):
+        ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            case, f"ct_warm_{cname}", lim, "MW", coeffs=coeffs, seed=0
+        )
+        ik_runs = [
+            ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+                case, f"ct_{cname}_{sd}", lim, "MW", coeffs=coeffs, seed=sd
+            )
+            for sd in range(n_sd)
+        ]
+        m_ms, _, med_ms = stat_summary([r.time_ms for r in ik_runs])
+        rows.append({
+            "suite": cname, "method": "Immune-KS", "samples": n_sd,
+            "feasible": f"{sum(r.feasible for r in ik_runs)}/{n_sd}",
+            "cost": round(float(np.mean([r.cost for r in ik_runs])), 2),
+            "mean_ms": round(m_ms, 2), "median_ms": round(med_ms, 2),
+        })
+
+        pso_paper(DispatchProblem(case, line_limit=lim, coeffs=coeffs), seed=0, swarm=50, iters=25, lam=20.0, bill_slack=True)
+        p_runs = [
+            pso_paper(DispatchProblem(case, line_limit=lim, coeffs=coeffs), seed=sd, swarm=50, iters=25, lam=20.0, bill_slack=True)
+            for sd in range(n_sd)
+        ]
+        pm_ms, _, pmed_ms = stat_summary([pr["time_s"] * 1e3 for pr in p_runs])
+        rows.append({
+            "suite": cname, "method": "Corrected PSO (serial)", "samples": n_sd,
+            "feasible": f"{sum(pr['best']['feasible'] for pr in p_runs)}/{n_sd}",
+            "cost": round(float(np.mean([pr["best"]["cost"] for pr in p_runs])), 2),
+            "mean_ms": round(pm_ms, 2), "median_ms": round(pmed_ms, 2),
+        })
+
+        for vm in ("fixed", "free"):
+            ac0 = try_acopf(case, lim, coeffs, load_scale=1.0, v_mode=vm)
+            if ac0 is not None:
+                ac_runs = [try_acopf(case, lim, coeffs, load_scale=1.0, v_mode=vm) for _ in range(5)]
+                am_ms, _, amed_ms = stat_summary([x["time_ms"] for x in ac_runs])
+                rows.append({
+                    "suite": cname, "method": f"AC-OPF ({vm} V)", "samples": 5,
+                    "feasible": str(ac0["feasible"]), "cost": round(float(ac0["cost"]), 2),
+                    "mean_ms": round(am_ms, 2), "median_ms": round(amed_ms, 2),
+                })
+
+    # --- Dynamic 30-bus step latency (5 seeds x 14 steps = 70 steps/method, serial) ---
+    ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(c30, "ct_dyn_w", DYN_LIMIT, coeffs=PAPER_COST)
+    pso_paper(DispatchProblem(c30, line_limit=DYN_LIMIT, coeffs=PAPER_COST), seed=0, swarm=50, iters=5, lam=20.0, bill_slack=True)
+    dyn_order = [
+        "Full method",
+        "Without recall",
+        "With hold (calm-period hold)",
+        "Immune-KS (reactive)",
+        "Corrected PSO, reactive",
+        "Corrected PSO + forecast envelope",
+        "Corrected PSO + envelope + uniform margin",
+    ]
+    step_ms_by_method: Dict[str, List[float]] = {m: [] for m in dyn_order}
+    for sd in range(5):
+        steps, _ = build_trajectory(c30, sd)
+        decs = _make_dynamic_deciders(sd)
+        for m in dyn_order:
+            log = run_method(steps, decs[m])
+            step_ms_by_method[m].extend(float(r["ms"]) for r in log)
+        print(f"  clean dynamic timing seed {sd}/5 done", flush=True)
+    for m in dyn_order:
+        mm, _, mmed = stat_summary(step_ms_by_method[m])
+        rows.append({
+            "suite": "30-bus dynamic (per step, 5 seeds)", "method": m,
+            "samples": len(step_ms_by_method[m]), "feasible": "all",
+            "cost": float("nan"), "mean_ms": round(mm, 2), "median_ms": round(mmed, 2),
+        })
+
+    # Compute exact speedup ratios against Full / Immune-KS inside each suite
+    write_csv(os.path.join(RES_DIR, "clean_timing.csv"), rows)
+    md = [
+        "# Clean Single-Process Serial Timing Table",
+        "",
+        "Measured sequentially in one otherwise idle process (`OMP/OPENBLAS/MKL/NUMEXPR=1`, no workers, 1 warm-up per method/case). "
+        "Absolute latencies and speedup ratios in the manuscript quote only this table.",
+        "",
+        "| Suite | Method | Samples | Feasible | Cost ($/hr) | Mean (ms) | Median (ms) |",
+        "|---|---|---:|---|---:|---:|---:|",
+    ]
+    for r in rows:
+        c_str = f"{r['cost']:,.2f}" if np.isfinite(r["cost"]) else "-"
+        md.append(
+            f"| {r['suite']} | {r['method']} | {r['samples']} | {r['feasible']} | {c_str} | {r['mean_ms']:.2f} | {r['median_ms']:.2f} |"
+        )
+    # Append exact ratios summary
+    lookup = {(r["suite"], r["method"]): r for r in rows}
+    r30_ik = lookup[("30-bus 1.00x (static)", "Immune-KS")]
+    r30_pso = lookup[("30-bus 1.00x (static)", "Corrected PSO (serial)")]
+    r30_ac = lookup.get(("30-bus 1.00x (static)", "AC-OPF (fixed V)"))
+    r57_ik = lookup[("57-bus 1.00x (static)", "Immune-KS")]
+    r57_pso = lookup[("57-bus 1.00x (static)", "Corrected PSO (serial)")]
+    r57_ac = lookup.get(("57-bus 1.00x (static)", "AC-OPF (fixed V)"))
+    rd_full = lookup[("30-bus dynamic (per step, 5 seeds)", "Full method")]
+    rd_pso_u = lookup[("30-bus dynamic (per step, 5 seeds)", "Corrected PSO + envelope + uniform margin")]
+    rd_pso_e = lookup[("30-bus dynamic (per step, 5 seeds)", "Corrected PSO + forecast envelope")]
+    md += [
+        "",
+        "## Speedup Ratios (Clean Serial)",
+        "",
+        f"- Static 30-bus 1.00x: Corrected PSO / Immune-KS = `{r30_pso['median_ms']/r30_ik['median_ms']:.1f}x` median (`{r30_pso['mean_ms']/r30_ik['mean_ms']:.1f}x` mean).",
+        f"- Static 57-bus 1.00x: Corrected PSO / Immune-KS = `{r57_pso['median_ms']/r57_ik['median_ms']:.1f}x` median (`{r57_pso['mean_ms']/r57_ik['mean_ms']:.1f}x` mean).",
+    ]
+    if r30_ac is not None:
+        md.append(f"- Static 30-bus 1.00x: AC-OPF (fixed V) / Immune-KS = `{r30_ac['median_ms']/r30_ik['median_ms']:.1f}x` median.")
+    if r57_ac is not None:
+        md.append(f"- Static 57-bus 1.00x: AC-OPF (fixed V) / Immune-KS = `{r57_ac['median_ms']/r57_ik['median_ms']:.1f}x` median.")
+    md += [
+        f"- Dynamic 30-bus (per step): Corrected PSO+env+unif / Full method = `{rd_pso_u['median_ms']/rd_full['median_ms']:.1f}x` median (`{rd_pso_u['mean_ms']/rd_full['mean_ms']:.1f}x` mean).",
+        f"- Dynamic 30-bus (per step): Corrected PSO+env / Full method = `{rd_pso_e['median_ms']/rd_full['median_ms']:.1f}x` median (`{rd_pso_e['mean_ms']/rd_full['mean_ms']:.1f}x` mean).",
+        "",
+    ]
+    with open(os.path.join(RES_DIR, "clean_timing.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(md))
+    print(f"Saved {os.path.join(RES_DIR, 'clean_timing.md')}", flush=True)
 
 
 def main():
@@ -1175,8 +1464,12 @@ def main():
             if a.isdigit():
                 n_seeds = int(a)
         run_dynamic_suite(n_seeds=n_seeds, workers=workers)
+    elif args[0] == "fresh-check":
+        run_large_fresh_check()
+    elif args[0] == "timing":
+        run_clean_timing()
     else:
-        raise SystemExit("Usage: python ablation.py [static | static case118 case300 | dynamic [n_seeds] [--no-llm]] [--workers N]")
+        raise SystemExit("Usage: python ablation.py [static | static case118 case300 | dynamic [n_seeds] [--no-llm] | fresh-check | timing] [--workers N]")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ from typing import List, Optional
 
 import numpy as np
 
+from lymph_node_server import LymphNodeServer
 from predictive_cortex import LoadKalmanTracker
 from queen_manager import ThymusGate
 from tissue_damage import heal
@@ -62,6 +63,8 @@ class StepResult:
     ai_ms: float = 0.0
     ai_source: str = ""
     ai_note: str = ""
+    recall_hits: int = 0
+    recall_cos_mean: float = float("nan")
 
 
 class RuleAdapter:
@@ -122,7 +125,7 @@ _DEFAULT_ADAPTER = object()
 class AdaptiveImmuneExecutor:
     def __init__(self, n_bus: int, adapter=_DEFAULT_ADAPTER, line_limit: float = 30.0, coeffs=None,
                  jump_z: float = 3.0, jump_min_frac: float = 0.03, spike_cos: float = 0.995,
-                 use_forecast: bool = True, use_hold: bool = True,
+                 use_forecast: bool = True, use_hold: bool = False,
                  use_damage_margins: bool = True, equal_headroom_uniform: bool = False,
                  use_recall: bool = True, ln_server=None):
         self.kalman = LoadKalmanTracker(n_bus=n_bus)
@@ -142,7 +145,11 @@ class AdaptiveImmuneExecutor:
         self.use_damage_margins = use_damage_margins
         self.equal_headroom_uniform = equal_headroom_uniform
         self.use_recall = use_recall
-        self.ln_server = ln_server
+        self.ln_server = (
+            ln_server
+            if ln_server is not None
+            else LymphNodeServer(db_path=":memory:", cosine_threshold=0.995, load_existing=False)
+        )
 
     def _forecast(self, h: int, sigma_mult: float):
         pd_h, qd_h, _ = self.kalman.predict_ahead(horizon=h, sigma_mult=0.0)
@@ -199,6 +206,7 @@ class AdaptiveImmuneExecutor:
             ln_server=self.ln_server,
         )
         shed = 0.0
+        h0 = len(self.ln_server.vault.hit_cosines)
         if not self.use_forecast:
             _, rep_n, _, _ = heal(case, self.line_limit, coeffs=self.coeffs, max_margin=p.margin_budget,
                                   pd_override=pd, qd_override=qd, **hkw)
@@ -219,6 +227,9 @@ class AdaptiveImmuneExecutor:
                 pg_full, shed = rep_n.pg_full, rep_n.shed_mw
                 action = "CURE_NOW" + ("+CD8_SHED" if shed > 1e-6 else "")
         v_fin = gate_now.verify(pg_full[gate_now.ctrl_pos])
+        new_cos = self.ln_server.vault.hit_cosines[h0:]
+        recall_hits = len(new_cos)
+        recall_cos_mean = float(np.mean(new_cos)) if new_cos else float("nan")
         if shed > 1e-6:
             anomalies.append(f"SOLVER_DISTRESS(shed {shed:.1f}MW)")
         fast_ms = (time.perf_counter() - t0) * 1e3
@@ -244,4 +255,5 @@ class AdaptiveImmuneExecutor:
         self.prev_outages = outages
         return StepResult(pg_full=pg_full, action=action, anomalies=anomalies, params=p,
                           feasible_now=v_fin.feasible, cost=v_fin.cost, shed_mw=shed,
-                          fast_ms=fast_ms, ai_ms=ai_ms, ai_source=ai_src, ai_note=ai_note)
+                          fast_ms=fast_ms, ai_ms=ai_ms, ai_source=ai_src, ai_note=ai_note,
+                          recall_hits=recall_hits, recall_cos_mean=recall_cos_mean)

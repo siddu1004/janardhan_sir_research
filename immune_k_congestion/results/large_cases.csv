@@ -1,13 +1,13 @@
-case,severity_pct,limit_mw,congested_base,method,feasible,mean_cost,std_cost,mean_flows,mean_s,median_s,note
-IEEE 118-bus,110,409.09,2,Immune-KS,10/10,130175.94,0.0,8.0,0.1655,0.1688,shed max 0.00 MW
-IEEE 118-bus,110,409.09,2,Corrected PSO,10/10,135386.74,1270.01,1301.0,11.93,12.06,feasible-only mean (10/10)
-IEEE 118-bus,110,409.09,2,AC-OPF (fixed V),True,130141.21,0.0,nan,1.215,1.215,MATPOWER PIPS (pandapower 3.5.4) converged
-IEEE 118-bus,125,360.0,2,Immune-KS,10/10,130222.73,0.0,8.0,0.1979,0.1781,shed max 0.00 MW
-IEEE 118-bus,125,360.0,2,Corrected PSO,10/10,134587.23,1540.17,1301.0,11.87,11.98,feasible-only mean (10/10)
-IEEE 118-bus,125,360.0,2,AC-OPF (fixed V),True,130183.39,0.0,nan,0.72,0.72,MATPOWER PIPS (pandapower 3.5.4) converged
-IEEE 300-bus (Q-limits OFF),110,1174.55,2,Immune-KS,10/10,722019.85,0.0,9.0,0.6811,0.6815,Q-limits off; shed max 0.00 MW
-IEEE 300-bus (Q-limits OFF),110,1174.55,2,Corrected PSO,0/10,nan,nan,1301.0,273.95,304.32,Q-limits off; 0 feasible (evaluated best)
-IEEE 300-bus (Q-limits OFF),110,1174.55,2,AC-OPF (fixed V),True,720776.86,0.0,nan,0.855,0.855,Q-limits off (widened); MATPOWER PIPS (pandapower 3.5.4) converged
-IEEE 300-bus (Q-limits OFF),125,1033.6,2,Immune-KS,10/10,722128.78,0.0,9.0,0.5232,0.5159,Q-limits off; shed max 0.00 MW
-IEEE 300-bus (Q-limits OFF),125,1033.6,2,Corrected PSO,0/10,nan,nan,1301.0,206.17,218.63,Q-limits off; 0 feasible (evaluated best)
-IEEE 300-bus (Q-limits OFF),125,1033.6,2,AC-OPF (fixed V),True,721214.84,0.0,nan,0.611,0.611,Q-limits off (widened); MATPOWER PIPS (pandapower 3.5.4) converged
+case,severity_pct,limit_mw,congested_base,method,feasible,mean_cost,std_cost,mean_flows,fresh_check,mean_s,median_s,note
+IEEE 118-bus,110,409.09,2,Immune-KS,10/10,130175.94,0.0,8.0,10/10,0.1655,0.1688,shed max 0.00 MW
+IEEE 118-bus,110,409.09,2,Corrected PSO,10/10,135386.74,1270.01,1301.0,-,11.93,12.06,feasible-only mean (10/10)
+IEEE 118-bus,110,409.09,2,AC-OPF (fixed V),True,130141.21,0.0,nan,feasible,1.215,1.215,MATPOWER PIPS (pandapower 3.5.4) converged
+IEEE 118-bus,125,360.0,2,Immune-KS,10/10,130222.73,0.0,8.0,10/10,0.1979,0.1781,shed max 0.00 MW
+IEEE 118-bus,125,360.0,2,Corrected PSO,10/10,134587.23,1540.17,1301.0,-,11.87,11.98,feasible-only mean (10/10)
+IEEE 118-bus,125,360.0,2,AC-OPF (fixed V),True,130183.39,0.0,nan,feasible,0.72,0.72,MATPOWER PIPS (pandapower 3.5.4) converged
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",110,1174.55,2,Immune-KS,10/10,722019.85,0.0,9.0,10/10,0.6811,0.6815,"Q-limits off, V=[0.87,1.09]; shed max 0.00 MW"
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",110,1174.55,2,Corrected PSO,0/10,nan,nan,1301.0,-,273.95,304.32,"Q-limits off, V=[0.87,1.09]; 0 feasible (evaluated best)"
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",110,1174.55,2,AC-OPF (fixed V),True,720776.86,0.0,nan,feasible,0.855,0.855,"Q-limits off, V=[0.87,1.09] (widened); MATPOWER PIPS (pandapower 3.5.4) converged"
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",125,1033.6,2,Immune-KS,10/10,722128.78,0.0,9.0,10/10,0.5232,0.5159,"Q-limits off, V=[0.87,1.09]; shed max 0.00 MW"
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",125,1033.6,2,Corrected PSO,0/10,nan,nan,1301.0,-,206.17,218.63,"Q-limits off, V=[0.87,1.09]; 0 feasible (evaluated best)"
+"IEEE 300-bus (Q-limits OFF, V=[0.87, 1.09])",125,1033.6,2,AC-OPF (fixed V),True,721214.84,0.0,nan,feasible,0.611,0.611,"Q-limits off, V=[0.87,1.09] (widened); MATPOWER PIPS (pandapower 3.5.4) converged"
