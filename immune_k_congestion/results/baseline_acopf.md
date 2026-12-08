@@ -6,33 +6,33 @@ Solver: MATPOWER primal-dual interior point (PIPS) bundled in pandapower 3.5.4, 
 
 | Case | Load | Method | Limit | OPF converged | Cost ($/hr) | Gap of proposed (%) | Gate check | Gate cost ($/hr) | AC flows | Time (ms) | PQ-switched gen buses |
 |---|---:|---|---|---|---:|---:|---|---:|---:|---:|---|
-| IEEE 30-bus (Case 1) | 0.90x | Proposed (Immune-KS) | MW both ends | yes | 735.05 | — | feasible | 735.05 | 4 | 24.9 |  |
-| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 735.05 | +0.000 | feasible | 735.05 | n/a | 267.0 |  (seed: base-case PF) |
-| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, gen V free | MW both ends | yes | 733.80 | +0.171 | feasible | 733.80 | n/a | 291.2 |  |
-| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 735.05 | +0.000 | feasible | 735.05 | n/a | 200.7 |  |
-| IEEE 30-bus (Case 1) | 1.00x | Proposed (Immune-KS) | MW both ends | yes | 806.46 | — | feasible | 806.46 | 4 | 18.1 |  |
-| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 806.46 | +0.000 | feasible | 806.46 | n/a | 218.6 |  (seed: base-case PF) |
-| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V free | MW both ends | yes | 804.91 | +0.193 | feasible | 804.91 | n/a | 216.3 |  |
-| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 806.46 | +0.000 | feasible | 806.46 | n/a | 178.9 |  |
-| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V fixed (PV/PQ), MVA limit | MVA both ends | NO | 941.92 | n/a | VIOLATES | nan | n/a | 583.0 |  (seed: base-case PF) |
-| IEEE 30-bus (Case 1) | 1.10x | Proposed (Immune-KS) | MW both ends | yes | 883.28 | — | feasible | 883.28 | 4 | 13.4 |  |
-| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 883.26 | +0.002 | feasible | 883.26 | n/a | 216.2 |  (seed: base-case PF) |
-| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, gen V free | MW both ends | yes | 880.57 | +0.307 | feasible | 880.57 | n/a | 223.5 |  |
-| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 883.26 | +0.002 | feasible | 883.26 | n/a | 183.0 |  |
-| IEEE 30-bus (Case 1) | 1.20x | Proposed (Immune-KS) | MW both ends | yes | 970.61 | — | feasible | 970.61 | 4 | 13.8 |  |
-| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 970.56 | +0.006 | feasible | 970.56 | n/a | 238.5 |  (seed: base-case PF) |
-| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, gen V free | MW both ends | yes | 963.79 | +0.708 | feasible | 963.79 | n/a | 259.8 |  |
-| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 970.56 | +0.006 | feasible | 970.56 | n/a | 231.4 |  |
-| IEEE 57-bus (Case 2) | 0.95x | Proposed (Immune-KS) | MW both ends | yes | 39,257.68 | — | feasible | 39,257.68 | 5 | 21.9 |  |
-| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 39,260.05 | -0.006 | feasible | 39,260.05 | n/a | 402.8 | 2 3 6 9 (seed: base-case PF) |
-| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, gen V free | MW both ends | yes | 39,163.51 | +0.240 | feasible | 39,163.51 | n/a | 172.5 |  |
-| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, all gen V pinned (strict) | MW both ends | NO | 44,794.15 | n/a | VIOLATES | nan | n/a | 482.2 |  |
-| IEEE 57-bus (Case 2) | 1.00x | Proposed (Immune-KS) | MW both ends | yes | 42,015.73 | — | feasible | 42,015.73 | 5 | 26.4 |  |
-| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 42,022.65 | -0.016 | feasible | 42,022.65 | n/a | 408.6 | 2 3 6 9 (seed: base-case PF) |
-| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V free | MW both ends | yes | 41,907.52 | +0.258 | feasible | 41,907.52 | n/a | 211.3 |  |
-| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 44,978.73 | -6.588 | feasible | 44,978.73 | n/a | 217.6 |  |
-| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V fixed (PV/PQ), MVA limit | MVA both ends | yes | 42,026.83 | -0.026 | feasible | 42,026.83 | n/a | 402.9 | 2 3 6 9 (seed: base-case PF) |
-| IEEE 57-bus (Case 2) | 1.05x | Proposed (Immune-KS) | MW both ends | yes | 46,190.81 | — | feasible | 46,190.81 | 115 | 90.4 |  |
-| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 46,010.85 | +0.391 | feasible | 46,010.85 | n/a | 550.5 | 2 3 6 9 (seed: PF at free-V OPF dispatch) |
-| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, gen V free | MW both ends | yes | 44,812.48 | +3.076 | feasible | 44,812.48 | n/a | 192.1 |  |
-| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, all gen V pinned (strict) | MW both ends | NO | 48,791.17 | n/a | VIOLATES | nan | n/a | 176.0 |  |
+| IEEE 30-bus (Case 1) | 0.90x | Proposed (Immune-KS) | MW both ends | yes | 735.05 | — | feasible | 735.05 | 5 | 27.7 |  |
+| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 735.05 | +0.000 | feasible | 735.05 | n/a | 334.0 |  (seed: base-case PF) |
+| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, gen V free | MW both ends | yes | 733.80 | +0.171 | feasible | 733.80 | n/a | 379.0 |  |
+| IEEE 30-bus (Case 1) | 0.90x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 735.05 | +0.000 | feasible | 735.05 | n/a | 316.0 |  |
+| IEEE 30-bus (Case 1) | 1.00x | Proposed (Immune-KS) | MW both ends | yes | 806.46 | — | feasible | 806.46 | 5 | 32.0 |  |
+| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 806.46 | +0.000 | feasible | 806.46 | n/a | 320.9 |  (seed: base-case PF) |
+| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V free | MW both ends | yes | 804.91 | +0.193 | feasible | 804.91 | n/a | 382.0 |  |
+| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 806.46 | +0.000 | feasible | 806.46 | n/a | 333.8 |  |
+| IEEE 30-bus (Case 1) | 1.00x | AC-OPF, gen V fixed (PV/PQ), MVA limit | MVA both ends | NO | 941.92 | n/a | VIOLATES | nan | n/a | 868.7 |  (seed: base-case PF) |
+| IEEE 30-bus (Case 1) | 1.10x | Proposed (Immune-KS) | MW both ends | yes | 883.28 | — | feasible | 883.28 | 5 | 26.8 |  |
+| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 883.26 | +0.002 | feasible | 883.26 | n/a | 303.6 |  (seed: base-case PF) |
+| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, gen V free | MW both ends | yes | 880.57 | +0.307 | feasible | 880.57 | n/a | 321.2 |  |
+| IEEE 30-bus (Case 1) | 1.10x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 883.26 | +0.002 | feasible | 883.26 | n/a | 275.0 |  |
+| IEEE 30-bus (Case 1) | 1.20x | Proposed (Immune-KS) | MW both ends | yes | 970.61 | — | feasible | 970.61 | 5 | 24.7 |  |
+| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 970.56 | +0.006 | feasible | 970.56 | n/a | 359.3 |  (seed: base-case PF) |
+| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, gen V free | MW both ends | yes | 963.79 | +0.708 | feasible | 963.79 | n/a | 354.7 |  |
+| IEEE 30-bus (Case 1) | 1.20x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 970.56 | +0.006 | feasible | 970.56 | n/a | 356.7 |  |
+| IEEE 57-bus (Case 2) | 0.95x | Proposed (Immune-KS) | MW both ends | yes | 39,260.45 | — | feasible | 39,260.45 | 13 | 77.0 |  |
+| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 39,260.05 | +0.001 | feasible | 39,260.05 | n/a | 736.9 | 2 3 6 9 (seed: base-case PF) |
+| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, gen V free | MW both ends | yes | 39,163.51 | +0.248 | feasible | 39,163.51 | n/a | 342.9 |  |
+| IEEE 57-bus (Case 2) | 0.95x | AC-OPF, all gen V pinned (strict) | MW both ends | NO | 44,794.15 | n/a | VIOLATES | nan | n/a | 796.5 |  |
+| IEEE 57-bus (Case 2) | 1.00x | Proposed (Immune-KS) | MW both ends | yes | 42,023.28 | — | feasible | 42,023.28 | 13 | 87.1 |  |
+| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 42,022.65 | +0.001 | feasible | 42,022.65 | n/a | 673.4 | 2 3 6 9 (seed: base-case PF) |
+| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V free | MW both ends | yes | 41,907.52 | +0.276 | feasible | 41,907.52 | n/a | 348.0 |  |
+| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, all gen V pinned (strict) | MW both ends | yes | 44,978.73 | -6.571 | feasible | 44,978.73 | n/a | 352.3 |  |
+| IEEE 57-bus (Case 2) | 1.00x | AC-OPF, gen V fixed (PV/PQ), MVA limit | MVA both ends | yes | 42,026.83 | -0.008 | feasible | 42,026.83 | n/a | 687.4 | 2 3 6 9 (seed: base-case PF) |
+| IEEE 57-bus (Case 2) | 1.05x | Proposed (Immune-KS) | MW both ends | yes | 46,628.38 | — | feasible | 46,628.38 | 165 | 532.5 |  |
+| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, gen V fixed (PV/PQ) | MW both ends | yes | 46,010.85 | +1.342 | feasible | 46,010.85 | n/a | 1058.1 | 2 3 6 9 (seed: PF at free-V OPF dispatch) |
+| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, gen V free | MW both ends | yes | 44,812.48 | +4.052 | feasible | 44,812.48 | n/a | 307.6 |  |
+| IEEE 57-bus (Case 2) | 1.05x | AC-OPF, all gen V pinned (strict) | MW both ends | NO | 48,791.17 | n/a | VIOLATES | nan | n/a | 329.2 |  |
