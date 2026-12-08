@@ -13,6 +13,7 @@ import torch.nn.functional as F
 from sklearn.metrics import average_precision_score
 
 from .model import SHELM, GRUBase
+from .data import H
 
 torch.set_num_threads(4)
 
@@ -56,6 +57,16 @@ def loss_fn(model, B, cfg, prior):
         ln_u = F.softplus(lg[unl]).mean()
         neg = ln_u - prior * ln_p
         L = prior * lp + torch.clamp(neg, min=0.0)          # nnPU (Kiryo et al. 2017)
+    elif cfg["mil"]:
+        # episode-level (multiple-instance) loss: one term per episode on the max logit over its
+        # warning window [onset-H, onset-1]; it only asks that SOME step in the window alarms
+        neg = m & (y == 0)
+        wn = 1.0 + cfg["wind_w"] * B["wind"][neg].float()
+        Ln = (F.softplus(logit[neg]) * wn).sum()
+        pooled = F.max_pool1d(F.pad(logit[:, None, :], (H - 1, 0), value=-1e4), H, 1)[:, 0, :]
+        last = (B["tte"] == 1) & (y > 0) & m
+        Lp = F.softplus(-pooled[last]).sum() * cfg["pos_w"] * H
+        L = (Ln + Lp) / (wn.sum() + cfg["pos_w"] * H * last.sum())
     else:
         w = torch.where(yy > 0, torch.full_like(yy, cfg["pos_w"]), torch.ones_like(yy))
         w = w + cfg["wind_w"] * (B["wind"][m] & (yy == 0)).float()
@@ -67,7 +78,7 @@ def loss_fn(model, B, cfg, prior):
 
 
 DEFAULT = dict(kind="shelm", epochs=60, bs=64, lr=0.02, pos_w=20.0, wind_w=2.0, lead_w=0.05, l1=1e-4,
-               pu=False, pu_frac=0.5, opt="adam", frac_beta=0.9, adv_eps=0.0, patience=12, seed=0,
+               pu=False, pu_frac=0.5, mil=False, opt="adam", frac_beta=0.9, adv_eps=0.0, patience=12, seed=0,
                use_gate=True, use_frac=True, use_phasor=True)
 
 
