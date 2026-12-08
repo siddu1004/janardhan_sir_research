@@ -72,6 +72,13 @@ condition DB time series  ──►  Phasor encoding  Z_t(k, h)
 | 4 | **Prevention loop:** pre-dispatch with Immune-KS | Less congestion (MW·steps) than reactive Immune-KS at similar cost |
 | 5 | Baselines + paper numbers: threshold alarm, Kalman, LSTM, isolation forest, GSP detector | All with paired tests over seeds |
 
+### Status
+
+| Part | Result |
+|---|---|
+| 0 | Done on 30-bus (`body.py`, `results/body_s0.md`). 118-bus handed to Antigravity (`PROMPT_ANTIGRAVITY_BODY118.md`). |
+| 1 | Done on 30-bus (`heart.py`, `run_heart.py`, `results/heart_part1.md`). Run 2 (fresh seeds 30-49): heart warns 83.0% of new congestion episodes 1 h ahead at <= 1 false-alarm hour/day, vs 43-50% for persistence, seasonal naive, Kalman and the heart without drift (better on 20/20 seeds, p = 8.8e-5). Run 1 (pre-declared k = 1 band) lost to seasonal naive (31.9% vs 44.8%, p = 0.014): the error band is dropped (k = 0), chosen on calibration seeds only. |
+
 ## 4. Rules
 
 - Observer first: HeartWeb never changes an Immune-KS decision until Part 4.
