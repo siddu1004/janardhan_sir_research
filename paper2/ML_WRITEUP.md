@@ -158,8 +158,13 @@ acceptance, seeds 410–419, 7 days):
 
 - **57-bus:** SHELM-triggered 442.6 MWh overload vs reactive 551.4 (10/0 seeds, p = 0.002) and
   reactive with the same 3% margin 506.4 (10/0, p = 0.002). All criteria C1–C4 met.
+- **118-bus:** SHELM-triggered 30.7 MWh vs reactive 64.4 (9/1 seeds, p = 0.006): C1 met. Against
+  reactive with the same 3% margin (48.1) it is 8/2 seeds, p = 0.064: C1b **not** met. Memory 43.8 →
+  33.3 presentations/day (p = 0.002, C2 met); full system 33.0 vs 95.9/day for always-preventive at
+  similar overload (29.6 vs 28.7 MWh, p = 0.19; C4 met). The dimmer did **not** lower cost (C3 fails).
 - **30-bus:** every redispatch policy removes ~40% of what perfect foresight can remove; SHELM-triggered
   is not better than reactive (41.2 vs 41.6 MWh, p = 0.56). The gain on 30-bus is efficiency.
+- Closed-loop triggers use SHELM v3 (the v4 test came after Run 2).
 - **Dendritic memory:** solver presentations 35.9 → 30.0/day (30-bus) and 33.8 → 32.2/day (57-bus),
   p = 0.002, no added overload.
 - **Full system vs running Immune-KS every step:** 30 vs 96 presentations/day at equal overload.

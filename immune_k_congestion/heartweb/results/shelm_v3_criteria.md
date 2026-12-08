@@ -31,3 +31,8 @@ From `shelm_v3_<case>_test.csv` and `closed_loop_<case>.csv` (Run 1, seeds 400�
 | case118 | P1 > Loading now, Heart 1 h | 0.629 vs 0.023, 0.502; Holm p 5.6e-09, 5.6e-09 | Yes |
 | case118 | P2 > Heart multi-horizon + per-line | 0.629 vs 0.610; Holm p 3.2e-06 | Yes |
 | case118 | P3 test FA/day in 0.8-1.2 | 1.11 (Heart 1 h 1.12) | Yes |
+| case118 Run 2 | C1 SHELM-triggered < Reactive (overload MWh) | 30.69 vs 64.37; 9/1 seeds; p 0.0059 | Yes |
+| case118 Run 2 | C2 memory: fewer presentations, overload ≤ +2% | 33.3 vs 43.8/day (p 0.002); overload 29.42 vs 30.69 MWh | Yes |
+| case118 Run 2 | C3 dimmer: lower extra cost, overload ≤ +2% | $-54570.7 vs $-54874.7 (p 0.002); overload 30.68 vs 30.69 MWh | No |
+| case118 Run 2 | C4 full vs Always preventive: fewer presentations | 33.0 vs 95.9/day (p 0.002); overload 29.61 vs 28.69 MWh (p 0.19) | Yes |
+| case118 Run 2 | C1b SHELM-triggered < Reactive (3% margin) | 30.69 vs 48.06; 8/2 seeds; p 0.064 | No |
