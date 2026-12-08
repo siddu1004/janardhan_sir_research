@@ -20,7 +20,7 @@ Ptr, st = pack(ds, TRAIN, case=case); Pva, _ = pack(ds, VAL, st, case=case)
 model, best, _ = fit(Ptr, Pva, V3, verbose=False)
 del Ptr, Pva
 ref = np.load(os.path.join(cdir(case), "v3_scores_seed400.npz"))
-for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)]:
+for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)] + [TRAIN[i:i + 5] for i in range(0, len(TRAIN), 5)]:
     Pc, _ = pack(ds, ch, st, case=case)
     S = np.where(Pc["m"], predict(model, tensors(Pc))[0], 0)
     for i, s in enumerate(ch):
@@ -30,4 +30,4 @@ for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)]:
             continue
         np.savez_compressed(os.path.join(cdir(case), f"v3_scores_seed{s}.npz"), S_shelm=Ss, th_shelm=ref["th_shelm"],
                             S_heart=np.zeros(1), th_heart=ref["th_heart"])
-print("scored", seeds)
+print("scored", seeds, "and training seeds (in-sample, for the severity head)")

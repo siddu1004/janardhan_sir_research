@@ -55,16 +55,21 @@ def rule(d, ta, rate):
 
 
 def rows(case, seeds):
+    """One row per alarm step of SHELM (1 FA/day thresholds) on the onset's line inside its warning window:
+    the lymph node re-sends the signal while the alarm stays on; the bone marrow can rebuild in milliseconds."""
     ds = build_many(seeds, case=case); rate = ratings(case)
     Xs, ys, rl, sd = [], [], [], []
     for s in seeds:
         d = ds[s]; T = d["X"].shape[0]; s0 = int(d["start"])
+        Z = np.load(os.path.join(cdir(case), f"v3_scores_seed{s}.npz"))
+        A = (Z["S_shelm"] > Z["th_shelm"][None]) & mask(d)
         for l, t0, _ in d["ev"]:
             if t0 - H < s0 or t0 >= T - H:
                 continue
             y = label(d["X"][t0, :, CI["L_now"]], rate)
-            for k in range(1, H + 1):
-                Xs.append(feat(d, t0 - k, l, rate)); ys.append(y); rl.append(rule(d, t0 - k, rate)); sd.append(s)
+            for ta in range(t0 - H, t0):
+                if A[ta, l]:
+                    Xs.append(feat(d, ta, l, rate)); ys.append(y); rl.append(rule(d, ta, rate)); sd.append(s)
     return np.array(Xs, float), np.array(ys), np.array(rl), np.array(sd)
 
 
@@ -98,12 +103,13 @@ TARGET = 0.98      # declared: adequate provisioning on dev (cross-validated) at
 def decide(P, tau):
     """Smallest class c with P(actual class > c) <= tau (bone marrow must not under-produce)."""
     tail = 1 - np.cumsum(P, 1)                       # tail[:, c] = P(class > c)
-    return np.argmax(tail <= tau, 1)
+    tail[:, -1] = 0.0
+    return np.argmax(tail <= tau + 1e-12, 1)
 
 
 def choose_tau(P, y):
     """Largest tau (fewest cells) whose cross-validated adequate-provisioning rate is >= TARGET."""
-    for tau in np.linspace(0.5, 0.0, 201):
+    for tau in np.concatenate([np.linspace(0.5, 0.01, 50), np.geomspace(0.01, 1e-5, 30)]):
         if np.mean(decide(P, tau) >= y) >= TARGET:
             return float(tau)
     return 0.0
@@ -119,10 +125,13 @@ def evaluate(case, clf, seeds):
         for l, t0, _ in d["ev"]:
             if t0 - H < s0 or t0 >= T - H or not A[t0 - H:t0, l].any():
                 continue
-            ta = t0 - H + int(np.argmax(A[t0 - H:t0, l]))
+            w = np.flatnonzero(A[t0 - H:t0, l]) + t0 - H
             y = label(d["X"][t0, :, CI["L_now"]], rate)
-            P = np.zeros((1, 4)); P[:, clf.classes_] = clf.predict_proba(np.array([feat(d, ta, l, rate)], float))
-            out.append((s, y, rule(d, ta, rate), int(decide(P, TAU)[0]), int(P.argmax())))
+            row = [s, y]
+            for ta in (w[-1], w[0]):                 # latest signal before onset (primary), first signal
+                P = np.zeros((1, 4)); P[:, clf.classes_] = clf.predict_proba(np.array([feat(d, ta, l, rate)], float))
+                row += [rule(d, ta, rate), int(decide(P, TAU)[0]), int(P.argmax())]
+            out.append(tuple(row))
     return np.array(out)
 
 
@@ -140,12 +149,14 @@ if __name__ == "__main__":
                  3: BM.dispense_colony(nb, 1, 5, 1.8, 100.0, 1.0).bcell_workers}
         r = evaluate(case, clf, TEST)
         y, rl, ln, am = r[:, 1], r[:, 2], r[:, 3], r[:, 4]
+        first = dict(first_signal_learned_adequate=np.mean(r[:, 6] >= y), first_signal_learned_exact=np.mean(r[:, 6] == y),
+                     first_signal_rule_adequate=np.mean(r[:, 5] >= y))
         per = [np.mean(ln[r[:, 0] == s] >= y[r[:, 0] == s]) for s in TEST]
         row = dict(case=case, n=len(r), tau=TAU, rule_exact=np.mean(rl == y), rule_adequate=np.mean(rl >= y),
                    argmax_exact=np.mean(am == y), learned_exact=np.mean(ln == y), learned_adequate=np.mean(ln >= y),
                    learned_adequate_min_seed=min(per), learned_over=np.mean(ln > y),
                    cells_learned=np.mean([cells[c] for c in ln]), cells_rule=np.mean([cells[c] for c in rl]),
-                   cells_always_max=cells[3], cells_needed=np.mean([cells[c] for c in y]))
+                   cells_always_max=cells[3], cells_needed=np.mean([cells[c] for c in y]), **first)
         import csv
         RES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
         with open(os.path.join(RES, f"severity_{case}.csv"), "w", newline="") as fh:

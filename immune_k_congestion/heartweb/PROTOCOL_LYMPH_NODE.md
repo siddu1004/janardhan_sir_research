@@ -36,3 +36,16 @@ immune-cell colony for that severity before the overload starts.
 ## Fresh-seed scoring
 `score_fresh.py` retrains SHELM v3 exactly as `run_v3.py` (same seeds, config) and must reproduce the
 saved seed-400 scores (max abs diff reported); it then scores 430-439 with the saved 1 FA/day thresholds.
+
+## Amendment 1 (before any test on seeds 430-439)
+
+Dev finding (30-bus, cross-validated on training seeds, rows = every onset with the alarm placed 1-4
+steps before it): the declared head could not reach 0.98 adequate provisioning at any tau (0.953 at
+tau = 1e-4, with heavy over-provisioning; exact 0.88 at any lead). These rows include onsets the lymph
+node never catches (trips, outages), which the bone marrow never sees. Changes:
+1. The head is trained and tuned on the onsets SHELM actually alarms on, at SHELM's real alarm steps
+   (training-seed scores from the same retrained SHELM v3, in-sample; thresholds as saved).
+2. **Primary metric:** adequate provisioning from the **latest** lymph-node signal before onset (the bone
+   marrow rebuilds a colony in milliseconds, so it uses the newest signal). Also reported: the first
+   signal, exact class, the forecast rule, mean B-cells vs the always-emergency colony.
+3. Criteria S1-S3 unchanged (S1: adequate >= 0.95 on each grid).
