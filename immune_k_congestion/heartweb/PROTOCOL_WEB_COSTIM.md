@@ -57,3 +57,9 @@ Two changes, nothing else:
 - Test: fresh seeds 30–49, leave-one-seed-out (20 folds).
 - Primary: all-class accuracy and wind false-real rate at θ. Secondary: real-event recall (real events gated real), real-event type accuracy, AUROC.
 - Success: Co-stimulation beats Unweighted on all-class accuracy and wind false-real rate (p < 0.05), with real-event recall ≥ 0.80.
+
+## Run 2 result (calibration 100–104, test 30–49, as declared)
+
+**Declared success criteria not met.** All-class accuracy 0.741 vs 0.731 unweighted (12/6 folds, p = 0.45); wind false-real rate 0.268 vs 0.262 (p = 0.67).
+
+Reported as found, not re-scored: the calibrated thresholds (θ = 0.85 co-stimulation, 0.65 unweighted) put both modes at about the same wind false-alarm rate, and at that rate co-stimulation gates **0.971** of real events as real against **0.688** (20/20 folds, p = 8.0e-5). AUROC 0.912 vs 0.754 (20/20, p = 1.9e-6). Real-event type accuracy is unchanged (0.846). The improvement is in real-event recall at matched false alarms, which Run 2 declared only as a secondary metric; all-class accuracy is dominated by the many wind blips and was a poor primary choice. A paper may state the recall result only as secondary, with this note.

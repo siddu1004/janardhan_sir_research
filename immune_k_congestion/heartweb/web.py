@@ -283,6 +283,7 @@ class RecallResult:
     similarity: float
     real_prob: float
     matched_anchor: bool
+    best_real_kind: str = ""
 
 
 class HolographicWeb:
@@ -425,6 +426,7 @@ class HolographicWeb:
             similarity=pred_sim,
             real_prob=real_prob,
             matched_anchor=matched_anchor,
+            best_real_kind=max(REAL_KINDS, key=lambda k: combined[k]),
         )
 
     def real_energy_fraction(self) -> float:
