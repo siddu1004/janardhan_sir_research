@@ -407,7 +407,9 @@ python llm_router.py --probe           # optional: which LLM tiers are reachable
 
 ---
 
-## Writing the paper
+## The paper
+
+**Draft manuscript:** [`paper/main.pdf`](paper/main.pdf) (IEEE two-column; LaTeX source in [`paper/`](paper/)). It covers both test cases (IEEE 30-bus and IEEE 57-bus), the healing and dynamic studies, a literature review with a gap table, and 34 verified references.
 
 [`PAPER_PROMPT_ANTIGRAVITY.md`](PAPER_PROMPT_ANTIGRAVITY.md) is a self-contained brief for an AI writing assistant. It holds every final number, table, figure and caption, the method equations, the limitations and the reproducibility commands. Paste it to get an IEEE-format LaTeX draft.
 
