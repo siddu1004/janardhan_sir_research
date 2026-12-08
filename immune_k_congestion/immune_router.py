@@ -27,6 +27,7 @@ Server mode (like the SFP proxy), OpenAI-compatible, localhost only:
     GET  /v1/models | /health
 Other commands:
     python immune_router.py status        # which upstreams are configured / reachable (no AI calls)
+    python immune_router.py warm          # load the pinned local models (LM Studio, Ollama)
     python immune_router.py smoke         # one real call per role
 """
 from __future__ import annotations
@@ -44,7 +45,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DIR)
 
-from llm_router import LLMRouter, REGISTRY, detect_local_endpoints, _http_json  # noqa: E402
+from llm_router import LLMRouter, REGISTRY, _http_json  # noqa: E402
 
 
 # --------------------------------------------------------------------------- keys
@@ -77,12 +78,87 @@ def has_real_key(env_key: str) -> bool:
     return len(v) >= 16 and not any(w in v.lower() for w in ("your", "xxx", "placeholder", "changeme"))
 
 
+# --------------------------------------------------------------------------- local servers
+# One pinned model per local server: LM Studio swaps models on demand (40-70 s per swap) and Ollama
+# unloads idle models, so each server gets exactly one model and is asked to keep it loaded.
+# Measured 2026-12-08 (warm, JSON task): qwen2.5-coder-14b ~3 s, lfm2:24b ~6 s, both valid JSON.
+LOCAL_SERVERS: Dict[str, Tuple[str, str]] = {
+    "lmstudio": (os.environ.get("LMSTUDIO_URL", "http://127.0.0.1:1234/v1"),
+                 os.environ.get("LMSTUDIO_MODEL", "qwen2.5-coder-14b-instruct")),
+    "ollama": (os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
+               os.environ.get("OLLAMA_MODEL", "lfm2:24b")),
+}
+LOCAL_TIMEOUT_S = 25.0
+KEEP_LOADED_S = 1800
+
+
+def call_local(server: str, model: Optional[str], system: str, user: str, max_tokens: int,
+               json_mode: bool, timeout_s: float) -> dict:
+    """Direct call to a local LM Studio / Ollama server, asking it to keep the model loaded."""
+    base, default_model = LOCAL_SERVERS[server]
+    model = model or default_model
+    msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    t0 = time.perf_counter()
+    if server == "ollama":
+        body = {"model": model, "messages": msgs, "stream": False, "keep_alive": f"{KEEP_LOADED_S}s",
+                "options": {"temperature": 0.1, "num_predict": max_tokens}}
+        if json_mode:
+            body["format"] = "json"
+        _, _, d = _http_json(base.rstrip("/") + "/api/chat", {"Content-Type": "application/json"}, body, timeout_s)
+        text = (d.get("message") or {}).get("content", "")
+    else:
+        body = {"model": model, "messages": msgs, "temperature": 0.1, "max_tokens": max_tokens,
+                "ttl": KEEP_LOADED_S}
+        _, _, d = _http_json(base.rstrip("/") + "/chat/completions", {"Content-Type": "application/json"}, body, timeout_s)
+        served = d.get("model")
+        if served and served != model:
+            raise RuntimeError(f"{server} served '{served}' instead of '{model}'")
+        text = d["choices"][0]["message"].get("content") or ""
+    return {"provider": server, "model": model, "text": text,
+            "latency_ms": round((time.perf_counter() - t0) * 1e3, 1)}
+
+
+def local_state() -> Dict[str, dict]:
+    """Is each local server up, and is its pinned model present / loaded? (no generation)"""
+    out = {}
+    lm_base, lm_model = LOCAL_SERVERS["lmstudio"]
+    try:
+        _, _, d = _http_json(lm_base.replace("/v1", "/api/v0") + "/models", {}, None, timeout_s=2.0)
+        st = {m["id"]: m.get("state") for m in d.get("data", [])}
+        out["lmstudio"] = {"up": True, "model": lm_model, "present": lm_model in st, "loaded": st.get(lm_model) == "loaded"}
+    except Exception:  # noqa: BLE001
+        out["lmstudio"] = {"up": False, "model": lm_model}
+    ol_base, ol_model = LOCAL_SERVERS["ollama"]
+    try:
+        _, _, tags = _http_json(ol_base.rstrip("/") + "/api/tags", {}, None, timeout_s=2.0)
+        _, _, ps = _http_json(ol_base.rstrip("/") + "/api/ps", {}, None, timeout_s=2.0)
+        out["ollama"] = {"up": True, "model": ol_model,
+                         "present": any(m.get("name") == ol_model for m in tags.get("models", [])),
+                         "loaded": any(m.get("name") == ol_model for m in ps.get("models", []))}
+    except Exception:  # noqa: BLE001
+        out["ollama"] = {"up": False, "model": ol_model}
+    return out
+
+
+def warm_local(timeout_s: float = 120.0) -> Dict[str, str]:
+    """Load each pinned local model once (first load can take ~1 min) so later calls are fast."""
+    res = {}
+    for server in LOCAL_SERVERS:
+        try:
+            r = call_local(server, None, "Reply OK.", "ping", 4, False, timeout_s)
+            res[server] = f"ready ({r['latency_ms']:.0f} ms)"
+        except Exception as exc:  # noqa: BLE001
+            res[server] = f"unavailable: {type(exc).__name__}: {str(exc)[:80]}"
+    return res
+
+
 # --------------------------------------------------------------------------- roles
 
 @dataclass(frozen=True)
 class Hop:
-    provider: str            # key in llm_router.REGISTRY
-    model: Optional[str]     # None -> provider default / live local model
+    provider: str            # key in llm_router.REGISTRY, or a LOCAL_SERVERS name
+    model: Optional[str]     # None -> provider default
+    timeout_s: Optional[float] = None   # overrides the role timeout (local models are slower)
 
 
 @dataclass
@@ -94,34 +170,41 @@ class Role:
     hedge: bool = False      # run the first two healthy hops in parallel
 
 
+LM = Hop("lmstudio", None, LOCAL_TIMEOUT_S)
+OL = Hop("ollama", None, LOCAL_TIMEOUT_S)
+
 ROLES: Dict[str, Role] = {
     "edge": Role("edge", (
         Hop("groq", "qwen/qwen3.8-27b"),
         Hop("sfp_router", "omniroute/auto/best-fast"),
         Hop("gemini", "gemini-flash-lite-latest"),
         Hop("sfp_router", "sfp/light"),
-        Hop("local_llm", None),
+        LM,
+        OL,
     ), timeout_s=5.0, max_tokens=160),
     "tactical": Role("tactical", (
         Hop("groq", "qwen/qwen3.8-27b"),
         Hop("gemini", "gemini-flash-lite-latest"),
         Hop("sfp_router", "sfp/light"),
         Hop("sfp_router", "groq/qwen/qwen3.8-27b"),
-        Hop("local_llm", None),
+        LM,
+        OL,
     ), timeout_s=6.0, max_tokens=160, hedge=True),
     "virus": Role("virus", (
         Hop("gemini", "gemini-flash-latest"),
         Hop("sfp_router", "omniroute/auto/best-reasoning"),
         Hop("sfp_router", "cohere/command-a-03-2025"),
         Hop("groq", "qwen/qwen3.8-27b"),
-        Hop("local_llm", None),
+        LM,
+        OL,
     ), timeout_s=15.0, max_tokens=400),
     "auditor": Role("auditor", (
         Hop("sfp_router", "cohere/command-a-03-2025"),
         Hop("gemini", "gemini-flash-latest"),
         Hop("sfp_router", "sfp/heavy"),
         Hop("groq", "qwen/qwen3.8-27b"),
-        Hop("local_llm", None),
+        LM,
+        OL,
     ), timeout_s=15.0, max_tokens=400),
 }
 
@@ -244,14 +327,19 @@ class ImmuneRouter:
         return r
 
     def _default_call(self, provider, model, system, user, max_tokens, json_mode, timeout_s):
+        if provider in LOCAL_SERVERS:
+            return call_local(provider, model, system, user, max_tokens, json_mode, timeout_s)
         return self._inner_router(timeout_s).call_provider(
             provider, system, user, model=model, temperature=0.1, max_tokens=max_tokens, json_mode=json_mode)
 
     @staticmethod
     def _key(hop: Hop) -> str:
-        return f"{hop.provider}:{hop.model or 'auto'}"
+        model = hop.model or (LOCAL_SERVERS[hop.provider][1] if hop.provider in LOCAL_SERVERS else "auto")
+        return f"{hop.provider}:{model}"
 
     def _usable(self, hop: Hop) -> bool:
+        if hop.provider in LOCAL_SERVERS:
+            return self.breaker.available(self._key(hop))
         spec = REGISTRY.get(hop.provider)
         if spec is None:
             return False
@@ -262,10 +350,11 @@ class ImmuneRouter:
     def _try(self, hop: Hop, role: Role, system: str, user: str, json_mode: bool,
              validate: Optional[Callable[[dict], bool]]) -> dict:
         key = self._key(hop)
-        local = hop.provider in ("local_llm", "sfp_router")
+        local = hop.provider in LOCAL_SERVERS or hop.provider == "sfp_router"
         t0 = time.perf_counter()
         try:
-            res = self._call(hop.provider, hop.model, system, user, role.max_tokens, json_mode, role.timeout_s)
+            res = self._call(hop.provider, hop.model, system, user, role.max_tokens, json_mode,
+                             hop.timeout_s or role.timeout_s)
             text = (res.get("text") or "").strip()
             if not text:
                 raise RuntimeError("empty reply")
@@ -343,12 +432,11 @@ class ImmuneRouter:
             sfp_ok = code == 200
         except Exception:  # noqa: BLE001
             pass
-        locals_ = [e[0] for e in detect_local_endpoints() if e[0] in ("lmstudio", "ollama")]
         return {
             "env_files": self.env_files,
             "keys": {p: has_real_key(REGISTRY[p].env_key) for p in ("groq", "gemini")},
             "sfp_proxy": sfp_ok,
-            "local_llm": locals_,
+            "local": local_state(),
             "roles": {n: [self._key(h) for h in r.chain] for n, r in self.roles.items()},
             "breaker": self.breaker.snapshot(),
             "stats": dict(self.stats),
@@ -406,6 +494,7 @@ def serve(port: int = 8790, router: Optional[ImmuneRouter] = None) -> None:
             except Exception as exc:  # noqa: BLE001
                 return self._send(500, {"error": f"{type(exc).__name__}: {str(exc)[:200]}"})
 
+    threading.Thread(target=warm_local, daemon=True).start()   # load local models in the background
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
     print(f"Immune router on http://127.0.0.1:{port}/v1  (roles: {', '.join(rt.roles)})", flush=True)
     srv.serve_forever()
@@ -425,6 +514,8 @@ if __name__ == "__main__":
     if cmd == "serve":
         p = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8790
         serve(p)
+    elif cmd == "warm":
+        print(json.dumps(warm_local(), indent=2))
     elif cmd == "smoke":
         _smoke(ImmuneRouter())
     else:
