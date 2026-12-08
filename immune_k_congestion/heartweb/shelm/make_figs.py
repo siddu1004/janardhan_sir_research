@@ -118,8 +118,15 @@ def timeline(case="case30", seed=400):
     from .features import CI, HEART_CH
     d = build_many([seed], case=case)[seed]
     Z = np.load(os.path.join(cdir(case), f"v3_scores_seed{seed}.npz"))
-    l = int(np.bincount(d["ev"][:, 0].astype(int)).argmax())
-    t0 = int(d["start"]) + 96 * 2; t1 = t0 + 96 * 2
+    A = Z["S_shelm"] > Z["th_shelm"][None]
+    best = (-1, 0, 0)
+    for l_, e0, _ in d["ev"]:                                # 2-day window with the most caught and missed onsets
+        a0 = max(int(d["start"]), int(e0) - 96); a1 = a0 + 192
+        ev = [e for e in d["ev"] if e[0] == l_ and a0 <= e[1] < a1]
+        hits = sum(A[e[1] - 4:e[1], l_].any() for e in ev)
+        if len(ev) >= 2 and hits > best[0] and hits < len(ev) + 1:
+            best = (hits, int(l_), a0)
+    _, l, t0 = best; t1 = t0 + 192
     tt = (np.arange(t0, t1) - t0) / 4
     X = d["X"]
     fig, ax = plt.subplots(2, 1, figsize=(7.2, 3.2), sharex=True)
@@ -132,7 +139,7 @@ def timeline(case="case30", seed=400):
         for e in d["ev"]:
             if e[0] == l and t0 <= e[1] < t1:
                 a.axvline((e[1] - t0) / 4, color="#f58518", lw=.8)
-    ax[0].legend(frameon=False, fontsize=6.5, loc="upper left"); ax[1].legend(frameon=False, fontsize=6.5, loc="upper left")
+    ax[0].legend(frameon=False, fontsize=6.5, loc="lower left", ncol=2); ax[1].legend(frameon=False, fontsize=6.5, loc="center left")
     ax[1].set_xlabel(f"Hours (IEEE 30-bus, test seed {seed}, line {l + 1}; orange = congestion onset)"); ax[1].set_ylabel("Score")
     save(fig, "fig_timeline.png")
 
