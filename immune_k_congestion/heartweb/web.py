@@ -433,7 +433,9 @@ def _eval_packets(sim: Dict, events: List[Event], basis: GraphBasis) -> List[Tup
         dur = max(1, ev.end - ev.start)
         obs_t = min(ev.end - 1, ev.start + min(dur - 1, 2))
         if obs_t < len(sim["t_hours"]):
-            out.append((ev, build_step_packet(sim, obs_t, basis, persist_steps=min(dur, 4))))
+            # persistence must be measured causally at obs_t; passing the true event
+            # duration here leaked the label (wind is 1 step by construction)
+            out.append((ev, build_step_packet(sim, obs_t, basis, persist_steps=None)))
     return out
 
 
