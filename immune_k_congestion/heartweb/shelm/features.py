@@ -10,7 +10,8 @@ PERIODS = (96, 48, 32, 24)                 # steps: 24 h, 12 h, 8 h, 6 h load-rh
 PHASOR_CH = ("L_now", "L_heart", "sys_load")
 LAMBDA = float(np.exp(-1.0 / 192))         # 2-day exponential window for the sliding DFT
 E_ON = 0.85                                # persistence counter threshold on the energy E
-CI = {c: i for i, c in enumerate(CHANNELS)}
+FEAT_CH = CHANNELS + ("nbr_heart",)        # model inputs: cached channels + neighbour forecast
+CI = {c: i for i, c in enumerate(FEAT_CH)}
 HEART_CH = ("L_heart1", "L_heart2", "L_heart3", "L_heart")
 
 
@@ -64,12 +65,38 @@ def ignore(d) -> np.ndarray:
     return fut & (d["y"] == 0)
 
 
-def pack(ds: dict, seeds, stats=None, use_heart=True):
+_ADJ = {}
+
+
+def line_adjacency(case: str):
+    """Boolean (nl, nl): lines that share a bus (self excluded)."""
+    if case not in _ADJ:
+        from heartweb.body import grid_case
+        br = grid_case(case)[0]["branch"][:, :2].astype(int)
+        A = (br[:, None, 0] == br[None, :, 0]) | (br[:, None, 0] == br[None, :, 1]) | \
+            (br[:, None, 1] == br[None, :, 0]) | (br[:, None, 1] == br[None, :, 1])
+        np.fill_diagonal(A, False)
+        _ADJ[case] = A
+    return _ADJ[case]
+
+
+def add_nbr(X: np.ndarray, case: str = "case30", on: bool = True) -> np.ndarray:
+    """Append nbr_heart: max heart forecast (any horizon) over lines sharing a bus. Zeros when off."""
+    if not on:
+        return np.concatenate([X, np.zeros(X.shape[:2] + (1,), X.dtype)], -1)
+    hm = X[:, :, [CI[c] for c in HEART_CH]].max(-1)              # (T, nl)
+    A = line_adjacency(case)
+    nb = np.where(A[None], hm[:, None, :], -np.inf).max(-1)
+    nb = np.where(np.isfinite(nb), nb, 0.0)
+    return np.concatenate([X, nb[..., None].astype(X.dtype)], -1)
+
+
+def pack(ds: dict, seeds, stats=None, use_heart=True, case="case30", nbr=False):
     """Stack seeds into sequence tensors of shape (seeds*lines, T, ...)."""
     Xs, Zs, Es, Ts, ys, tt, ms, mt, ws, li = [], [], [], [], [], [], [], [], [], []
     for s in seeds:
         d = ds[s]
-        X = d["X"].copy()
+        X = add_nbr(d["X"], case, nbr and use_heart)
         if not use_heart:
             for c in HEART_CH:
                 X[:, :, CI[c]] = X[:, :, CI["L_now"]]

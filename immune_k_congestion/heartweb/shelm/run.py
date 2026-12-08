@@ -155,7 +155,8 @@ def report(ds, scores, info, models, evals, test: bool):
         from .online import latency
         model, stv = models["SHELM"]
         s = tst[0]
-        X = ds[s]["X"].copy()
+        from .features import add_nbr
+        X = add_nbr(ds[s]["X"], on=False)
         on, med, p99 = latency(model, stv, X)
         m = mask(ds[s])
         diff = np.abs(on[m] - scores["SHELM"][s][m]).max()

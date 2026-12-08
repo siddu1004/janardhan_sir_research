@@ -79,13 +79,13 @@ def loss_fn(model, B, cfg, prior):
 
 DEFAULT = dict(kind="shelm", epochs=60, bs=64, lr=0.02, pos_w=20.0, wind_w=2.0, lead_w=0.05, l1=1e-4,
                pu=False, pu_frac=0.5, mil=False, opt="adam", frac_beta=0.9, adv_eps=0.0, patience=12, seed=0,
-               use_gate=True, use_frac=True, use_phasor=True)
+               use_gate=True, use_frac=True, use_phasor=True, core="linear")
 
 
 def build_model(cfg, n_lines, n_phasor):
     if cfg["kind"] == "gru":
         return GRUBase()
-    return SHELM(n_lines, n_phasor, cfg["use_gate"], cfg["use_frac"], cfg["use_phasor"])
+    return SHELM(n_lines, n_phasor, cfg["use_gate"], cfg["use_frac"], cfg["use_phasor"], cfg["core"])
 
 
 def fit(Ptr, Pva, cfg_over=None, verbose=True):

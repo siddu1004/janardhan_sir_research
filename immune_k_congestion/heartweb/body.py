@@ -33,7 +33,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-from loadflow_nr import load_case30, prepare_network, run_pf, PowerFlowError  # noqa: E402
+from loadflow_nr import load_case30, load_case57, load_case118, prepare_network, run_pf, PowerFlowError  # noqa: E402
 from congestion import PAPER_COST, make_outage_case  # noqa: E402
 
 STEP_MIN = 15
@@ -125,7 +125,7 @@ def economic_dispatch(demand: float, coeffs, pmin: np.ndarray, pmax: np.ndarray,
     """Equal incremental cost (quadratic costs), limits respected, network ignored."""
     a = np.array([c[0] for c in coeffs])
     b = np.array([c[1] for c in coeffs])
-    lo, hi = 0.0, 200.0
+    lo, hi = 0.0, 1000.0
     pg = np.zeros(len(a))
     for _ in range(80):
         lam = 0.5 * (lo + hi)
@@ -165,6 +165,21 @@ class BodyConfig:
     n_outage: int = 3
     n_trip: int = 2
     loss_guess: float = 0.03
+    case: str = "case30"              # case30 | case57 | case118 (SHELM v3: other test systems)
+
+
+_CASES: Dict[str, tuple] = {}
+
+
+def grid_case(name: str = "case30"):
+    """(case, quadratic cost coefficients, safe outage lines); cached per process.
+    case30 uses the paper's Table 1 costs; 57/118 use their PyPower gencost (c2 floored at 1e-6)."""
+    if name not in _CASES:
+        case = {"case30": load_case30, "case57": load_case57, "case118": load_case118}[name]()
+        coeffs = PAPER_COST if name == "case30" else [(max(a, 1e-6), b, c) for a, b, c in case["coeffs"]]
+        _CASES[name] = (case, coeffs, _safe_outage_lines(case))
+    case, coeffs, safe = _CASES[name]
+    return {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in case.items()}, coeffs, safe
 
 
 def _safe_outage_lines(case) -> List[int]:
@@ -213,7 +228,7 @@ def schedule_events(cfg: BodyConfig, case, rng: np.random.Generator) -> List[Eve
         s = int(rng.integers(0, T - 12))
         ev.append(Event("demand_spike", s, s + int(rng.integers(4, 13)), int(rng.choice(load_buses)),
                         float(rng.uniform(0.20, 0.35)), True))
-    safe = _safe_outage_lines(case)
+    safe = grid_case(cfg.case)[2]
     for _ in range(cfg.n_outage):
         s = int(rng.integers(0, T - 24))
         ev.append(Event("line_outage", s, s + int(rng.integers(8, 25)), int(rng.choice(safe)), 0.0, True))
@@ -229,7 +244,7 @@ def schedule_events(cfg: BodyConfig, case, rng: np.random.Generator) -> List[Eve
 
 def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
     rng = np.random.default_rng(cfg.seed)
-    case = load_case30()
+    case, coeffs, _ = grid_case(cfg.case)
     nb, ng, nl = len(case["bus"]), len(case["gen"]), len(case["branch"])
     areas = find_areas(case, 3)
     base_pd, base_qd = case["bus"][:, 2].copy(), case["bus"][:, 3].copy()
@@ -302,7 +317,7 @@ def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
             nets[key] = (c_t, prepare_network(c_t))
         c_t, net = nets[key]
         online = c_t["gen"][:, 7] > 0
-        pg = economic_dispatch(Pd[t].sum() * (1 + cfg.loss_guess), PAPER_COST, pmin, pmax, online)
+        pg = economic_dispatch(Pd[t].sum() * (1 + cfg.loss_guess), coeffs, pmin, pmax, online)
         try:
             r = run_pf(c_t, pg=pg, pd_override=Pd[t], qd_override=Qd[t], net=net, V_init=V_prev,
                        return_jacobian=True)

@@ -9,7 +9,7 @@ import time
 
 import numpy as np
 
-from .data import CHANNELS
+from .features import FEAT_CH as CHANNELS
 from .features import PERIODS, PHASOR_CH, LAMBDA, E_ON, CI, HEART_CH
 from .model import GL_CH, J, gl_kernel
 from .data import H

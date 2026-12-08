@@ -178,8 +178,9 @@ class HeartForecaster(Forecaster):
 class PulseChecker:
     """Economic dispatch + AC power flow on a forecast load, with the topology known at step s."""
 
-    def __init__(self, line_limit: float = 30.0, loss_guess: float = 0.03):
-        self.case = load_case30()
+    def __init__(self, line_limit: float = 30.0, loss_guess: float = 0.03, case_name: str = "case30"):
+        from heartweb.body import grid_case
+        self.case, self.coeffs, _ = grid_case(case_name)
         self.line_limit = line_limit
         self.loss_guess = loss_guess
         self.nets: Dict[tuple, tuple] = {}
@@ -199,7 +200,7 @@ class PulseChecker:
     def max_loading(self, pd, qd, line_out, gen_on) -> float:
         c, net = self._net(line_out, gen_on)
         online = c["gen"][:, 7] > 0
-        pg = economic_dispatch(pd.sum() * (1 + self.loss_guess), PAPER_COST, self.pmin, self.pmax, online)
+        pg = economic_dispatch(pd.sum() * (1 + self.loss_guess), self.coeffs, self.pmin, self.pmax, online)
         try:
             r = run_pf(c, pg=pg, pd_override=pd, qd_override=qd, net=net, V_init=self.V_prev)
         except PowerFlowError:

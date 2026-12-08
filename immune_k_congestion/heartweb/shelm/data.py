@@ -43,12 +43,16 @@ def _flows(sim):
     return np.maximum(np.abs(sim["Pf"]), np.abs(sim["Pt"]))
 
 
-def ratings() -> np.ndarray:
-    path = os.path.join(CACHE, "ratings.npy")
+def cdir(case: str = "case30") -> str:
+    return CACHE if case == "case30" else os.path.join(CACHE, case)
+
+
+def ratings(case: str = "case30") -> np.ndarray:
+    path = os.path.join(cdir(case), "ratings.npy")
     if os.path.exists(path):
         return np.load(path)
-    os.makedirs(CACHE, exist_ok=True)
-    sim = simulate(BodyConfig(seed=RATING_SEED, days=DAYS), verbose=False)
+    os.makedirs(cdir(case), exist_ok=True)
+    sim = simulate(BodyConfig(seed=RATING_SEED, days=DAYS, case=case), verbose=False)
     q = np.quantile(_flows(sim), 0.99, axis=0)
     u = np.random.default_rng(12345).uniform(0.96, 1.10, size=q.shape)
     r = np.where(q < 5.0, 30.0, q * u)
@@ -62,7 +66,7 @@ class LinePulse(PulseChecker):
     def flows(self, pd, qd, line_out, gen_on):
         c, net = self._net(line_out, gen_on)
         online = c["gen"][:, 7] > 0
-        pg = economic_dispatch(pd.sum() * (1 + self.loss_guess), PAPER_COST, self.pmin, self.pmax, online)
+        pg = economic_dispatch(pd.sum() * (1 + self.loss_guess), self.coeffs, self.pmin, self.pmax, online)
         try:
             r = run_pf(c, pg=pg, pd_override=pd, qd_override=qd, net=net, V_init=self.V_prev)
         except PowerFlowError:
@@ -80,7 +84,7 @@ def heart_line_forecast(sim, rating, start) -> np.ndarray:
     Pd, Qd = sim["Pd"], sim["Qd"]
     T, nl = Pd.shape[0], rating.size
     fc = HeartForecaster(sim["areas"])
-    pc = LinePulse(line_limit=30.0, loss_guess=sim["_config"].loss_guess)
+    pc = LinePulse(line_limit=30.0, loss_guess=sim["_config"].loss_guess, case_name=sim["_config"].case)
     out = np.full((T, nl, H), np.nan)
     for s in range(T):
         fc.observe(s, Pd, Qd)
@@ -114,12 +118,12 @@ def episodes(over: np.ndarray):
     return np.array(ev, dtype=int).reshape(-1, 3)
 
 
-def build(seed: int) -> Dict[str, np.ndarray]:
-    path = os.path.join(CACHE, f"seed{seed}.npz")
+def build(seed: int, case: str = "case30") -> Dict[str, np.ndarray]:
+    path = os.path.join(cdir(case), f"seed{seed}.npz")
     if os.path.exists(path):
         return dict(np.load(path, allow_pickle=True))
-    rating = ratings()
-    sim = simulate(BodyConfig(seed=seed, days=DAYS), verbose=False)
+    rating = ratings(case)
+    sim = simulate(BodyConfig(seed=seed, days=DAYS, case=case), verbose=False)
     T = sim["Pd"].shape[0]
     start = WARMUP_DAYS * STEPS_PER_DAY
     L = _flows(sim) / rating
@@ -156,18 +160,18 @@ def build(seed: int) -> Dict[str, np.ndarray]:
             wind[e.start:e.end + 1] = True
     d = dict(X=X, y=y, tte=tte, over=over, ev=ev, wind=wind, start=np.int64(start),
              line_out=sim["line_out"], seed=np.int64(seed))
-    os.makedirs(CACHE, exist_ok=True)
+    os.makedirs(cdir(case), exist_ok=True)
     np.savez_compressed(path, **d)
     return d
 
 
-def build_many(seeds, procs: int = 4):
-    ratings()
-    todo = [s for s in seeds if not os.path.exists(os.path.join(CACHE, f"seed{s}.npz"))]
+def build_many(seeds, procs: int = 4, case: str = "case30"):
+    ratings(case)
+    todo = [s for s in seeds if not os.path.exists(os.path.join(cdir(case), f"seed{s}.npz"))]
     if todo:
         with Pool(procs) as p:
-            p.map(build, todo)
-    return {s: build(s) for s in seeds}
+            p.starmap(build, [(s, case) for s in todo])
+    return {s: build(s, case) for s in seeds}
 
 
 if __name__ == "__main__":

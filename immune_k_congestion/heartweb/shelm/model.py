@@ -15,7 +15,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .data import CHANNELS, H
+from .data import H
+from .features import FEAT_CH as CHANNELS
 
 GL_CH = ("L_now", "L_heart", "L_heart1", "sys_load", "L_bus_from")
 J = 96
@@ -30,8 +31,9 @@ def gl_kernel(alpha: torch.Tensor, J: int = J) -> torch.Tensor:
 
 
 class SHELM(nn.Module):
-    def __init__(self, n_lines: int, n_phasor: int, use_gate=True, use_frac=True, use_phasor=True):
+    def __init__(self, n_lines: int, n_phasor: int, use_gate=True, use_frac=True, use_phasor=True, core="linear"):
         super().__init__()
+        self.core = core
         C = len(CHANNELS)
         self.use_gate, self.use_frac, self.use_phasor = use_gate, use_frac, use_phasor
         self.gl_idx = [CHANNELS.index(c) for c in GL_CH]
@@ -47,6 +49,8 @@ class SHELM(nn.Module):
         self.log_kappa = nn.Parameter(torch.tensor(math.log(0.05)))
         self.log_T0 = nn.Parameter(torch.tensor(math.log(1.0)))
         self.lead = nn.Linear(C + K + n_phasor, 1)
+        if core == "mlp":                                  # small nonlinear core on the same features
+            self.mlp = nn.Sequential(nn.Linear(C + K + n_phasor, 16), nn.Tanh(), nn.Linear(16, 1))
 
     def alpha(self):
         return 0.95 * torch.tanh(self.alpha_raw)
@@ -71,6 +75,8 @@ class SHELM(nn.Module):
         if not self.use_phasor:
             ph = torch.zeros_like(ph)
         core = (ph * self.w).sum(-1) + (D * self.v).sum(-1) + (Xn * self.u).sum(-1)
+        if self.core == "mlp":
+            core = core + self.mlp(torch.cat([Xn, D, ph], -1)).squeeze(-1)
         G = self.gate(E, Tp, line)
         logit = self.b + G * core + (1 - G) * self.c0
         lead = 1 + (H - 1) * torch.sigmoid(self.lead(torch.cat([Xn, D, ph], -1)).squeeze(-1))
