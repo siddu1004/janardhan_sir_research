@@ -49,9 +49,35 @@ def feat(d, ta, l, rate):
     return f
 
 
-def rule(d, ta, rate):
-    """Baseline (first priming study): class from the max-over-horizons heart forecast."""
-    return label(d["X"][ta, :, [CI[c] for c in HEART_CH]].max(0), rate)
+def rule(d, ta, rate, margin=0.0):
+    """Class from the worst of measured loading and all heart forecasts, inflated by a safety margin."""
+    F = np.maximum(d["X"][ta, :, [CI[c] for c in HEART_CH]].max(0), d["X"][ta, :, CI["L_now"]])
+    return label(F * (1 + margin), rate)
+
+
+MARGINS = (0.0, 0.005, 0.01, 0.015, 0.02, 0.03, 0.05, 0.08)
+
+
+def choose_margin(case):
+    """Smallest margin whose adequate provisioning from the latest signal on training seeds is >= TARGET."""
+    ds = build_many(TRAIN, case=case); rate = ratings(case)
+    rec = []
+    for s in TRAIN:
+        d = ds[s]; T = d["X"].shape[0]; s0 = int(d["start"])
+        Z = np.load(os.path.join(cdir(case), f"v3_scores_seed{s}.npz"))
+        A = (Z["S_shelm"] > Z["th_shelm"][None]) & mask(d)
+        for l, t0, _ in d["ev"]:
+            if t0 - H < s0 or t0 >= T - H or not A[t0 - H:t0, l].any():
+                continue
+            ta = t0 - H + int(np.flatnonzero(A[t0 - H:t0, l])[-1])
+            y = label(d["X"][t0, :, CI["L_now"]], rate)
+            rec.append([y] + [rule(d, ta, rate, m) for m in MARGINS])
+    rec = np.array(rec)
+    for j, m in enumerate(MARGINS):
+        if np.mean(rec[:, j + 1] >= rec[:, 0]) >= TARGET:
+            print(f"{case}: margin {m} (train adequate {np.mean(rec[:, j + 1] >= rec[:, 0]):.3f}, n {len(rec)})")
+            return m
+    return MARGINS[-1]
 
 
 def rows(case, seeds):
@@ -130,7 +156,8 @@ def evaluate(case, clf, seeds):
             row = [s, y]
             for ta in (w[-1], w[0]):                 # latest signal before onset (primary), first signal
                 P = np.zeros((1, 4)); P[:, clf.classes_] = clf.predict_proba(np.array([feat(d, ta, l, rate)], float))
-                row += [rule(d, ta, rate), int(decide(P, TAU)[0]), int(P.argmax())]
+                rm = rule(d, ta, rate, MARGIN)
+                row += [rule(d, ta, rate), int(decide(P, TAU)[0]), int(P.argmax()), rm, max(rm, int(P.argmax()))]
             out.append(tuple(row))
     return np.array(out)
 
@@ -141,6 +168,7 @@ if __name__ == "__main__":
         dev(case); sys.exit()
     clf = train(case)
     TAU = float(np.load(os.path.join(cdir(case), "severity_tau.npy")))
+    MARGIN = choose_margin(case)
     if "--test" in sys.argv:
         from heartweb.body import grid_case
         nb = len(grid_case(case)[0]["bus"])
@@ -148,9 +176,13 @@ if __name__ == "__main__":
                  2: BM.dispense_colony(nb, 1, 2, 1.1, 20.0, 1.0).bcell_workers,
                  3: BM.dispense_colony(nb, 1, 5, 1.8, 100.0, 1.0).bcell_workers}
         r = evaluate(case, clf, TEST)
-        y, rl, ln, am = r[:, 1], r[:, 2], r[:, 3], r[:, 4]
-        first = dict(first_signal_learned_adequate=np.mean(r[:, 6] >= y), first_signal_learned_exact=np.mean(r[:, 6] == y),
-                     first_signal_rule_adequate=np.mean(r[:, 5] >= y))
+        y, rl, ln, am, rm, hy = r[:, 1], r[:, 2], r[:, 3], r[:, 4], r[:, 5], r[:, 6]
+        per_m = [np.mean(rm[r[:, 0] == s] >= y[r[:, 0] == s]) for s in TEST]
+        first = dict(margin=MARGIN, margin_adequate=np.mean(rm >= y), margin_adequate_min_seed=min(per_m),
+                     margin_exact=np.mean(rm == y), hybrid_adequate=np.mean(hy >= y), hybrid_exact=np.mean(hy == y),
+                     cells_margin=np.mean([cells[c] for c in rm]), cells_hybrid=np.mean([cells[c] for c in hy]),
+                     first_signal_margin_adequate=np.mean(r[:, 10] >= y), first_signal_margin_exact=np.mean(r[:, 10] == y),
+                     first_signal_rule_adequate=np.mean(r[:, 7] >= y))
         per = [np.mean(ln[r[:, 0] == s] >= y[r[:, 0] == s]) for s in TEST]
         row = dict(case=case, n=len(r), tau=TAU, rule_exact=np.mean(rl == y), rule_adequate=np.mean(rl >= y),
                    argmax_exact=np.mean(am == y), learned_exact=np.mean(ln == y), learned_adequate=np.mean(ln >= y),

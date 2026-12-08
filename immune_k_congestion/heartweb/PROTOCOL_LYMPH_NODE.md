@@ -49,3 +49,13 @@ node never catches (trips, outages), which the bone marrow never sees. Changes:
    marrow rebuilds a colony in milliseconds, so it uses the newest signal). Also reported: the first
    signal, exact class, the forecast rule, mean B-cells vs the always-emergency colony.
 3. Criteria S1-S3 unchanged (S1: adequate >= 0.95 on each grid).
+
+## Amendment 2 (before any test on seeds 430-439)
+
+Dev on primed onsets (30-bus, training seeds, latest signal): the tree head with tau fell below the
+plain forecast rule (rule adequate 0.977, exact 0.821; tree at the tau that met 0.98 on CV: exact 0.20).
+Adding a safety margin to the rule (loadings x (1 + m) before classifying) gave adequate 0.994 at m = 1%.
+**Primary decision:** the safety-margin rule, m = smallest value in {0, 0.5, 1, 1.5, 2, 3, 5, 8}% with
+adequate provisioning >= 0.98 from the latest signal on training seeds 200-219, chosen per grid.
+Also reported: hybrid = max(margin rule, tree argmax); the tree head; the plain rule; first signal.
+S1 (adequate >= 0.95 per grid, primary decision) and S2 (fewer B-cells than always-emergency) unchanged.
