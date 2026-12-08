@@ -1,0 +1,311 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% ---- numbers filled from result files by immune_k_congestion/heartweb/shelm/fill_numbers.py ----
+\input{numbers}
+
+\begin{document}
+
+\title{A Lymph Node for the Grid: Learning to Predict Congestion and Prime Immune-KS Before Lines Overload}
+
+\author{Vanguri~Satya~Sai~Siddardh and N.~Janarthanan%
+\thanks{V.~S.~S.~Siddardh is a third-year B.Tech.\ student (Roll No.\ CB.EN.U4EEE24152) and N.~Janarthanan is an Assistant Professor (Sr.~Gr.), both with the Department of Electrical and Electronics Engineering, Amrita School of Engineering, Coimbatore, Amrita Vishwa Vidyapeetham, India. Corresponding author: N.~Janarthanan (e-mail: n\_janarthanan@cb.amrita.edu).}}
+
+\maketitle
+
+\begin{abstract}
+Corrective congestion management acts after a line is already overloaded. This paper adds the missing organ to the Immune-KS congestion manager: a \emph{lymph node} that learns to predict which line will congest within the next hour and primes the \emph{bone marrow} to produce the right immune colony before the overload begins. The lymph node is SHELM, a small, interpretable learner built on a physics forecast (AC power flow at 15--60~min horizons). It has three layers: a sliding-DFT phasor encoder of the daily load rhythm, an energy gate modelled on the photoelectric effect (a per-line learned ``work function'' below which no alarm can be raised), and a Gr\"unwald--Letnikov fractional memory. It is trained with an episode-level multiple-instance loss and thresholded by a per-line alarm-budget allocator. The alarm carries three things to the bone marrow: which line, how soon, and how severe. Two further mechanisms close the loop. \emph{Dendritic memory} stops Immune-KS from re-presenting a congestion pattern it has already cured, and an \emph{intensity dimmer} scales the preventive redispatch with alarm strength. All protocols were committed before their test seeds were run. On synthetic IEEE 30-, 57- and 118-bus systems (30 test seeds each, one false alarm per day), SHELM warns of 0.751, 0.594 and 0.629 of congestion onsets on the right line 15--60~min ahead. That beats the AC forecast alone (0.707, 0.476, 0.502) and the forecast with the same per-line allocator (0.722, 0.539, 0.610), with Holm-corrected $p \le 2.3\times10^{-5}$ on every system. A system-level warning (any line) reaches 0.838, 0.818 and 0.911. When primed, the bone marrow has a mean lead of 40--45~min. A severity head chosen to never under-produce gives adequate colonies for \sevAdA, \sevAdB{} and \sevAdC{} of primed onsets on fresh seeds. In closed loop on the 57-bus system, SHELM-triggered Immune-KS cuts overload energy from 551 to 443~MWh per week against reactive Immune-KS (10/0 seeds, $p = 0.002$). Dendritic memory reduces solver presentations without added overload, and the full system needs about a third of the solver calls of solving at every step. Trips and outages inside the warning hour stay unpredictable from load data and bound the recall of any load-based predictor.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Artificial immune systems, congestion forecasting, fractional calculus, multiple-instance learning, preventive redispatch, power-system machine learning.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+
+\IEEEPARstart{T}{ransmission} congestion is usually handled correctively: a line exceeds its rating and an optimiser computes a redispatch that removes the overload~\cite{kumar2005survey,talukdar2005}. Our companion work, Immune-KS~\cite{siddardh2026immuneks}, made that corrective step exact and fast. It uses AC Newton--Raphson sensitivities, a linear program and a trust-region quadratic program, an AC feasibility check of every candidate, and a cosine-gated memory of past cures. Its bone marrow sizes the cell colony to the severity it sees. It also showed that \emph{anticipation} is the main source of gain in a dynamic setting: a Kalman-forecast executor cut forward overload by 80\% against reactive particle-swarm optimisation~\cite{siddardh2026immuneks}. The executor still decided \emph{when} to act with a hand-set rule on one forecast.
+
+This paper replaces that rule with a learned organ. In the body, antigen reaches a lymph node, where it is recognised. The lymph node then signals the bone marrow to produce the cells needed, before the infection spreads. We build the grid analogue:
+\begin{enumerate}
+\item a \textbf{heart}, an AC power-flow forecast of every line's loading at 15, 30, 45 and 60~min;
+\item a \textbf{lymph node} (SHELM), a learner that turns the forecast and the measured state into a per-line probability that congestion starts on that line within the next hour;
+\item a \textbf{priming signal}: which line, how soon, how severe. The bone marrow uses it to produce an Immune-KS colony of the right size ahead of time;
+\item \textbf{dendritic memory}: a pattern already cured is not presented to the solver again;
+\item an \textbf{intensity dimmer}: the gate decides \emph{whether} to act and the alarm intensity decides \emph{how much}, following the photoelectric analogy~\cite{einstein1905}.
+\end{enumerate}
+
+\textbf{Contributions.} (i)~SHELM, an interpretable predictor (phasor encoder, photoelectric energy gate, fractional memory) trained with an episode-level loss and a per-line alarm-budget allocator. It beats an AC power-flow forecast with the same allocator on three IEEE systems. (ii)~A lymph-node-to-bone-marrow priming signal with a severity head designed never to under-produce, evaluated on fresh seeds. (iii)~A closed-loop study of SHELM with Immune-KS, with a do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (iv)~A complete record of what failed, including two pre-declared criteria that were not met.
+
+All data are synthetic, and we say so throughout. No number in this paper was typed by hand; each comes from a script in the public repository.
+
+% =====================================================================
+\section{Related Work}
+
+Congestion management by redispatch is surveyed in~\cite{kumar2005survey}; swarm and multi-agent approaches include~\cite{dutta2008pso,mcarthur2007mas,varghese2025}, and immune-inspired optimisation~\cite{decastro2002ais,decastro2002clonalg,panigrahi2007clonal}. Preventive, security-constrained formulations~\cite{capitanescu2011scopf} act on contingency lists rather than on a forecast of when a specific line will congest. Learning-based congestion forecasting is usually posed as step-wise classification and scored by step accuracy, which rewards long overloads and ignores lead time. We instead score \emph{events}: an onset is caught only if the right line is warned 15--60~min ahead, and every false alarm is counted. Our loss follows the multiple-instance view~\cite{dietterich1997mil}: one alarm anywhere in a warning window is a catch. The positive-only route uses non-negative PU learning~\cite{kiryo2017nnpu}, and the memory layer uses the Gr\"unwald--Letnikov operator~\cite{podlubny1999}. The recurrent baseline is a GRU~\cite{cho2014gru}, and the tree baseline is gradient boosting~\cite{friedman2001gbm}.
+
+% =====================================================================
+\section{System}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, every node/.style={font=\footnotesize},
+  box/.style={draw, rounded corners, align=center, minimum width=19mm, minimum height=8mm},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, fill=blue!8] (heart) {Heart\\AC forecast\\15--60 min};
+\node[box, fill=red!10, right=of heart] (lymph) {Lymph node\\SHELM};
+\node[box, fill=orange!12, right=of lymph] (bm) {Bone marrow\\colony size};
+\node[box, fill=green!10, below=of bm] (iks) {Immune-KS\\redispatch};
+\node[box, fill=violet!10, below=of lymph] (dc) {Dendritic\\memory};
+\node[box, fill=gray!10, below=of heart] (grid) {Grid\\(AC power flow)};
+\draw[arr] (grid) -- node[left]{state} (heart);
+\draw[arr] (heart) -- (lymph);
+\draw[arr] (lymph) -- node[above]{prime} (bm);
+\draw[arr] (bm) -- (iks);
+\draw[arr] (lymph) -- node[left]{antigen} (dc);
+\draw[arr] (dc) -- node[below]{new only} (iks);
+\draw[arr] (iks.south) |- ++(0,-3mm) -| node[pos=0.25, below]{dispatch $\times\,\alpha(I)$} (grid.south);
+\end{tikzpicture}
+\caption{The organs. The heart forecasts line loading; the lymph node (SHELM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Heart: physics forecast}
+The heart fits each bus's daily and weekly load rhythm with a drift term on the past seven days. It runs an AC power flow of the forecast load at $t+15$, $30$, $45$ and $60$~min, giving forecast loadings $\hat L_{\ell,h}$ (flow over rating) per line $\ell$ and horizon $h$.
+
+\subsection{Lymph node: SHELM}
+For each line and step, SHELM reads 14 channels. These are the measured loading and its change; the four forecast loadings; the stress at the line's end buses; system load; minimum voltage; the smallest singular value of the power-flow Jacobian (voltage stress); topology flags; and a neighbour forecast. Its logit is
+\begin{equation}
+z_{\ell t} = b + G_{\ell t}\, c_{\ell t} + (1-G_{\ell t})\,c_0,
+\end{equation}
+with three layers.
+
+\emph{L1 phasor encoder.} A recursive sliding DFT with a two-day exponential window tracks the 24, 12, 8 and 6~h harmonics $m_{k}$ of the measured loading, the 1~h forecast and system load. Each is rotated to $t+1$~h. The readout is $\sum_k w_k |m_k|\cos(\arg m_k-\phi_k)$ with a learned phase $\phi_k$, so it costs O(1) per step.
+
+\emph{L2 photoelectric energy gate.} Light ejects electrons only above a material's work function, however bright it is~\cite{einstein1905}. By analogy,
+\begin{equation}
+G_{\ell t} = \sigma\!\left(\frac{E_{\ell t}-\Phi_\ell}{\kappa}\right)\left(1-e^{-T_{\ell t}/T_0}\right),\quad E_{\ell t}=\max\big(L_{\ell t},\max_h \hat L_{\ell,h}\big),
+\end{equation}
+where $\Phi_\ell$ is a learned per-line work function and $T_{\ell t}$ counts consecutive steps with $E > 0.85$. A short spike (a ``wind'' blip) has small $T$ and is damped. Below the work function the score stays at $c_0$, whatever the other inputs say.
+
+\emph{L3 fractional memory.} $c_{\ell t}$ also contains $\sum_k v_k D^{\alpha_k}x_k$, a Gr\"unwald--Letnikov derivative (96 taps) with a learned order $\alpha_k\in(-0.95,0.95)$ per channel~\cite{podlubny1999}. Negative orders give long, power-law memory; positive orders give a fractional trend.
+
+\emph{Training.} The loss is episode-level: one positive term per congestion episode, on the maximum logit over its warning window $[t_0-60, t_0-15]$~min~\cite{dietterich1997mil}. Negatives use weighted cross-entropy with extra weight on wind blips, plus a lead-time head and an L1 penalty. We use Adam with early stopping on held-out seeds.
+
+\emph{Per-line alarm budget.} A greedy path, fitted on training seeds, lowers at each step the threshold of the line that buys the most extra catches per extra false alarm. One index along the path is set on ten calibration seeds so that the pooled false-alarm rate is one per day. The strongest baseline gets the same allocator.
+
+\subsection{Priming the bone marrow}
+When SHELM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). The severity head is a gradient-boosted classifier~\cite{friedman2001gbm} on network statistics of the measured and forecast loadings at $t_a$. It is trained on training seeds only. Under-producing is worse than over-producing (extra cells only cost solver time), so the head outputs the smallest class $c$ with $P(\text{class} > c)\le\tau$. Here $\tau$ is the largest value whose cross-validated rate of adequate provisioning on training seeds is at least 0.98.
+
+\subsection{Dendritic memory}
+Each alarm forms an antigen: the lines at risk, outages and trips, and a 2\% load bucket. Before the antigen is presented to Immune-KS:
+\begin{itemize}
+\item \emph{clearance}: if economic dispatch (ED) already holds on the forecast, stand down;
+\item \emph{tolerance}: if the remedy in force still holds (one power flow), keep it, re-presenting at least every 30~min;
+\item \emph{memory}: if the same antigen was cured before, reuse that cure after one power-flow check.
+\end{itemize}
+Only feasible cures are stored.
+
+\subsection{Intensity dimmer}
+The gate decides whether to act. The intensity $I=(s-\theta_\ell)/(1-\theta_\ell)$ of the strongest alarm decides how much: the dispatch applied is $\mathrm{ED}+\alpha(I)(\mathrm{remedy}-\mathrm{ED})$ with $\alpha=0.5+0.5I$. A congestion already seen counts as $I=1$.
+
+\subsection{Do no harm}
+A remedy is applied only if the solver reports it feasible, or if it leaves less overload than ED at the load it was solved for. Without this rule (our first closed-loop run), reactive Immune-KS at zero margin did worse than ED on the 57-bus system (Section~\ref{sec:cl}).
+
+% =====================================================================
+\section{Data and Protocol}
+
+\emph{Synthetic data.} A simulator runs 35 days per seed at 15-min steps on IEEE 30, 57 and 118-bus data~\cite{zimmerman2011matpower,lincoln_pypower}. It includes per-bus daily and weekly rhythms, noise, heatwaves, demand spikes, short wind blips, generator trips and line outages, with an AC power flow at every step. Each line's rating is the 99th-percentile flow on a reference seed never used for training or testing, times $U(0.96,1.10)$. An episode is an overload lasting at least 30~min after at least 2~h without one.
+
+\emph{Seeds.} Training uses seeds 200--219 and early stopping 220--224. Thresholds are set on calibration seeds 240--249, and prediction is tested on 400--429 ($n=30$ per system). The closed loop runs on 400--409 (Run~1) and 410--419 (Run~2). The severity head is tested on fresh seeds 430--439.
+
+\emph{Metrics.} Right-line recall counts an onset as caught only if its line alarmed 15--60~min before it. A false alarm is a rising alarm edge with no overload of that line within the hour. Lead counts misses as zero. Recall is also split by cause: load rhythm, heatwave, and topology (a trip or outage inside the warning window).
+
+\emph{Statistics.} We use paired two-sided Wilcoxon tests over seeds~\cite{wilcoxon1945}, with Holm correction~\cite{holm1979} over the primary comparisons. Each protocol, with its success criteria, was committed before its test seeds were run. Results are reported as found, including criteria that failed.
+
+% =====================================================================
+\section{Results}
+
+\subsection{Prediction}
+Table~\ref{tab:pred} and Fig.~\ref{fig:budget} give the main result. SHELM beats the AC forecast alone and the forecast with the same per-line allocator on every system. The learned gain is largest on the 57-bus system (+0.055 over the allocator baseline) and smallest on the 118-bus system (+0.019). On the 30-bus system, the calibrated threshold overshot the false-alarm budget on test (1.29 per day), so part of that gain is extra alarms. On 57 and 118-bus, the test rate stayed within the declared 0.8--1.2 band. A warning that names \emph{some} line, regardless of which, reaches 0.838, 0.818 and 0.911.
+
+\begin{table}[t]
+\centering
+\caption{Right-line recall 15--60 min ahead at one false alarm per day (test seeds 400--429, $n=30$; mean $\pm$ s.d. over seeds).}
+\label{tab:pred}
+\begin{tabular}{lccc}
+\toprule
+Method & 30-bus & 57-bus & 118-bus \\
+\midrule
+Loading now & 0.148 & 0.059 & 0.023 \\
+Heart 1 h & 0.707 & 0.476 & 0.502 \\
+Heart multi-horizon + per-line & 0.722 & 0.539 & 0.610 \\
+\textbf{SHELM (lymph node)} & \textbf{0.751}$\pm$0.056 & \textbf{0.594}$\pm$0.058 & \textbf{0.629}$\pm$0.046 \\
+\midrule
+SHELM, any line & 0.838 & 0.818 & 0.911 \\
+Test false alarms/day & 1.29 & 1.08 & 1.11 \\
+Lead, misses $=0$ (min) & 33.4 & 25.5 & 25.1 \\
+Holm $p$ vs best baseline & $2.3\times10^{-5}$ & $5.6\times10^{-9}$ & $3.2\times10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_recall_budget.png}
+\caption{Recall against the false-alarm budget (mean $\pm$ s.d. over 30 test seeds).}
+\label{fig:budget}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_causes.png}
+\caption{Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data.}
+\label{fig:causes}
+\end{figure}
+
+Fig.~\ref{fig:causes} shows where the misses are. Onsets driven by the load rhythm and by heatwaves are caught at 0.65--0.85. Onsets caused by a trip or outage inside the warning hour are caught at 0.09--0.43, and only when the overload was building anyway. That miss rate holds for every method and bounds any predictor that sees only load. Of the warnable onsets that are missed, most peak just below the threshold: the 1~h forecast error is about 1\% of rating. Fig.~\ref{fig:timeline} shows an example trace.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_timeline.png}
+\caption{Example (30-bus test seed 400): measured loading, the heart's 1~h forecast, the SHELM score and the per-line threshold. Orange lines mark congestion onsets.}
+\label{fig:timeline}
+\end{figure}
+
+\emph{What did not help.} On development seeds we tried and dropped:
+\begin{itemize}
+\item a GRU on the same inputs (0.122 below SHELM in v1);
+\item a small MLP core ($-0.012$);
+\item a three-model ensemble ($-0.007$);
+\item a neighbour-forecast input ($+0.001$);
+\item gradient-boosted trees on 34 engineered features ($0.713$ vs $0.718$);
+\item FGSM adversarial training;
+\item fractional-order gradient descent, whose apparent gain came with a looser threshold.
+\end{itemize}
+The first SHELM (v1, step-wise loss, one global threshold) did \emph{not} beat the 1~h forecast (0.677 vs 0.675, $p=0.64$). The episode-level loss and the per-line allocator are what made the learner useful. Without the energy gate, v1 recall fell by 0.435.
+
+\subsection{Priming the bone marrow}
+Table~\ref{tab:prime} gives the priming results on test seeds 400--429. When the lymph node catches an onset, the bone marrow is primed a mean 40--45~min ahead. One Immune-KS solve takes milliseconds to a few hundred milliseconds, so production of the colony is never the bottleneck; detection is. Predicting the exact severity class at the onset step is hard, because it depends on whether a second line crosses its rating at that same step. Exact accuracy from the forecast was 0.815--0.897. The declared severity head therefore targets \emph{adequate} provisioning on fresh seeds 430--439 (Table~\ref{tab:sev}). The bone marrow must never produce too few cells, while dispensing fewer than an always-emergency colony.
+
+\begin{table}[t]
+\centering
+\caption{Lymph node $\rightarrow$ bone marrow priming (SHELM at one false alarm per day, test seeds 400--429).}
+\label{tab:prime}
+\begin{tabular}{lccc}
+\toprule
+ & 30-bus & 57-bus & 118-bus \\
+\midrule
+Congestion onsets & 3297 & 7624 & 20258 \\
+Primed in time (right line) & 0.750 & 0.595 & 0.634 \\
+Mean lead when primed (min) & 44.5 & 43.0 & 40.0 \\
+Severity from forecast: exact & 0.894 & 0.897 & 0.815 \\
+Severity from forecast: under-provisioned & 0.047 & 0.012 & 0.004 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Severity head on fresh seeds 430--439 (primed onsets).}
+\label{tab:sev}
+\begin{tabular}{lccc}
+\toprule
+ & 30-bus & 57-bus & 118-bus \\
+\midrule
+Primed onsets & \sevNA & \sevNB & \sevNC \\
+Adequate provisioning (learned) & \textbf{\sevAdA} & \textbf{\sevAdB} & \textbf{\sevAdC} \\
+Worst seed, adequate & \sevMinA & \sevMinB & \sevMinC \\
+Adequate (forecast rule) & \sevRuAdA & \sevRuAdB & \sevRuAdC \\
+Exact class (learned) & \sevExA & \sevExB & \sevExC \\
+Exact class (forecast rule) & \sevRuExA & \sevRuExB & \sevRuExC \\
+Mean B-cells (learned / always-emergency) & \sevCellA & \sevCellB & \sevCellC \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_priming.png}
+\caption{Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}
+\label{fig:prime}
+\end{figure}
+
+\subsection{Closed loop}\label{sec:cl}
+In the closed loop, SHELM decides \emph{when} to act and Immune-KS (redispatch only, no load shedding) decides \emph{how}. Each policy runs for seven days on each seed. Overload energy is the sum of MW above rating times hours. The oracle solves on the actual next load and marks how much redispatch alone could remove.
+
+\emph{Run 1} (seeds 400--409) had no do-no-harm rule. On the 57-bus system, reactive Immune-KS at zero margin did \emph{worse} than ED (518 vs 383~MWh), because its remedy sat exactly at the rating and a step later many lines were just above it. We report Run~1 in full in the repository. \emph{Run 2} (declared before seeds 410--419) added do-no-harm acceptance, a reactive baseline with the same 3\% margin, and memory clearance and refresh (Table~\ref{tab:cl}, Fig.~\ref{fig:cl}).
+
+\begin{table}[t]
+\centering
+\caption{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh), extra redispatch cost (\$) and solver presentations per day.}
+\label{tab:cl}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{30-bus} & \multicolumn{3}{c}{57-bus} \\
+Policy & MWh & \$ & /day & MWh & \$ & /day \\
+\midrule
+ED only & 68.2 & 0 & 0 & 964 & 0 & 0 \\
+Reactive Immune-KS & 41.6 & 62 & 31.4 & 551 & 9258 & 31.4 \\
+Reactive, 3\% margin & 41.0 & 134 & 31.2 & 506 & 16163 & 31.5 \\
+Always preventive & 41.3 & 152 & 95.9 & 444 & 15521 & 95.9 \\
+SHELM-triggered & 41.2 & 141 & 35.9 & 443 & 15347 & 33.8 \\
+\ + dendritic memory & 41.1 & 143 & 30.0 & 442 & 15550 & 32.2 \\
+\ + intensity dimmer & 41.2 & 140 & 35.9 & 443 & 15145 & 33.8 \\
+\textbf{Full lymph node} & \textbf{41.1} & 141 & \textbf{30.0} & \textbf{442} & 15345 & \textbf{32.3} \\
+Oracle (actual next load) & 23.1 & 57 & 95.9 & 379 & 7777 & 95.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_closed_loop.png}
+\caption{Closed loop, Run 2: overload energy (top, mean $\pm$ s.e.) and solver presentations per day (bottom).}
+\label{fig:cl}
+\end{figure}
+
+The pre-declared criteria were:
+\begin{itemize}
+\item \emph{C1}: SHELM-triggered has less overload than reactive Immune-KS;
+\item \emph{C1b}: the same against reactive Immune-KS with a 3\% margin;
+\item \emph{C2}: memory gives fewer presentations at no more than $+2\%$ overload;
+\item \emph{C3}: the dimmer gives lower cost at no more than $+2\%$ overload;
+\item \emph{C4}: the full system needs fewer presentations than always-preventive.
+\end{itemize}
+
+On the 57-bus system all five hold. SHELM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload. The dimmer lowered cost by small amounts (\$1.2 and \$201 per week). \clCXVIII
+
+% =====================================================================
+\section{Discussion and Limitations}
+
+\emph{What the lymph node adds.} The learner's gain over a strong physics forecast is real but modest (+0.02 to +0.06 recall at equal false alarms). It comes from two places: training on episodes rather than steps, and spending the false-alarm budget per line. An interpretable model of about a hundred parameters plus a per-line work function was enough; deeper models did not help on this data.
+
+\emph{Why recall is not near 95\%.} At one false alarm per day, about a quarter to two-fifths of onsets are missed on the right line. Many are caused by trips and outages, which load data cannot foresee. Most of the rest peak within about 1\% of rating of the threshold, at the limit of forecast accuracy. A larger alarm budget buys recall (Fig.~\ref{fig:budget}). Contingency-aware inputs (outage schedules, protection status) are the natural next input.
+
+\emph{Limitations.} The data are synthetic, from simulated rhythms and events on IEEE test systems with re-derived ratings. The closed loop uses redispatch only; the overload that remains under the oracle needs load shedding or topology action. The 30-bus closed loop does not show an overload benefit from prediction. Severity exactness at the onset step is limited, so the bone marrow is designed to err on the side of producing more.
+
+% =====================================================================
+\section{Conclusion}
+We gave Immune-KS a lymph node. SHELM learns, from an AC forecast and the measured state, which line will congest within the hour, and it beats the forecast alone on IEEE 30, 57 and 118-bus systems under pre-declared tests. Its alarm primes the bone marrow about 40~min ahead with a colony sized not to fall short. Together with dendritic memory and an intensity dimmer, it lets Immune-KS act before overload: overload drops on the 57-bus system, and solver work falls by about two-thirds against solving at every step. The parts that did not work are reported with the parts that did.
+
+\section*{Reproducibility}
+Code, protocols, raw results and figure scripts are in \texttt{immune\_k\_congestion/heartweb/} (\texttt{shelm/run\_v3.py}, \texttt{closed\_loop2.py}, \texttt{priming.py}, \texttt{severity.py}, \texttt{make\_figs.py}). A detailed account of the learning system is in \texttt{paper2/ML\_WRITEUP.md}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
