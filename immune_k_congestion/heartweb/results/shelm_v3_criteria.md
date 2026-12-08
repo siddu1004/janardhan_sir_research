@@ -11,6 +11,11 @@ From `shelm_v3_<case>_test.csv` and `closed_loop_<case>.csv` (Run 1, seeds 400�
 | case30 Run 1 | C2 memory: fewer presentations, overload ≤ +2% | 24.2 vs 34.4/day (p 0.002); overload 19.90 vs 19.87 MWh | Yes |
 | case30 Run 1 | C3 dimmer: lower extra cost, overload ≤ +2% | $85.3 vs $87.0 (p 0.002); overload 19.86 vs 19.87 MWh | Yes |
 | case30 Run 1 | C4 full vs Always preventive: fewer presentations | 24.2 vs 95.9/day (p 0.002); overload 19.89 vs 20.59 MWh (p 0.19) | Yes |
+| case30 Run 2 | C1 SHELM-triggered < Reactive (overload MWh) | 41.19 vs 41.57; 7/3 seeds; p 0.56 | No |
+| case30 Run 2 | C2 memory: fewer presentations, overload ≤ +2% | 30.0 vs 35.9/day (p 0.002); overload 41.13 vs 41.19 MWh | Yes |
+| case30 Run 2 | C3 dimmer: lower extra cost, overload ≤ +2% | $139.6 vs $140.8 (p 0.0039); overload 41.16 vs 41.19 MWh | Yes |
+| case30 Run 2 | C4 full vs Always preventive: fewer presentations | 30.0 vs 95.9/day (p 0.002); overload 41.11 vs 41.32 MWh (p 0.23) | Yes |
+| case30 Run 2 | C1b SHELM-triggered < Reactive (3% margin) | 41.19 vs 41.03; 5/5 seeds; p 0.77 | No |
 | case57 | P1 > Loading now, Heart 1 h | 0.594 vs 0.059, 0.476; Holm p 5.6e-09, 5.6e-09 | Yes |
 | case57 | P2 > Heart multi-horizon + per-line | 0.594 vs 0.539; Holm p 5.6e-09 | Yes |
 | case57 | P3 test FA/day in 0.8-1.2 | 1.08 (Heart 1 h 1.05) | Yes |
