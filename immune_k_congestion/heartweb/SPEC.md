@@ -7,6 +7,8 @@ Builds on Immune-KS (Paper 1) as the cure engine and on the antigen-packet recor
 **One line:** the heart says *when* to worry, the spider web says *what and where*, and the
 Immune-KS agents act *before* the line hits its limit.
 
+See `ML_PIPELINE.md` for the learning design, parameters, evaluation and experiments (A–G).
+
 ---
 
 ## 1. Reality check: what our data actually contains
