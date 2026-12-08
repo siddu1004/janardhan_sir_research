@@ -59,3 +59,15 @@ Adding a safety margin to the rule (loadings x (1 + m) before classifying) gave 
 adequate provisioning >= 0.98 from the latest signal on training seeds 200-219, chosen per grid.
 Also reported: hybrid = max(margin rule, tree argmax); the tree head; the plain rule; first signal.
 S1 (adequate >= 0.95 per grid, primary decision) and S2 (fewer B-cells than always-emergency) unchanged.
+
+## Test result (fresh seeds 430-439, as amended; `results/severity_case*.csv`)
+
+| Grid | Primed onsets | Margin (train) | S1 adequate (latest signal) | Worst seed | First signal | Exact, margin rule | Exact, trees (argmax) | B-cells dispensed / needed / emergency (S2) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 30-bus | 896 | 0.5% | **1.000** | 1.000 | 0.994 | 0.801 | 0.945 | 22.6 / 21.0 / 28 |
+| 57-bus | 1620 | 0% | **0.993** | 0.978 | 0.990 | 0.835 | 0.934 | 18.1 / 17.4 / 21 |
+| 118-bus | 4979 | 0% | **0.999** | 0.992 | 0.994 | 0.716 | 0.952 | 19.4 / 18.5 / 21 |
+
+S1 met on all three grids; S2 met on all three. Retrained SHELM reproduced the saved test scores
+(max abs diff 0 / 0 / 4.7e-10). Exact class stays below 0.96 for every method: the class at the onset
+step is not fully predictable, so the bone marrow is built to over-produce slightly rather than fall short.

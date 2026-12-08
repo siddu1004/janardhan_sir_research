@@ -165,6 +165,24 @@ acceptance, seeds 410–419, 7 days):
 - **Full system vs running Immune-KS every step:** 30 vs 96 presentations/day at equal overload.
 - **Intensity dimmer:** lower redispatch cost, small (−$1.2/week on 30-bus, −$201/week on 57-bus).
 
-## 12. Severity head on fresh seeds
+## 12. Bone-marrow severity decision on fresh seeds 430–439
 
-Filled in from `results/severity_case*.csv` once the declared test has run.
+Protocol: `PROTOCOL_LYMPH_NODE.md` (two amendments, both made on training seeds before the test).
+Decision: classify the worst of measured and forecast loadings, inflated by a safety margin chosen on
+training seeds (smallest margin with ≥ 0.98 adequate provisioning). The colony is rebuilt from the
+latest lymph-node signal before onset.
+
+| Grid | Primed onsets | Margin | **Adequate** | Worst seed | First signal | Exact (margin rule) | Exact (trees) | B-cells dispensed / needed / emergency |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 30-bus | 896 | 0.5% | **1.000** | 1.000 | 0.994 | 0.801 | 0.945 | 22.6 / 21.0 / 28 |
+| 57-bus | 1620 | 0% | **0.993** | 0.978 | 0.990 | 0.835 | 0.934 | 18.1 / 17.4 / 21 |
+| 118-bus | 4979 | 0% | **0.999** | 0.992 | 0.994 | 0.716 | 0.952 | 19.4 / 18.5 / 21 |
+
+The bone marrow produces an adequate colony for 99.3–100% of primed onsets on every grid, while
+dispensing 7–19% fewer B-cells than an always-emergency colony and within 4–8% of what was needed.
+A gradient-boosted classifier predicts the exact class for 93–95%; the exact class at the onset step
+is not fully predictable (it hinges on whether a second line crosses its rating at that step).
+
+What did not work on dev: tuning the tree classifier to the same adequacy target forced it to
+over-produce almost always (exact 0.20 on 30-bus); training on every onset, including ones the lymph
+node never catches, capped adequacy at 0.95.
