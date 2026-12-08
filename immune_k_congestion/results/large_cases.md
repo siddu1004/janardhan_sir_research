@@ -9,29 +9,29 @@ Single BLAS thread, serial execution, 1 warm-up solve per method/case. Table-2 P
 - **Reactive policy:** Q-limits enforced (`enforce_q_limits=True`).
 - **Base dispatch:** cost = `$131,215.87/hr`, max branch flow = `450.00 MW`.
 
-| Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |
-|---:|---:|---:|---|---|---:|---:|---:|---:|---|
-| 110% | 409.09 | 2 | Immune-KS | 10/10 | 130,152.57 ± 0.00 | 7.0 | 0.124 | 0.124 | shed max 0.00 MW |
-| 110% | 409.09 | 2 | Corrected PSO | 10/10 | 135,386.74 ± 1270.01 | 1301 | 8.16 | 8.26 | feasible-only mean (10/10) |
-| 110% | 409.09 | 2 | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |
-| 125% | 360.00 | 2 | Immune-KS | 10/10 | 130,198.49 ± 0.00 | 7.0 | 0.129 | 0.128 | shed max 0.00 MW |
-| 125% | 360.00 | 2 | Corrected PSO | 10/10 | 134,587.23 ± 1540.17 | 1301 | 7.94 | 7.92 | feasible-only mean (10/10) |
-| 125% | 360.00 | 2 | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |
+| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |
+|---|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| IEEE 118-bus | 110% | 409.09 | 2 | Immune-KS | 10/10 | 130,175.94 ± 0.00 | 8.0 | 0.165 | 0.169 | shed max 0.00 MW |
+| IEEE 118-bus | 110% | 409.09 | 2 | Corrected PSO | 10/10 | 135,386.74 ± 1270.01 | 1301 | 11.93 | 12.06 | feasible-only mean (10/10) |
+| IEEE 118-bus | 110% | 409.09 | 2 | AC-OPF (fixed V) | True | 130,141.21 ± 0.00 | - | 1.215 | 1.215 | MATPOWER PIPS (pandapower 3.5.4) converged |
+| IEEE 118-bus | 125% | 360.00 | 2 | Immune-KS | 10/10 | 130,222.73 ± 0.00 | 8.0 | 0.198 | 0.178 | shed max 0.00 MW |
+| IEEE 118-bus | 125% | 360.00 | 2 | Corrected PSO | 10/10 | 134,587.23 ± 1540.17 | 1301 | 11.87 | 11.98 | feasible-only mean (10/10) |
+| IEEE 118-bus | 125% | 360.00 | 2 | AC-OPF (fixed V) | True | 130,183.39 ± 0.00 | - | 0.720 | 0.720 | MATPOWER PIPS (pandapower 3.5.4) converged |
 
-## IEEE 300-bus
+## IEEE 300-bus (Q-limits OFF)
 
 - **NR vs pandapower match (`trafo_model='pi'`):** max |dPf| = `4.88e-08 MW`, max |dPt| = `4.88e-08 MW`, max |dVm| = `5.23e-11 pu` (< 0.1 MW threshold verified).
 - **Voltage band:** widened equally from [0.94, 1.06] to [0.87, 1.09] (base Vm=[0.8890, 1.0735]).
-- **Reactive policy:** Q-limits disabled (`enforce_q_limits=False`, matching `pandapower.runpp` convergence requirement on case300).
+- **Reactive policy:** Q-limits disabled (`enforce_q_limits=False`, matching `pandapower.runpp` on case300; AC-OPF widens Qmin=-1e6, Qmax=1e6 Mvar for like-for-like comparison).
 - **Base dispatch:** cost = `$725,491.04/hr`, max branch flow = `1292.00 MW`.
 
-| Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |
-|---:|---:|---:|---|---|---:|---:|---:|---:|---|
-| 110% | 1174.55 | 2 | Immune-KS | 10/10 | 722,019.85 ± 0.00 | 8.0 | 0.491 | 0.488 | shed max 0.00 MW |
-| 110% | 1174.55 | 2 | Corrected PSO | 0/10 | inf | 1301 | 113.24 | 114.06 | 0 feasible (evaluated best) |
-| 110% | 1174.55 | 2 | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |
-| 125% | 1033.60 | 2 | Immune-KS | 10/10 | 722,128.78 ± 0.00 | 8.0 | 0.490 | 0.491 | shed max 0.00 MW |
-| 125% | 1033.60 | 2 | Corrected PSO | 0/10 | inf | 1301 | 109.15 | 107.96 | 0 feasible (evaluated best) |
-| 125% | 1033.60 | 2 | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |
+| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |
+|---|---:|---:|---:|---|---|---:|---:|---:|---:|---|
+| IEEE 300-bus (Q-limits OFF) | 110% | 1174.55 | 2 | Immune-KS | 10/10 | 722,019.85 ± 0.00 | 9.0 | 0.681 | 0.681 | Q-limits off; shed max 0.00 MW |
+| IEEE 300-bus (Q-limits OFF) | 110% | 1174.55 | 2 | Corrected PSO | 0/10 | inf | 1301 | 273.95 | 304.32 | Q-limits off; 0 feasible (evaluated best) |
+| IEEE 300-bus (Q-limits OFF) | 110% | 1174.55 | 2 | AC-OPF (fixed V) | True | 720,776.86 ± 0.00 | - | 0.855 | 0.855 | Q-limits off (widened); MATPOWER PIPS (pandapower 3.5.4) converged |
+| IEEE 300-bus (Q-limits OFF) | 125% | 1033.60 | 2 | Immune-KS | 10/10 | 722,128.78 ± 0.00 | 9.0 | 0.523 | 0.516 | Q-limits off; shed max 0.00 MW |
+| IEEE 300-bus (Q-limits OFF) | 125% | 1033.60 | 2 | Corrected PSO | 0/10 | inf | 1301 | 206.17 | 218.63 | Q-limits off; 0 feasible (evaluated best) |
+| IEEE 300-bus (Q-limits OFF) | 125% | 1033.60 | 2 | AC-OPF (fixed V) | True | 721,214.84 ± 0.00 | - | 0.611 | 0.611 | Q-limits off (widened); MATPOWER PIPS (pandapower 3.5.4) converged |
 
 ![large_cases](large_cases.png)

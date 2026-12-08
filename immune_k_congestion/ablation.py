@@ -28,6 +28,7 @@ for _v in (
 import csv
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -113,14 +114,28 @@ def write_csv(path: str, rows: List[dict]) -> None:
 def try_acopf(case: dict, line_limit: float, coeffs, load_scale: float = 1.0, v_mode: str = "fixed") -> Optional[dict]:
     if solve_acopf is None:
         return None
-    return solve_acopf(
-        case,
-        line_limit=line_limit,
-        limit_mode="MW",
-        coeffs=coeffs,
-        load_scale=load_scale,
-        v_mode=v_mode,
-    )
+    c_in = case
+    if not case.get("enforce_q_limits", True):
+        c_in = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in case.items()}
+        c_in["gen"][:, 3] = 1e6
+        c_in["gen"][:, 4] = -1e6
+    try:
+        return solve_acopf(
+            c_in,
+            line_limit=line_limit,
+            limit_mode="MW",
+            coeffs=coeffs,
+            load_scale=load_scale,
+            v_mode=v_mode,
+        )
+    except Exception as exc:
+        return {
+            "feasible": False,
+            "cost": float("nan"),
+            "time_ms": float("nan"),
+            "solver": "PIPS",
+            "status": f"error: {str(exc)[:60]}",
+        }
 
 
 def case_copy_load(case: dict, pd: np.ndarray, qd: np.ndarray) -> dict:
@@ -326,6 +341,14 @@ def _run_timing_hygiene_reference(c30, c57) -> Tuple[List[dict], List[str]]:
             if ac is None:
                 md_lines.append(f"| {cname} | AC-OPF ({vm} V) | 1 | n/a | n/a | - | n/a | n/a |")
             else:
+                rows.append({
+                    "case": cname, "method": f"AC-OPF ({vm} V)", "seeds": 1,
+                    "feasible": str(ac["feasible"]),
+                    "cost": round(float(ac["cost"]), 2) if np.isfinite(ac["cost"]) else float("nan"),
+                    "flows": float("nan"),
+                    "mean_ms": round(float(ac["time_ms"]), 1) if np.isfinite(ac["time_ms"]) else float("nan"),
+                    "median_ms": round(float(ac["time_ms"]), 1) if np.isfinite(ac["time_ms"]) else float("nan"),
+                })
                 md_lines.append(
                     f"| {cname} | AC-OPF ({vm} V) | 1 | {ac['feasible']} | {ac['cost']:,.2f} | - | "
                     f"{ac['time_ms']:.1f} | {ac['time_ms']:.1f} |"
@@ -588,6 +611,31 @@ def _make_dynamic_deciders(sd: int):
     }
 
 
+def _run_method_with_movement(steps, decide) -> Tuple[List[dict], float, int]:
+    """Run dynamic_study.run_method and also track total |ΔPg| (MW) on controllable generators
+    and count of steps with any controllable generator redispatch (> 0.01 MW)."""
+    c0 = steps[0][0]
+    g0 = ThymusGate(c0, line_limit=DYN_LIMIT, coeffs=PAPER_COST)
+    ctrl_pos = g0.ctrl_pos
+    prev_ctrl = c0["gen"][ctrl_pos, 1].copy()
+    total_dpg = 0.0
+    redispatch_steps = 0
+
+    def wrapped(t, case, pd, qd, pg_ctrl):
+        nonlocal prev_ctrl, total_dpg, redispatch_steps
+        pg_full, info = decide(t, case, pd, qd, pg_ctrl)
+        cur_ctrl = pg_full[ctrl_pos]
+        dpg = float(np.sum(np.abs(cur_ctrl - prev_ctrl)))
+        total_dpg += dpg
+        if dpg > 1e-2:
+            redispatch_steps += 1
+        prev_ctrl = cur_ctrl.copy()
+        return pg_full, info
+
+    log = run_method(steps, wrapped)
+    return log, total_dpg, redispatch_steps
+
+
 def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_method: str, holm_family: List[str]):
     def col(m, k):
         return np.array([r[k] for r in runs if r["method"] == m], dtype=float)
@@ -598,6 +646,7 @@ def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_meth
     summary = {}
     for m in method_names:
         fo = col(m, "fwd_over")
+        dpg = col(m, "total_dpg_mw")
         p_raw = float("nan") if m == ref_method else safe_wilcoxon(fo, ref_fo)
         p_holm = adj_map.get(m, float("nan"))
         summary[m] = {
@@ -607,20 +656,54 @@ def _summarize_dynamic_slice(runs: List[dict], method_names: List[str], ref_meth
             "over_now": float(col(m, "over_now").mean()),
             "cost": float(col(m, "cost").mean()),
             "shed": float(col(m, "shed").mean()),
+            "dpg_mean": float(dpg.mean()),
+            "dpg_std": float(dpg.std()),
+            "redisp_steps": float(col(m, "redispatch_steps").mean()),
             "ms_mean": float(col(m, "step_ms_mean").mean()),
-            "ms_median": float(col(m, "step_ms_median").median() if hasattr(col(m, "step_ms_median"), "median") else np.median(col(m, "step_ms_median"))),
+            "ms_median": float(np.median(col(m, "step_ms_median"))),
             "p_raw": p_raw,
             "p_holm": p_holm,
         }
     return summary, col
 
 
-def run_dynamic_suite(n_seeds: int = 30):
-    c30 = load_case30()
-    # Warm-up solvers once before timing
-    ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(c30, "warm_d", DYN_LIMIT, coeffs=PAPER_COST)
-    pso_paper(DispatchProblem(c30, line_limit=DYN_LIMIT, coeffs=PAPER_COST), seed=0, swarm=50, iters=25, lam=20.0, bill_slack=True)
+_DYN_WARMED = False
 
+
+def _run_dynamic_seed(args: Tuple[int, List[str]]) -> Tuple[int, dict, List[dict]]:
+    global _DYN_WARMED
+    sd, all_methods = args
+    c30 = load_case30()
+    if not _DYN_WARMED:
+        ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(c30, "warm_w", DYN_LIMIT, coeffs=PAPER_COST)
+        pso_paper(DispatchProblem(c30, line_limit=DYN_LIMIT, coeffs=PAPER_COST), seed=0, swarm=50, iters=5, lam=20.0, bill_slack=True)
+        _DYN_WARMED = True
+    steps, meta = build_trajectory(c30, sd)
+    decs = _make_dynamic_deciders(sd)
+    seed_rows = []
+    for m in all_methods:
+        log, total_dpg, redisp_steps = _run_method_with_movement(steps, decs[m])
+        step_ms = [r["ms"] for r in log]
+        ms_mean, _, ms_med = stat_summary(step_ms)
+        seed_rows.append({
+            "seed": sd,
+            "method": m,
+            **meta,
+            "fwd_over": round(float(sum(r["over_next"] for r in log)), 4),
+            "steps_hit": int(sum(r["over_next"] > 1e-3 for r in log)),
+            "over_now": round(float(sum(r["over_now"] for r in log)), 4),
+            "cost": round(float(np.mean([r["cost"] for r in log])), 2),
+            "shed": round(float(sum(r["shed"] for r in log)), 4),
+            "total_dpg_mw": round(float(total_dpg), 3),
+            "redispatch_steps": int(redisp_steps),
+            "step_ms_mean": round(ms_mean, 2),
+            "step_ms_median": round(ms_med, 2),
+        })
+    return sd, meta, seed_rows
+
+
+def run_dynamic_suite(n_seeds: int = 30, workers: int = 1):
+    c30 = load_case30()
     ablation_methods = [
         "Full method",
         "Without recall",
@@ -639,35 +722,42 @@ def run_dynamic_suite(n_seeds: int = 30):
     ]
     all_methods = list(dict.fromkeys(ablation_methods + pso_methods))
 
-    runs = []
-    print(f"Running Task B dynamic suite ({n_seeds} seeds, --no-llm, serial single-thread)...", flush=True)
-    for sd in range(n_seeds):
-        steps, meta = build_trajectory(c30, sd)
-        decs = _make_dynamic_deciders(sd)
-        for m in all_methods:
-            log = run_method(steps, decs[m])
-            step_ms = [r["ms"] for r in log]
-            ms_mean, _, ms_med = stat_summary(step_ms)
-            runs.append({
-                "seed": sd,
-                "method": m,
-                **meta,
-                "fwd_over": round(float(sum(r["over_next"] for r in log)), 4),
-                "steps_hit": int(sum(r["over_next"] > 1e-3 for r in log)),
-                "over_now": round(float(sum(r["over_now"] for r in log)), 4),
-                "cost": round(float(np.mean([r["cost"] for r in log])), 2),
-                "shed": round(float(sum(r["shed"] for r in log)), 4),
-                "step_ms_mean": round(ms_mean, 2),
-                "step_ms_median": round(ms_med, 2),
-            })
-        s_map = {r["method"]: r["fwd_over"] for r in runs if r["seed"] == sd}
-        print(
-            f"  seed {sd:2d} ({meta['outage']}, +{meta['jump_pct']}%): "
-            f"Full={s_map['Full method']:.2f} | NoFc={s_map['Without forecast and hold logic']:.2f} | "
-            f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env={s_map['Corrected PSO + forecast envelope']:.2f} | "
-            f"PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
-            flush=True,
-        )
+    mode_str = f"workers={workers}, single-BLAS/worker" if workers > 1 else "serial single-thread"
+    print(f"Running Task B dynamic suite ({n_seeds} seeds, --no-llm, {mode_str})...", flush=True)
+
+    runs_by_seed: Dict[int, List[dict]] = {}
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            futs = {pool.submit(_run_dynamic_seed, (sd, all_methods)): sd for sd in range(n_seeds)}
+            for fut in as_completed(futs):
+                sd, meta, seed_rows = fut.result()
+                runs_by_seed[sd] = seed_rows
+                s_map = {r["method"]: r["fwd_over"] for r in seed_rows}
+                print(
+                    f"  seed {sd:2d} ({meta['outage']}, +{meta['jump_pct']}%): "
+                    f"Full={s_map['Full method']:.2f} | NoFc={s_map['Without forecast and hold logic']:.2f} | "
+                    f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env={s_map['Corrected PSO + forecast envelope']:.2f} | "
+                    f"PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
+                    flush=True,
+                )
+        runs = [r for sd in range(n_seeds) for r in runs_by_seed[sd]]
+    else:
+        # Warm-up solvers once before serial timing
+        ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(c30, "warm_d", DYN_LIMIT, coeffs=PAPER_COST)
+        pso_paper(DispatchProblem(c30, line_limit=DYN_LIMIT, coeffs=PAPER_COST), seed=0, swarm=50, iters=25, lam=20.0, bill_slack=True)
+        runs = []
+        for sd in range(n_seeds):
+            _, meta, seed_rows = _run_dynamic_seed((sd, all_methods))
+            runs.extend(seed_rows)
+            s_map = {r["method"]: r["fwd_over"] for r in seed_rows}
+            print(
+                f"  seed {sd:2d} ({meta['outage']}, +{meta['jump_pct']}%): "
+                f"Full={s_map['Full method']:.2f} | NoFc={s_map['Without forecast and hold logic']:.2f} | "
+                f"PSO_Reac={s_map['Corrected PSO, reactive']:.2f} | PSO_Env={s_map['Corrected PSO + forecast envelope']:.2f} | "
+                f"PSO_Env+Unif={s_map['Corrected PSO + envelope + uniform margin']:.2f}",
+                flush=True,
+            )
+    # Clean out duplicate tail print in parallel/serial unified loop above (was lines 716-724)
 
     write_csv(os.path.join(RES_DIR, "ablation_dynamic.csv"), runs)
     pso_csv_rows = [r for r in runs if r["method"] in pso_methods]
@@ -687,8 +777,8 @@ def run_dynamic_suite(n_seeds: int = 30):
         "",
         f"## 1. Main Dynamic Ablation Table ({n_seeds} seeds)",
         "",
-        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Over now (MW) | Mean cost ($/hr) | Mean / Med step (ms) | p raw | p (Holm) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Over now (MW) | Total |ΔPg| (MW, mean ± std) | Redisp. steps (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p raw | p (Holm) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in ablation_methods:
         s = sum_all[m]
@@ -696,20 +786,22 @@ def run_dynamic_suite(n_seeds: int = 30):
         ph = "-" if np.isnan(s["p_holm"]) else f"{s['p_holm']:.4g}"
         L_dyn.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | {s['over_now']:.2f} | "
+            f"{s['dpg_mean']:.1f} ± {s['dpg_std']:.1f} | {s['redisp_steps']:.2f} | "
             f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {pr} | {ph} |"
         )
     L_dyn += [
         "",
         "## 2. First-10-Seed Continuity Slice (seeds 0..9)",
         "",
-        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Mean cost ($/hr) | p raw vs Full |",
-        "|---|---:|---:|---:|---:|",
+        "| Variant | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | p raw vs Full |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for m in ablation_methods:
         s = sum_10[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
         L_dyn.append(
-            f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | {s['cost']:.2f} | {pr} |"
+            f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {s['cost']:.2f} | {pr} |"
         )
     L_dyn += ["", "![ablation_dynamic](ablation_dynamic.png)", ""]
     with open(os.path.join(RES_DIR, "ablation_dynamic.md"), "w", encoding="utf-8") as f:
@@ -724,14 +816,15 @@ def run_dynamic_suite(n_seeds: int = 30):
         "",
         f"## 1. Main Comparison ({n_seeds} seeds)",
         "",
-        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p vs Full method |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p vs Full method |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for m in pso_methods:
         s = sum_all[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
         L_pso.append(
             f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | "
             f"{s['cost']:.2f} | {s['ms_mean']:.1f} / {s['ms_median']:.1f} | {pr} |"
         )
 
@@ -755,40 +848,75 @@ def run_dynamic_suite(n_seeds: int = 30):
         "",
         "## 3. First-10-Seed Continuity Slice (seeds 0..9)",
         "",
-        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Mean cost ($/hr) | p vs Full |",
-        "|---|---:|---:|---:|---:|",
+        "| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | p vs Full |",
+        "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for m in pso_methods:
         s = sum_10[m]
         pr = "-" if np.isnan(s["p_raw"]) else f"{s['p_raw']:.4g}"
-        L_pso.append(f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | {s['cost']:.2f} | {pr} |")
+        L_pso.append(
+            f"| {m} | {s['fwd_mean']:.2f} ± {s['fwd_std']:.2f} | {s['steps_hit']:.2f} | "
+            f"{s['dpg_mean']:.1f} | {s['redisp_steps']:.2f} | {s['cost']:.2f} | {pr} |"
+        )
     L_pso += ["", "![forecast_pso](forecast_pso.png)", ""]
     with open(os.path.join(RES_DIR, "forecast_pso.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L_pso))
 
-    # Plots
+    # Plot 1: Dynamic ablation + generator-movement trade-off
     fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=150)
     short_dyn = ["Full", "No\nRecall", "Uniform\nEqHead", "Uniform\n5%", "No Fc\n& Hold", "No\nHold", "No\nAdapt"]
+    dyn_colors = ["#0f766e", "#14b8a6", "#2563eb", "#60a5fa", "#dc2626", "#f59e0b", "#9333ea"]
     bp = ax[0].boxplot([col_all(m, "fwd_over") for m in ablation_methods], patch_artist=True, widths=0.55)
-    for patch, c in zip(bp["boxes"], ["#0f766e", "#14b8a6", "#2563eb", "#60a5fa", "#dc2626", "#f59e0b", "#9333ea"]):
+    for patch, c in zip(bp["boxes"], dyn_colors):
         patch.set_facecolor(c); patch.set_alpha(0.78)
     ax[0].set_xticks(range(1, len(ablation_methods) + 1)); ax[0].set_xticklabels(short_dyn, fontsize=7.5)
     ax[0].set_ylabel("Forward Overload per Run (MW)")
     ax[0].set_title(f"(a) Dynamic Component Ablation (n = {n_seeds})", fontweight="bold")
     ax[0].grid(axis="y", alpha=0.3)
 
-    short_pso = ["PSO\nReac", "PSO+\nEnv", "PSO+Env\n+Unif", "IK\nReac", "IK\nFull"]
-    bp2 = ax[1].boxplot([col_all(m, "fwd_over") for m in pso_methods], patch_artist=True, widths=0.52)
-    for patch, c in zip(bp2["boxes"], ["#dc2626", "#f59e0b", "#2563eb", "#9ca3af", "#0f766e"]):
-        patch.set_facecolor(c); patch.set_alpha(0.78)
-    ax[1].set_xticks(range(1, len(pso_methods) + 1)); ax[1].set_xticklabels(short_pso, fontsize=8)
-    ax[1].set_ylabel("Forward Overload per Run (MW)")
-    ax[1].set_title(f"(b) Forecasting vs Redispatch Method (n = {n_seeds})", fontweight="bold")
+    dpg_means = [sum_all[m]["dpg_mean"] for m in ablation_methods]
+    red_steps = [sum_all[m]["redisp_steps"] for m in ablation_methods]
+    bars = ax[1].bar(range(1, len(ablation_methods) + 1), dpg_means, color=dyn_colors, alpha=0.84, width=0.58)
+    for b, rs in zip(bars, red_steps):
+        ax[1].text(b.get_x() + b.get_width() / 2, b.get_height() + max(dpg_means) * 0.02,
+                   f"{rs:.1f}/14", ha="center", fontsize=7.5)
+    ax[1].set_xticks(range(1, len(ablation_methods) + 1)); ax[1].set_xticklabels(short_dyn, fontsize=7.5)
+    ax[1].set_ylim(0, max(dpg_means) * 1.18)
+    ax[1].set_ylabel("Total Generator Movement sum(|ΔPg|) (MW)")
+    ax[1].set_title(f"(b) Generator Movement & Redispatch Steps (/14)", fontweight="bold")
     ax[1].grid(axis="y", alpha=0.3)
     plt.tight_layout()
     fig.savefig(os.path.join(RES_DIR, "ablation_dynamic.png"))
-    fig.savefig(os.path.join(RES_DIR, "forecast_pso.png"))
     plt.close(fig)
+
+    # Plot 2: Forecast-equipped PSO vs Immune-KS (distinct figure)
+    fig2, ax2 = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=150)
+    short_pso = ["PSO\nReac", "PSO+\nEnv", "PSO+Env\n+Unif", "IK\nReac", "IK\nFull"]
+    pso_colors = ["#dc2626", "#f59e0b", "#2563eb", "#9ca3af", "#0f766e"]
+    bp2 = ax2[0].boxplot([col_all(m, "fwd_over") for m in pso_methods], patch_artist=True, widths=0.52)
+    for patch, c in zip(bp2["boxes"], pso_colors):
+        patch.set_facecolor(c); patch.set_alpha(0.78)
+    ax2[0].set_xticks(range(1, len(pso_methods) + 1)); ax2[0].set_xticklabels(short_pso, fontsize=8)
+    ax2[0].set_ylabel("Forward Overload per Run (MW)")
+    ax2[0].set_title(f"(a) Forecasting vs Optimizer Overload (n = {n_seeds})", fontweight="bold")
+    ax2[0].grid(axis="y", alpha=0.3)
+
+    lat_med = [max(sum_all[m]["ms_median"], 0.1) for m in pso_methods]
+    fwd_m = [sum_all[m]["fwd_mean"] for m in pso_methods]
+    for m, lbl, c, xm, ym in zip(pso_methods, ["PSO Reac", "PSO+Env", "PSO+Env+Unif", "IK Reac", "IK Full"], pso_colors, lat_med, fwd_m):
+        ax2[1].scatter([xm], [ym], s=110, color=c, edgecolors="black", linewidths=0.7, zorder=4)
+        ax2[1].annotate(f"{lbl}\n({xm:.1f} ms, {ym:.2f} MW)", (xm, ym),
+                        xytext=(6, 4), textcoords="offset points", fontsize=7.5)
+    ax2[1].set_xscale("log")
+    ax2[1].set_xlim(min(lat_med) * 0.5, max(lat_med) * 2.8)
+    ax2[1].set_ylim(-0.5, max(fwd_m) * 1.18)
+    ax2[1].set_xlabel("Median Step Time (ms, log scale)")
+    ax2[1].set_ylabel("Mean Forward Overload (MW)")
+    ax2[1].set_title(f"(b) Latency vs Forward Overload Trade-Off (n = {n_seeds})", fontweight="bold")
+    ax2[1].grid(True, which="both", alpha=0.3)
+    plt.tight_layout()
+    fig2.savefig(os.path.join(RES_DIR, "forecast_pso.png"))
+    plt.close(fig2)
     print(f"Saved {os.path.join(RES_DIR, 'ablation_dynamic.md')} & forecast_pso.md", flush=True)
 
 
@@ -816,7 +944,16 @@ def _verify_pandapower_match(case_name: str, case: dict) -> dict:
     }
 
 
-def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: float = 1800.0):
+def _run_large_pso_seed(args: Tuple[dict, float, object, int]) -> Tuple[int, dict]:
+    case, lim, coeffs, sd = args
+    pr = pso_paper(
+        DispatchProblem(case, line_limit=lim, coeffs=coeffs),
+        seed=sd, swarm=50, iters=25, lam=20.0, bill_slack=True,
+    )
+    return sd, pr
+
+
+def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: float = 1800.0, workers: int = 1):
     loaders = {
         "case118": (load_case118, None, "IEEE 118-bus"),
         "case300": (load_case300, (0.87, 1.09), "IEEE 300-bus"),
@@ -843,21 +980,26 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             vband_note = f"widened equally from [{base_vmin_col[0]:.2f}, {base_vmin_col[1]:.2f}] to [{v_widen[0]:.2f}, {v_widen[1]:.2f}] (base Vm=[{pp_chk['base_vmin']:.4f}, {pp_chk['base_vmax']:.4f}])"
         else:
             vband_note = f"case default [{base_vmin_col[0]:.2f}, {base_vmin_col[1]:.2f}] (base Vm=[{pp_chk['base_vmin']:.4f}, {pp_chk['base_vmax']:.4f}])"
-        ql_note = "Q-limits enforced (`enforce_q_limits=True`)" if case.get("enforce_q_limits", True) else "Q-limits disabled (`enforce_q_limits=False`, matching `pandapower.runpp` convergence requirement on case300)"
+        pretty_tbl = pretty if case.get("enforce_q_limits", True) else f"{pretty} (Q-limits OFF)"
+        ql_note = (
+            "Q-limits enforced (`enforce_q_limits=True`)"
+            if case.get("enforce_q_limits", True)
+            else "Q-limits disabled (`enforce_q_limits=False`, matching `pandapower.runpp` on case300; AC-OPF widens Qmin=-1e6, Qmax=1e6 Mvar for like-for-like comparison)"
+        )
 
         fl0 = pp_chk["flow_vec"]
         fmax0 = float(fl0.max())
 
         md += [
-            f"## {pretty}",
+            f"## {pretty_tbl}",
             "",
             f"- **NR vs pandapower match (`trafo_model='pi'`):** max |dPf| = `{pp_chk['max_dpf']:.2e} MW`, max |dPt| = `{pp_chk['max_dpt']:.2e} MW`, max |dVm| = `{pp_chk['max_dvm']:.2e} pu` (< 0.1 MW threshold verified).",
             f"- **Voltage band:** {vband_note}.",
             f"- **Reactive policy:** {ql_note}.",
             f"- **Base dispatch:** cost = `${pp_chk['base_cost']:,.2f}/hr`, max branch flow = `{fmax0:.2f} MW`.",
             "",
-            "| Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |",
-            "|---:|---:|---:|---|---|---:|---:|---:|---:|---|",
+            f"| Case | Severity X | Limit (MW) | Congested Branches | Method | Feasible | Cost ($/hr, mean ± std) | AC Flows | Mean Time (s) | Median Time (s) | Note |",
+            "|---|---:|---:|---:|---|---|---:|---:|---:|---:|---|",
         ]
         print(f"=== {pretty}: max|dPf|={pp_chk['max_dpf']:.2e}, fmax={fmax0:.2f} MW ===", flush=True)
 
@@ -882,14 +1024,16 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             ik_tm, _, ik_tmed = stat_summary([r.time_ms / 1e3 for r in ik_runs])
             ik_shed = max(r.shed_mw for r in ik_runs)
             ik_note = f"shed max {ik_shed:.2f} MW"
+            if not case.get("enforce_q_limits", True):
+                ik_note = f"Q-limits off; {ik_note}"
             rows.append({
-                "case": pretty, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
+                "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                 "method": "Immune-KS", "feasible": f"{ik_feas}/10",
                 "mean_cost": round(ik_c_m, 2), "std_cost": round(ik_c_s, 2),
                 "mean_flows": round(ik_fl, 1), "mean_s": round(ik_tm, 4), "median_s": round(ik_tmed, 4), "note": ik_note,
             })
             md.append(
-                f"| {int(X*100)}% | {lim:.2f} | {n_cong} | Immune-KS | {ik_feas}/10 | {ik_c_m:,.2f} ± {ik_c_s:.2f} | "
+                f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | Immune-KS | {ik_feas}/10 | {ik_c_m:,.2f} ± {ik_c_s:.2f} | "
                 f"{ik_fl:.1f} | {ik_tm:.3f} | {ik_tmed:.3f} | {ik_note} |"
             )
             print(f"  X={int(X*100)}% IK: {ik_feas}/10, ${ik_c_m:,.2f}, flows={ik_fl:.1f}, med={ik_tmed:.3f}s", flush=True)
@@ -898,16 +1042,28 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             pso_paper(DispatchProblem(case, line_limit=lim, coeffs=case["coeffs"]), seed=0, swarm=50, iters=5, lam=20.0, bill_slack=True)
             p_runs = []
             aborted_note = ""
-            for sd in range(pso_seeds):
-                pr = pso_paper(
-                    DispatchProblem(case, line_limit=lim, coeffs=case["coeffs"]),
-                    seed=sd, swarm=50, iters=25, lam=20.0, bill_slack=True,
-                )
-                p_runs.append(pr)
-                print(f"    PSO seed {sd}/{pso_seeds}: feas={pr['best']['feasible']} cost={pr['best']['cost']:.2f} t={pr['time_s']:.1f}s", flush=True)
-                if pr["time_s"] > seed_limit_s:
-                    aborted_note = f"seed {sd} exceeded {seed_limit_s:.0f}s cap ({pr['time_s']:.1f}s); stopped early"
-                    break
+            if workers > 1:
+                p_map: Dict[int, dict] = {}
+                with ProcessPoolExecutor(max_workers=workers) as pool:
+                    futs = [pool.submit(_run_large_pso_seed, (case, lim, case["coeffs"], sd)) for sd in range(pso_seeds)]
+                    for fut in as_completed(futs):
+                        sd, pr = fut.result()
+                        p_map[sd] = pr
+                        print(f"    PSO seed {sd}/{pso_seeds}: feas={pr['best']['feasible']} cost={pr['best']['cost']:.2f} t={pr['time_s']:.1f}s", flush=True)
+                        if pr["time_s"] > seed_limit_s:
+                            aborted_note = f"seed {sd} exceeded {seed_limit_s:.0f}s cap ({pr['time_s']:.1f}s)"
+                p_runs = [p_map[sd] for sd in range(pso_seeds)]
+            else:
+                for sd in range(pso_seeds):
+                    pr = pso_paper(
+                        DispatchProblem(case, line_limit=lim, coeffs=case["coeffs"]),
+                        seed=sd, swarm=50, iters=25, lam=20.0, bill_slack=True,
+                    )
+                    p_runs.append(pr)
+                    print(f"    PSO seed {sd}/{pso_seeds}: feas={pr['best']['feasible']} cost={pr['best']['cost']:.2f} t={pr['time_s']:.1f}s", flush=True)
+                    if pr["time_s"] > seed_limit_s:
+                        aborted_note = f"seed {sd} exceeded {seed_limit_s:.0f}s cap ({pr['time_s']:.1f}s); stopped early"
+                        break
             p_feas = sum(1 for pr in p_runs if pr["best"]["feasible"])
             feas_p = [pr["best"]["cost"] for pr in p_runs if pr["best"]["feasible"]]
             pc_vals = feas_p if feas_p else [pr["best"]["cost"] for pr in p_runs if np.isfinite(pr["best"]["cost"])]
@@ -915,8 +1071,10 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             pe_m, _, _ = stat_summary([pr["evals"] for pr in p_runs])
             pt_m, _, pt_med = stat_summary([pr["time_s"] for pr in p_runs])
             p_note = aborted_note or (f"feasible-only mean ({p_feas}/{len(p_runs)})" if feas_p else "0 feasible (evaluated best)")
+            if not case.get("enforce_q_limits", True):
+                p_note = f"Q-limits off; {p_note}"
             rows.append({
-                "case": pretty, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
+                "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                 "method": "Corrected PSO", "feasible": f"{p_feas}/{len(p_runs)}",
                 "mean_cost": round(pc_m, 2) if np.isfinite(pc_m) else float("nan"),
                 "std_cost": round(pc_s, 2) if np.isfinite(pc_s) else float("nan"),
@@ -924,7 +1082,7 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             })
             c_str = f"{pc_m:,.2f} ± {pc_s:.2f}" if np.isfinite(pc_m) else "inf"
             md.append(
-                f"| {int(X*100)}% | {lim:.2f} | {n_cong} | Corrected PSO | {p_feas}/{len(p_runs)} | {c_str} | "
+                f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | Corrected PSO | {p_feas}/{len(p_runs)} | {c_str} | "
                 f"{pe_m:.0f} | {pt_m:.2f} | {pt_med:.2f} | {p_note} |"
             )
 
@@ -932,27 +1090,30 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
             ac = try_acopf(case, lim, case["coeffs"], load_scale=1.0, v_mode="fixed")
             if ac is None:
                 rows.append({
-                    "case": pretty, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
+                    "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                     "method": "AC-OPF (fixed V)", "feasible": "n/a",
                     "mean_cost": float("nan"), "std_cost": 0.0,
                     "mean_flows": float("nan"), "mean_s": float("nan"), "median_s": float("nan"),
                     "note": "baseline_acopf.py pending on branch",
                 })
                 md.append(
-                    f"| {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |"
+                    f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | n/a | n/a | - | n/a | n/a | baseline_acopf.py not present |"
                 )
             else:
                 ac_s = ac["time_ms"] / 1e3
+                ac_note = f"{ac.get('solver', '')} {ac.get('status', '')}".strip()
+                if not case.get("enforce_q_limits", True):
+                    ac_note = f"Q-limits off (widened); {ac_note}"
                 rows.append({
-                    "case": pretty, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
+                    "case": pretty_tbl, "severity_pct": int(X * 100), "limit_mw": round(lim, 2), "congested_base": n_cong,
                     "method": "AC-OPF (fixed V)", "feasible": str(ac["feasible"]),
                     "mean_cost": round(float(ac["cost"]), 2), "std_cost": 0.0,
                     "mean_flows": float("nan"), "mean_s": round(ac_s, 3), "median_s": round(ac_s, 3),
-                    "note": f"{ac.get('solver', '')} {ac.get('status', '')}".strip(),
+                    "note": ac_note,
                 })
                 md.append(
-                    f"| {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | {ac['feasible']} | {ac['cost']:,.2f} ± 0.00 | "
-                    f"- | {ac_s:.3f} | {ac_s:.3f} | {ac.get('solver', '')} |"
+                    f"| {pretty_tbl} | {int(X*100)}% | {lim:.2f} | {n_cong} | AC-OPF (fixed V) | {ac['feasible']} | {ac['cost']:,.2f} ± 0.00 | "
+                    f"- | {ac_s:.3f} | {ac_s:.3f} | {ac_note} |"
                 )
         md.append("")
 
@@ -965,7 +1126,7 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
     fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.4), dpi=150)
     for idx_c, cname in enumerate(case_names):
         pretty = loaders[cname][2]
-        sub = [r for r in rows if r["case"] == pretty and r["method"] in ("Immune-KS", "Corrected PSO")]
+        sub = [r for r in rows if r["case"].startswith(pretty) and r["method"] in ("Immune-KS", "Corrected PSO")]
         cats = [f"X={r['severity_pct']}%\n{r['method'].split()[0]}" for r in sub]
         vals = [max(r["median_s"], 1e-3) for r in sub]
         cols = ["#0f766e" if r["method"] == "Immune-KS" else "#6b7280" for r in sub]
@@ -985,11 +1146,27 @@ def run_large_cases(case_names: List[str], pso_seeds: int = 10, seed_limit_s: fl
 
 
 def main():
-    args = sys.argv[1:]
+    raw = sys.argv[1:]
+    workers = 1
+    args = []
+    i = 0
+    while i < len(raw):
+        a = raw[i]
+        if a == "--workers" and i + 1 < len(raw):
+            workers = max(1, int(raw[i + 1]))
+            i += 2
+            continue
+        if a.startswith("--workers="):
+            workers = max(1, int(a.split("=", 1)[1]))
+            i += 1
+            continue
+        args.append(a)
+        i += 1
+
     if not args or args[0] == "static":
         extra_cases = [a for a in args[1:] if not a.startswith("--")]
         if extra_cases:
-            run_large_cases(extra_cases)
+            run_large_cases(extra_cases, workers=workers)
         else:
             run_static_suite()
     elif args[0] == "dynamic":
@@ -997,9 +1174,9 @@ def main():
         for a in args[1:]:
             if a.isdigit():
                 n_seeds = int(a)
-        run_dynamic_suite(n_seeds=n_seeds)
+        run_dynamic_suite(n_seeds=n_seeds, workers=workers)
     else:
-        raise SystemExit("Usage: python ablation.py [static | static case118 case300 | dynamic [n_seeds] [--no-llm]]")
+        raise SystemExit("Usage: python ablation.py [static | static case118 case300 | dynamic [n_seeds] [--no-llm]] [--workers N]")
 
 
 if __name__ == "__main__":

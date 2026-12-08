@@ -298,13 +298,14 @@ class TestImmuneKSuite(unittest.TestCase):
         ex_no_adapt = AdaptiveImmuneExecutor(30, adapter=None)
         self.assertIsNone(ex_no_adapt.adapter)
 
-        # 2. Regression guard: 30-bus ($806.46/hr, 4 flows) and 57-bus ($42,015.73/hr, 5 flows)
+        # 2. Regression guard (fresh-audit fixed solver):
+        #    30-bus ($806.46/hr, 5 flows) and 57-bus ($42,023.28/hr, 13 flows)
         r30 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
             self.c30, "reg30", 30.0, "MW", coeffs=PAPER_COST, seed=0
         )
         self.assertTrue(r30.feasible)
         self.assertAlmostEqual(r30.cost, 806.46, places=2)
-        self.assertEqual(r30.nr_evals, 4)
+        self.assertEqual(r30.nr_evals, 5)
 
         c57_reg = load_case57()
         c57_reg["bus"][:, 12] = 0.93
@@ -313,8 +314,8 @@ class TestImmuneKSuite(unittest.TestCase):
             c57_reg, "reg57", 140.0, "MW", coeffs=c57_reg["coeffs"], seed=0
         )
         self.assertTrue(r57.feasible)
-        self.assertAlmostEqual(r57.cost, 42015.73, places=2)
-        self.assertEqual(r57.nr_evals, 5)
+        self.assertAlmostEqual(r57.cost, 42023.28, places=2)
+        self.assertEqual(r57.nr_evals, 13)
 
     def test_12_case118_case300_loaders_match_pandapower(self):
         import pandapower as pp
@@ -334,6 +335,31 @@ class TestImmuneKSuite(unittest.TestCase):
             pp_pt = np.concatenate([net.res_line.p_to_mw.values, net.res_trafo.p_lv_mw.values])
             self.assertLess(float(np.max(np.abs(r["flows"]["Pf"] - pp_pf))), 0.1, f"{name} |dPf| >= 0.1 MW")
             self.assertLess(float(np.max(np.abs(r["flows"]["Pt"] - pp_pt))), 0.1, f"{name} |dPt| >= 0.1 MW")
+
+    def test_13_fresh_powerflow_audit_matches_report(self):
+        from immune_cells import ThymusGate
+        from congestion import PAPER_COST
+
+        r30 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            self.c30, "audit30", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        g30 = ThymusGate(self.c30, 30.0, "MW", coeffs=PAPER_COST)
+        fv30 = g30.verify(r30.pg_full[g30.ctrl_pos])  # fresh PF, no v_init
+        self.assertTrue(fv30.feasible)
+        self.assertAlmostEqual(fv30.cost, r30.cost, places=4)
+        self.assertIn(r30.extra.get("fresh_audit"), ("pass", "repaired"))
+
+        c57 = load_case57()
+        c57["bus"][:, 12] = 0.93
+        c57["bus"][:, 11] = 1.07
+        r57 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            c57, "audit57", 140.0, "MW", coeffs=c57["coeffs"], seed=0
+        )
+        g57 = ThymusGate(c57, 140.0, "MW", coeffs=c57["coeffs"])
+        fv57 = g57.verify(r57.pg_full[g57.ctrl_pos])  # fresh PF, no v_init
+        self.assertTrue(fv57.feasible)
+        self.assertAlmostEqual(fv57.cost, r57.cost, places=4)
+        self.assertIn(r57.extra.get("fresh_audit"), ("pass", "repaired"))
 
 
 if __name__ == "__main__":

@@ -4,13 +4,13 @@ Separates (1) Kalman forecast envelope, (2) redispatch optimizer (Corrected PSO 
 
 ## 1. Main Comparison (30 seeds)
 
-| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p vs Full method |
-|---|---:|---:|---:|---:|---:|
-| Corrected PSO, reactive | 21.24 ± 15.49 | 8.27 | 831.69 | 732.5 / 738.0 | 3.725e-09 |
-| Corrected PSO + forecast envelope | 10.02 ± 7.57 | 4.50 | 839.32 | 926.4 / 798.5 | 0.0961 |
-| Corrected PSO + envelope + uniform margin | 5.30 ± 4.47 | 1.80 | 847.46 | 765.5 / 758.9 | 3.148e-07 |
-| Immune-KS (reactive) | 22.06 ± 16.35 | 8.23 | 833.07 | 18.6 / 14.9 | 1.863e-09 |
-| Full method | 10.35 ± 3.11 | 2.10 | 849.67 | 43.6 / 33.0 | - |
+| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | Mean / Med step (ms) | p vs Full method |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Corrected PSO, reactive | 21.24 ± 15.49 | 8.27 | 200.1 | 14.00 | 831.69 | 1812.5 / 1809.8 | 3.725e-09 |
+| Corrected PSO + forecast envelope | 10.02 ± 7.57 | 4.50 | 296.7 | 14.00 | 839.32 | 3697.4 / 1825.2 | 0.0961 |
+| Corrected PSO + envelope + uniform margin | 5.30 ± 4.47 | 1.80 | 320.4 | 14.00 | 847.46 | 2908.6 / 1836.9 | 3.148e-07 |
+| Immune-KS (reactive) | 22.06 ± 16.35 | 8.23 | 185.4 | 14.00 | 833.07 | 43.9 / 31.1 | 1.863e-09 |
+| Full method | 10.35 ± 3.11 | 2.10 | 257.8 | 9.40 | 849.67 | 130.1 / 99.0 | - |
 
 ## 2. Factor Decomposition (Paired Wilcoxon, n = 30)
 
@@ -23,12 +23,12 @@ Separates (1) Kalman forecast envelope, (2) redispatch optimizer (Corrected PSO 
 
 ## 3. First-10-Seed Continuity Slice (seeds 0..9)
 
-| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Mean cost ($/hr) | p vs Full |
-|---|---:|---:|---:|---:|
-| Corrected PSO, reactive | 25.08 ± 19.53 | 8.30 | 831.37 | 0.001953 |
-| Corrected PSO + forecast envelope | 12.04 ± 8.57 | 4.70 | 838.92 | 0.9219 |
-| Corrected PSO + envelope + uniform margin | 6.65 ± 6.10 | 2.00 | 846.73 | 0.02734 |
-| Immune-KS (reactive) | 26.04 ± 20.75 | 8.20 | 833.35 | 0.001953 |
-| Full method | 10.56 ± 2.56 | 2.20 | 847.99 | - |
+| Method | Fwd. overload (MW, mean ± std) | Steps hit (/14) | Total |ΔPg| (MW) | Redisp. steps (/14) | Mean cost ($/hr) | p vs Full |
+|---|---:|---:|---:|---:|---:|---:|
+| Corrected PSO, reactive | 25.08 ± 19.53 | 8.30 | 203.6 | 14.00 | 831.37 | 0.001953 |
+| Corrected PSO + forecast envelope | 12.04 ± 8.57 | 4.70 | 309.7 | 14.00 | 838.92 | 0.9219 |
+| Corrected PSO + envelope + uniform margin | 6.65 ± 6.10 | 2.00 | 325.8 | 14.00 | 846.73 | 0.02734 |
+| Immune-KS (reactive) | 26.04 ± 20.75 | 8.20 | 191.9 | 14.00 | 833.35 | 0.001953 |
+| Full method | 10.56 ± 2.56 | 2.20 | 260.4 | 9.50 | 847.99 | - |
 
 ![forecast_pso](forecast_pso.png)
