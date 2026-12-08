@@ -344,7 +344,13 @@ def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
     for j, e in enumerate(events):
         active[e.start:min(e.end, T), j] = True
 
+    line_out = np.zeros((T, nl), bool)
+    gen_on = np.ones((T, ng), bool)
+    for t in range(T):
+        line_out[t, list(set(outages[t]))] = True
+        gen_on[t, list(set(trips[t]))] = False
     out.update({
+        "line_out": line_out, "gen_on": gen_on,
         "t_hours": t_h, "hour": hour, "weekend": weekend, "Pd": Pd, "Qd": Qd,
         "areas": areas, "area_mult": area_mult, "congested": congested, "congested_persistent": persistent,
         "event_active": active, "branch_from": case["branch"][:, 0].astype(int),
