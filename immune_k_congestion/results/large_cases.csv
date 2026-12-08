@@ -1,0 +1,13 @@
+case,severity_pct,limit_mw,congested_base,method,feasible,mean_cost,std_cost,mean_flows,mean_s,median_s,note
+IEEE 118-bus,110,409.09,2,Immune-KS,10/10,130152.57,0.0,7.0,0.1239,0.1241,shed max 0.00 MW
+IEEE 118-bus,110,409.09,2,Corrected PSO,10/10,135386.74,1270.01,1301.0,8.16,8.26,feasible-only mean (10/10)
+IEEE 118-bus,110,409.09,2,AC-OPF (fixed V),n/a,nan,0.0,nan,nan,nan,baseline_acopf.py pending on branch
+IEEE 118-bus,125,360.0,2,Immune-KS,10/10,130198.49,0.0,7.0,0.129,0.1283,shed max 0.00 MW
+IEEE 118-bus,125,360.0,2,Corrected PSO,10/10,134587.23,1540.17,1301.0,7.94,7.92,feasible-only mean (10/10)
+IEEE 118-bus,125,360.0,2,AC-OPF (fixed V),n/a,nan,0.0,nan,nan,nan,baseline_acopf.py pending on branch
+IEEE 300-bus,110,1174.55,2,Immune-KS,10/10,722019.85,0.0,8.0,0.4911,0.4883,shed max 0.00 MW
+IEEE 300-bus,110,1174.55,2,Corrected PSO,0/10,nan,nan,1301.0,113.24,114.06,0 feasible (evaluated best)
+IEEE 300-bus,110,1174.55,2,AC-OPF (fixed V),n/a,nan,0.0,nan,nan,nan,baseline_acopf.py pending on branch
+IEEE 300-bus,125,1033.6,2,Immune-KS,10/10,722128.78,0.0,8.0,0.4904,0.4912,shed max 0.00 MW
+IEEE 300-bus,125,1033.6,2,Corrected PSO,0/10,nan,nan,1301.0,109.15,107.96,0 feasible (evaluated best)
+IEEE 300-bus,125,1033.6,2,AC-OPF (fixed V),n/a,nan,0.0,nan,nan,nan,baseline_acopf.py pending on branch

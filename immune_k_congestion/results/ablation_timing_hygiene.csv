@@ -1,0 +1,5 @@
+case,method,seeds,feasible,cost,flows,mean_ms,median_ms
+30-bus 1.00x,Immune-KS,30,30/30,806.46,4.0,15.14,12.92
+30-bus 1.00x,Corrected PSO (serial),30,30/30,806.46,1301.0,539.9,519.9
+57-bus 1.00x,Immune-KS,10,10/10,42015.73,5.0,16.08,15.42
+57-bus 1.00x,Corrected PSO (serial),10,10/10,42029.87,1301.0,2421.3,2210.2

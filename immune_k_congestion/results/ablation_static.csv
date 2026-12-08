@@ -1,0 +1,36 @@
+section,case,variant,feasible_n,n_seeds,feasible,mean_cost,std_cost,mean_flows,mean_ms,median_ms,mean_shed_mw
+core_ablation,30-bus 1.00x,Full (all ON),30,30,30/30,806.46,0.0,4.0,17.51,15.53,0.0
+core_ablation,30-bus 1.00x,Without recall,30,30,30/30,806.46,0.0,4.0,19.99,18.7,0.0
+core_ablation,30-bus 1.00x,Without fallback search,30,30,30/30,806.46,0.0,4.0,19.45,19.1,0.0
+core_ablation,30-bus 1.00x,Without load shedding,30,30,30/30,806.46,0.0,4.0,17.66,15.72,0.0
+core_ablation,30-bus 1.00x,Without QP refinement,30,30,30/30,808.52,1.46,87.0,54.88,56.5,0.0
+core_ablation,57-bus 1.00x,Full (all ON),10,10,10/10,42015.73,0.0,5.0,28.62,27.46,0.0
+core_ablation,57-bus 1.00x,Without recall,10,10,10/10,42015.73,0.0,5.0,33.53,27.79,0.0
+core_ablation,57-bus 1.00x,Without fallback search,10,10,10/10,42015.73,0.0,5.0,30.85,29.48,0.0
+core_ablation,57-bus 1.00x,Without load shedding,10,10,10/10,42015.73,0.0,5.0,26.1,24.86,0.0
+core_ablation,57-bus 1.00x,Without QP refinement,10,10,10/10,42700.81,0.0,3.0,21.27,19.99,0.0
+core_ablation,57-bus 1.05x,Full (all ON),10,10,10/10,45844.07,307.89,115.0,153.94,151.08,0.0
+core_ablation,57-bus 1.05x,Without recall,10,10,10/10,45844.07,307.89,115.0,126.53,113.69,0.0
+core_ablation,57-bus 1.05x,Without fallback search,0,10,0/10,44968.17,0.0,5.0,23.17,20.99,0.0
+core_ablation,57-bus 1.05x,Without load shedding,10,10,10/10,45844.07,307.89,115.0,124.83,118.58,0.0
+core_ablation,57-bus 1.05x,Without QP refinement,10,10,10/10,47189.62,0.0,3.0,22.25,22.36,0.0
+core_ablation,30-bus valve-point,Full (all ON),10,10,10/10,835.05,10.92,114.0,91.47,87.04,0.0
+core_ablation,30-bus valve-point,Without recall,10,10,10/10,835.05,10.92,114.0,96.92,93.98,0.0
+core_ablation,30-bus valve-point,Without fallback search,10,10,10/10,882.34,0.0,14.0,31.74,28.59,0.0
+core_ablation,30-bus valve-point,Without load shedding,10,10,10/10,835.05,10.92,114.0,76.71,78.83,0.0
+core_ablation,30-bus valve-point,Without QP refinement,10,10,10/10,835.05,10.92,114.0,68.03,63.53,0.0
+core_ablation,30-bus POZ,Full (all ON),10,10,10/10,808.4,0.92,100.0,73.37,74.94,0.0
+core_ablation,30-bus POZ,Without recall,10,10,10/10,808.4,0.92,100.0,81.05,77.67,0.0
+core_ablation,30-bus POZ,Without fallback search,10,10,10/10,817.68,0.0,11.0,23.65,23.58,0.0
+core_ablation,30-bus POZ,Without load shedding,10,10,10/10,808.4,0.92,100.0,65.49,64.56,0.0
+core_ablation,30-bus POZ,Without QP refinement,10,10,10/10,808.4,0.92,100.0,63.81,58.13,0.0
+core_ablation,30-bus VP+POZ (S7),Full (all ON),10,10,10/10,829.94,5.13,114.0,66.13,66.83,0.0
+core_ablation,30-bus VP+POZ (S7),Without recall,10,10,10/10,829.94,5.13,114.0,66.14,60.81,0.0
+core_ablation,30-bus VP+POZ (S7),Without fallback search,10,10,10/10,881.47,0.0,14.0,18.73,15.48,0.0
+core_ablation,30-bus VP+POZ (S7),Without load shedding,10,10,10/10,829.94,5.13,114.0,62.75,57.81,0.0
+core_ablation,30-bus VP+POZ (S7),Without QP refinement,10,10,10/10,829.94,5.13,114.0,69.64,72.37,0.0
+core_ablation,30-bus crisis (S6),Full (all ON),10,10,10/10,1029.1,0.02,239.0,147.82,133.6,15.43
+core_ablation,30-bus crisis (S6),Without recall,10,10,10/10,1029.1,0.02,239.0,137.74,144.11,15.43
+core_ablation,30-bus crisis (S6),Without fallback search,0,10,0/10,1095.85,0.0,7.0,16.39,16.25,0.0
+core_ablation,30-bus crisis (S6),Without load shedding,0,10,0/10,1080.53,5.57,237.0,147.8,151.33,0.0
+core_ablation,30-bus crisis (S6),Without QP refinement,10,10,10/10,1029.1,0.02,239.0,145.45,150.02,15.43
