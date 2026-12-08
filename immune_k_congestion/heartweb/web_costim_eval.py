@@ -1,0 +1,102 @@
+"""Pre-declared Web co-stimulation evaluation (see PROTOCOL_WEB_COSTIM.md).
+
+Leave-one-seed-out over a seed set, three modes on identical packets:
+Unweighted, Persistence-weighted (leak-fixed), Co-stimulation (new).
+
+    python -m heartweb.web_costim_eval --dev     # seeds 0-4 (already seen)
+    python -m heartweb.web_costim_eval --test    # fresh seeds 10-29
+"""
+import argparse
+import csv
+import os
+from multiprocessing import Pool
+
+import numpy as np
+from scipy.stats import wilcoxon
+
+from loadflow_nr import load_case30
+from heartweb.body import BodyConfig, simulate
+from heartweb.web import (DIM, HolographicWeb, _eval_packets, _score_predictions,
+                          build_graph_basis)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODES = {
+    "Unweighted": dict(use_persistence_weight=False, use_costim=False),
+    "Persistence-weighted": dict(use_persistence_weight=True, use_costim=False),
+    "Co-stimulation": dict(use_persistence_weight=True, use_costim=True),
+}
+KEYS = ("auroc_real_vs_wind", "wind_false_real_rate", "acc_real", "acc_all")
+
+
+def _packets(seed: int, days: int):
+    basis = build_graph_basis(load_case30(), dim=DIM)
+    sim = simulate(BodyConfig(seed=seed, days=days), verbose=False)
+    return seed, _eval_packets(sim, sim["_events"], basis)
+
+
+def run(seeds, days, tag):
+    with Pool(min(8, len(seeds))) as pool:
+        pk = dict(pool.starmap(_packets, [(s, days) for s in seeds]))
+    rows = []
+    for name, kw in MODES.items():
+        for test in seeds:
+            web = HolographicWeb(dim=DIM, **kw)
+            for tr in seeds:
+                if tr == test:
+                    continue
+                for ev, p in pk[tr]:
+                    web.write(p, ev.kind, duration_steps=max(1, ev.end - ev.start), is_real=ev.real)
+            yt, yp, rt, rp = [], [], [], []
+            for ev, p in pk[test]:
+                r = web.query(p)
+                yt.append(ev.kind); yp.append(r.kind)
+                rt.append(1 if ev.real else 0); rp.append(r.real_prob)
+            row = _score_predictions(test, f"loso_{tag}", kw["use_persistence_weight"], web, yt, yp, rt, rp)
+            row["mode"] = name
+            rows.append(row)
+
+    out = os.path.join(HERE, "results", f"web_costim_{tag}")
+    with open(out + ".csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader(); w.writerows(rows)
+
+    def col(mode, key):
+        return np.array([r[key] for r in rows if r["mode"] == mode], dtype=float)
+
+    L = [f"# Web co-stimulation evaluation — {tag} seeds {seeds[0]}..{seeds[-1]} (n = {len(seeds)}, leave-one-seed-out)",
+         "", "Protocol and parameters fixed in `PROTOCOL_WEB_COSTIM.md` before the test run. Synthetic IEEE 30-bus data (`body.py`). "
+         "Oracle event segmentation (classification of known events).", "",
+         "| Mode | Real-vs-Wind AUROC | Wind false-real rate | Real-event acc | All-class acc |",
+         "|---|---:|---:|---:|---:|"]
+    for m in MODES:
+        L.append("| " + m + " | " + " | ".join(f"{np.nanmean(col(m, k)):.3f} +/- {np.nanstd(col(m, k)):.3f}" for k in KEYS) + " |")
+    L += ["", "Paired two-sided Wilcoxon over folds, Co-stimulation vs each old mode (better / worse folds):", "",
+          "| Comparison | " + " | ".join(KEYS) + " |", "|---|" + "---:|" * len(KEYS)]
+    for base in ("Unweighted", "Persistence-weighted"):
+        cells = []
+        for k in KEYS:
+            a, b = col("Co-stimulation", k), col(base, k)
+            d = a - b
+            better = int(np.sum(d < 0)) if k == "wind_false_real_rate" else int(np.sum(d > 0))
+            worse = int(np.sum(d > 0)) if k == "wind_false_real_rate" else int(np.sum(d < 0))
+            try:
+                p = wilcoxon(a, b).pvalue if np.any(d != 0) else 1.0
+            except ValueError:
+                p = float("nan")
+            cells.append(f"{np.nanmean(d):+.3f} ({better}/{worse}, p = {p:.3g})")
+        L.append(f"| Co-stim vs {base} | " + " | ".join(cells) + " |")
+    with open(out + ".md", "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L) + "\n")
+    return out + ".md"
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--dev", action="store_true")
+    g.add_argument("--test", action="store_true")
+    ap.add_argument("--days", type=int, default=30)
+    a = ap.parse_args()
+    seeds = list(range(0, 5)) if a.dev else list(range(10, 30))
+    md = run(seeds, a.days, "dev" if a.dev else "test")
+    print(open(md, encoding="utf-8").read())

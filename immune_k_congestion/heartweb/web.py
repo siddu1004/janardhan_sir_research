@@ -114,6 +114,8 @@ class StepPacket:
     ctx_key: np.ndarray           # (DIM,) unitary context key
     corridor: str                 # most stressed branch "from-to"
     persist_steps: int            # causal consecutive anomaly/stress steps <= t
+    confirm: float = float("nan")  # co-stimulation Tb at t+1 (1-step latency); nan if t+1 unseen
+    topo: bool = False            # line out or generator off at t
 
 
 def _causal_pd_baseline(sim: Dict, t: int) -> np.ndarray:
@@ -140,6 +142,26 @@ def _step_anomaly_flag(sim: Dict, t: int, pd_rel_dev: np.ndarray, pd_step_jump: 
     if float(sim["max_loading"][t]) > 0.98:
         return True
     return False
+
+
+# co-stimulation (signal 2) constants, fixed in PROTOCOL_WEB_COSTIM.md before test seeds
+COSTIM_TAU = 0.5
+COSTIM_BETA = 2.0
+COSTIM_TOPO = 6.0
+
+
+def confirm_ratio(sim: Dict, t: int) -> float:
+    """Signal 2: does the load jump at t survive to t+1?  Uses data <= t+1 (one 15-min step of latency).
+
+    At the bus b with the largest jump into t, Tb = |P[t+1,b] - P[t-1,b]| / |P[t,b] - P[t-1,b]|.
+    A blip that returns gives Tb ~ 0; a real change that stays gives Tb ~ 1 or more.
+    """
+    Pd = sim["Pd"]
+    if t < 1 or t + 1 >= len(Pd):
+        return float("nan")
+    j = Pd[t] - Pd[t - 1]
+    b = int(np.argmax(np.abs(j)))
+    return float(abs(Pd[t + 1, b] - Pd[t - 1, b]) / max(abs(j[b]), 1e-9))
 
 
 def build_step_packet(
@@ -237,6 +259,7 @@ def build_step_packet(
     return StepPacket(
         t=t, part_a=part_a, part_b=part_b, part_c=part_c,
         pep_vec=pep_vec, ctx_key=ctx_key, corridor=corridor, persist_steps=persist_steps,
+        confirm=confirm_ratio(sim, t), topo=bool(n_out > 0 or n_trip > 0),
     )
 
 
@@ -271,9 +294,11 @@ class HolographicWeb:
         use_persistence_weight: bool = True,
         wind_weight: float = 0.025,
         forgetting_gamma: float = 0.25,
+        use_costim: bool = False,
     ):
         self.dim = dim
         self.use_persistence_weight = use_persistence_weight
+        self.use_costim = bool(use_costim)
         self.wind_weight = float(wind_weight)
         self.forgetting_gamma = float(forgetting_gamma)
 
@@ -380,7 +405,13 @@ class HolographicWeb:
         wind_sim = combined["wind"]
 
         margin = best_real_sim - wind_sim
-        if self.use_persistence_weight:
+        if self.use_costim:
+            logit = 4.5 * margin
+            if np.isfinite(packet.confirm):
+                logit += COSTIM_BETA * float(np.clip(np.log(max(packet.confirm, 1e-6) / COSTIM_TAU), -3.0, 3.0))
+            if packet.topo:
+                logit += COSTIM_TOPO
+        elif self.use_persistence_weight:
             logit = 4.5 * margin + 1.8 * (min(packet.persist_steps, 4) - 1.5)
         else:
             logit = 4.5 * margin
