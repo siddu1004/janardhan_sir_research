@@ -314,13 +314,17 @@ class CD4HelperAgent:
         dc_info: Optional[dict],
         base_ver: VerificationResult,
         x0: np.ndarray,
+        use_recall: bool = True,
     ) -> Tuple[List[np.ndarray], List[str], Optional[float], bool]:
         seeds: List[np.ndarray] = []
         tags: List[str] = []
         lp_feasible_any = False
 
         # 1. Check Memory Vault (strict Cosine >= 0.995 + topology match)
-        recalled, cos, msg = ln_server.vault.recall(dna)
+        if use_recall:
+            recalled, cos, msg = ln_server.vault.recall(dna)
+        else:
+            recalled, cos, msg = None, 0.0, "recall disabled"
         recall_cos = cos
         recalled_v_init = None
         if recalled is not None:
@@ -978,6 +982,10 @@ class ImmuneKSolver:
         with_llm: bool = False,
         force_virus_test: bool = False,
         escalate: bool = True,
+        use_recall: bool = True,
+        use_qp: bool = True,
+        use_swarm: bool = True,
+        use_shed: bool = True,
     ) -> ImmuneSolveReport:
         """`escalate=False` = reflex mode: kinetic fast path only (no B-cell swarm, no CD8 shed).
         Used for optional healing margins, where backing off is better than a slow search."""
@@ -1023,7 +1031,7 @@ class ImmuneKSolver:
         neutrophil = NeutrophilCell()
         cd4 = CD4HelperAgent()
         seeds, tags, recall_cos, lp_ok, recalled_v_init = cd4.assemble_seeds(
-            dna, self.ln_server, gate, neutrophil, dc_info, base_ver, x0
+            dna, self.ln_server, gate, neutrophil, dc_info, base_ver, x0, use_recall=use_recall
         )
         mem_hit = "memory_recall" in tags
 
@@ -1063,7 +1071,7 @@ class ImmuneKSolver:
         trust_ovr = arm.trust_schedule if arm is not None else None
         qp_m = arm.qp_margin if arm is not None else 0.0002
 
-        if is_smooth and lp_ok:
+        if is_smooth and lp_ok and use_qp:
             if mem_hit:
                 mem_ver = gate.verify(seeds[0], v_init=v_warm_init, return_jacobian=True)
                 dc_m = dendritic.extract(case, gate, mem_ver) if mem_ver.converged else dc_info
@@ -1109,7 +1117,7 @@ class ImmuneKSolver:
             trace = [float(best_ver.cost if best_ver.feasible else best_ver.penalty_score)]
 
         # STAGE 3 ESCALATION: Run B-Cell Swarm ONLY if non-smooth/multi-modal OR kinetic stage infeasible
-        if escalate and ((not is_smooth) or (not best_ver.feasible)):
+        if escalate and use_swarm and ((not is_smooth) or (not best_ver.feasible)):
             queen = QueenAntManager(len(x0), gate.pmin[gate.ctrl_pos], gate.pmax[gate.ctrl_pos])
             swarm = BCellWorkerSwarm(rng=rng)
             best_ver, best_x, swarm_trace = swarm.run(
@@ -1144,7 +1152,7 @@ class ImmuneKSolver:
         shed_mw = 0.0
         shed_info = {}
         # Confirmed CD8+ Virus Killer strictly when generation-only cannot cure threat!
-        if escalate and ((not best_ver.feasible) or force_virus_test):
+        if escalate and use_shed and ((not best_ver.feasible) or force_virus_test):
             if not best_ver.feasible:
                 cd8 = CD8KillerAgent()
                 cd8_ver, _, shed_mw, shed_info = cd8.execute_emergency_shed(case, gate, base_ver, best_x, self.ln_server)

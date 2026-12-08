@@ -267,6 +267,74 @@ class TestImmuneKSuite(unittest.TestCase):
                 if isinstance(val, str):
                     self.assertFalse(val.startswith(("sk-", "gsk_", "AIza", "hf_")))
 
+    def test_11_ablation_switches_default_on_and_regression_guard(self):
+        import inspect
+        from immune_cells import CD4HelperAgent
+        from tissue_damage import heal
+        from adaptive_executor import AdaptiveImmuneExecutor, RuleAdapter
+        from congestion import PAPER_COST
+
+        # 1. Verify every opt-out switch defaults to current ON behavior
+        sig_solve = inspect.signature(ImmuneKSolver.solve).parameters
+        for k in ("escalate", "use_recall", "use_qp", "use_swarm", "use_shed"):
+            self.assertTrue(sig_solve[k].default, f"ImmuneKSolver.solve.{k} must default to True")
+
+        sig_cd4 = inspect.signature(CD4HelperAgent.assemble_seeds).parameters
+        self.assertTrue(sig_cd4["use_recall"].default)
+
+        sig_heal = inspect.signature(heal).parameters
+        self.assertFalse(sig_heal["uniform"].default)
+        self.assertFalse(sig_heal["equal_headroom"].default)
+        for k in ("use_recall", "use_qp", "use_swarm", "use_shed"):
+            self.assertTrue(sig_heal[k].default, f"tissue_damage.heal.{k} must default to True")
+
+        ex_def = AdaptiveImmuneExecutor(30)
+        self.assertIsInstance(ex_def.adapter, RuleAdapter)
+        self.assertTrue(ex_def.use_forecast)
+        self.assertTrue(ex_def.use_hold)
+        self.assertTrue(ex_def.use_damage_margins)
+        self.assertFalse(ex_def.equal_headroom_uniform)
+        self.assertTrue(ex_def.use_recall)
+        ex_no_adapt = AdaptiveImmuneExecutor(30, adapter=None)
+        self.assertIsNone(ex_no_adapt.adapter)
+
+        # 2. Regression guard: 30-bus ($806.46/hr, 4 flows) and 57-bus ($42,015.73/hr, 5 flows)
+        r30 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            self.c30, "reg30", 30.0, "MW", coeffs=PAPER_COST, seed=0
+        )
+        self.assertTrue(r30.feasible)
+        self.assertAlmostEqual(r30.cost, 806.46, places=2)
+        self.assertEqual(r30.nr_evals, 4)
+
+        c57_reg = load_case57()
+        c57_reg["bus"][:, 12] = 0.93
+        c57_reg["bus"][:, 11] = 1.07
+        r57 = ImmuneKSolver(LymphNodeServer(db_path=":memory:"), use_learning=False).solve(
+            c57_reg, "reg57", 140.0, "MW", coeffs=c57_reg["coeffs"], seed=0
+        )
+        self.assertTrue(r57.feasible)
+        self.assertAlmostEqual(r57.cost, 42015.73, places=2)
+        self.assertEqual(r57.nr_evals, 5)
+
+    def test_12_case118_case300_loaders_match_pandapower(self):
+        import pandapower as pp
+        import pandapower.networks as pn
+        from loadflow_nr import load_case118, load_case300
+
+        for name, loader, fn, ql in (
+            ("case118", load_case118, pn.case118, True),
+            ("case300", load_case300, pn.case300, False),
+        ):
+            c = loader()
+            r = run_pf(c)
+            self.assertTrue(r["converged"], f"{name} NR failed to converge")
+            net = fn()
+            pp.runpp(net, enforce_q_lims=ql, trafo_model="pi")
+            pp_pf = np.concatenate([net.res_line.p_from_mw.values, net.res_trafo.p_hv_mw.values])
+            pp_pt = np.concatenate([net.res_line.p_to_mw.values, net.res_trafo.p_lv_mw.values])
+            self.assertLess(float(np.max(np.abs(r["flows"]["Pf"] - pp_pf))), 0.1, f"{name} |dPf| >= 0.1 MW")
+            self.assertLess(float(np.max(np.abs(r["flows"]["Pt"] - pp_pt))), 0.1, f"{name} |dPt| >= 0.1 MW")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
