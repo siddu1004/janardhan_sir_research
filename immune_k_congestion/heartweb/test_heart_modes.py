@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from heartweb.body import BodyConfig, STEPS_PER_DAY, grid_laplacian, simulate  # noqa: E402
-from heartweb.heart import (  # noqa: E402
+from heartweb.heart_modes import (  # noqa: E402
     HeartConfig,
     HeartMonitor,
     build_graph_fourier_basis,
@@ -27,7 +27,7 @@ class TestHeart(unittest.TestCase):
         cls.res10 = HeartMonitor(cls.basis, cls.nl).run_simulation(cls.sim10)
 
     def test_observer_only_no_immune_solver_reference(self):
-        heart_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heart.py")
+        heart_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heart_modes.py")
         with open(heart_path, encoding="utf-8") as fh:
             src = fh.read()
         tree = ast.parse(src)

@@ -10,7 +10,7 @@ with a causal residual uncertainty band, and tracks arrhythmia, voltage stress
 (from ``sigma_min(J)``), and bus angle spread.
 
 Usage:
-    python -m heartweb.heart --seeds 5 --days 30
+    python -m heartweb.heart_modes --seeds 5 --days 30
 """
 from __future__ import annotations
 
