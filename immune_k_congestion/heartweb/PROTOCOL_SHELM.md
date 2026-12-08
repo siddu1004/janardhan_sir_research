@@ -37,3 +37,18 @@ SHELM: Adam lr 0.005, ≤ 80 epochs, early stop on validation AP (patience 15), 
 - Generator trips and line outages that start at the onset step cannot be warned; they cap recall (dev: ~40% of Heart misses).
 - No 50 Hz waveforms: "phasors" are load-rhythm harmonics; L0 echo probe, RL agents, Kuramoto and C_φ are not in v1.
 - nnPU uses the true class prior from simulation.
+
+---
+
+## Test result (calibration 225–229, test 300–329, n = 30, as declared)
+
+| Criterion | Result | Met? |
+|---|---|---|
+| 1. SHELM > Heart (1 h) at 1 FA/day | 0.677 vs 0.675, +0.001, 14/11 seeds, Holm p = 0.64 | **No** |
+| 2. SHELM ≥ Heart multi-horizon − 0.03 | 0.677 vs 0.684 (margin floor 0.654) | Yes |
+| 3. SHELM > Loading now, Logistic, GRU | +0.549, +0.606, +0.122; 30/0 seeds each; Holm p ≤ 5.2e-6 | Yes |
+| 4. nnPU (50% labelled) within 0.05 of SHELM | 0.664 vs 0.677 | Yes |
+
+Reading: on this data SHELM matches the physics forecast it is built on; it does not beat it. Layers that carry weight (test, vs full SHELM): gate +0.435, heart input +0.315, fractional memory +0.025 (24/3 seeds, p = 2.9e-5), phasor +0.010 (p = 0.03). The learned model beats a GRU on the same inputs by 0.122 and trains 10× faster.
+
+Not declared, reported as found: fractional-order GD reached 0.695 (19/7 seeds vs Adam, p = 0.004) but ran at 0.99 FA/day on test against 0.92 for Adam, so part of the gain is a looser threshold. Adopting it needs its own pre-declared run on fresh seeds. FGSM adversarial training lowered recall (0.642).
