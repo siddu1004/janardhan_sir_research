@@ -106,9 +106,9 @@ def priming():
         w = 0.8 / 3
         for i, ((c, t), clr) in enumerate(zip(sv, ["#4c78a8", "#72b7b2", "#e45756"])):
             S = rd(f"severity_{c}.csv")
-            vals = [float(S[0][k]) for k in ("rule_exact", "learned_exact", "learned_adequate")]
-            ax[1].bar(np.arange(3) + (i - 1) * w, vals, w, color=clr, label=t)
-        ax[1].set_xticks(range(3)); ax[1].set_xticklabels(["Rule: exact class", "Learned: exact class", "Learned: adequate\n(no under-provision)"])
+            vals = [float(S[0][k]) for k in ("margin_adequate", "first_signal_margin_adequate", "argmax_exact", "margin_exact")]
+            ax[1].bar(np.arange(4) + (i - 1) * w, vals, w, color=clr, label=t)
+        ax[1].set_xticks(range(4)); ax[1].set_xticklabels(["Adequate\n(latest signal)", "Adequate\n(first signal)", "Exact class\n(trees)", "Exact class\n(margin rule)"], fontsize=6.5)
         ax[1].axhline(0.95, ls="--", lw=.8, color="k"); ax[1].set_ylim(0.5, 1.0); ax[1].set_ylabel("Share of primed onsets")
     save(fig, "fig_priming.png")
 

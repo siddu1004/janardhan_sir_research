@@ -20,10 +20,15 @@ def main():
         p = os.path.join(RES, f"severity_{c}.csv")
         r = next(csv.DictReader(open(p))) if os.path.exists(p) else None
         f = (lambda key, fmt="{:.3f}": fmt.format(float(r[key]))) if r else (lambda *a, **b: P)
-        L += [rf"\newcommand{{\sevN{k}}}{{{f('n', '{:.0f}')}}}", rf"\newcommand{{\sevAd{k}}}{{{f('learned_adequate')}}}",
-              rf"\newcommand{{\sevMin{k}}}{{{f('learned_adequate_min_seed')}}}", rf"\newcommand{{\sevRuAd{k}}}{{{f('rule_adequate')}}}",
-              rf"\newcommand{{\sevEx{k}}}{{{f('learned_exact')}}}", rf"\newcommand{{\sevRuEx{k}}}{{{f('rule_exact')}}}",
-              rf"\newcommand{{\sevCell{k}}}{{{(f('cells_learned', '{:.1f}') + ' / ' + f('cells_always_max', '{:.0f}')) if r else P}}}"]
+        L += [rf"\newcommand{{\sevN{k}}}{{{f('n', '{:.0f}')}}}",
+              rf"\newcommand{{\sevMarg{k}}}{{{f('margin', '{:.1%}').replace('%', chr(92) + '%')}}}",
+              rf"\newcommand{{\sevAd{k}}}{{{f('margin_adequate')}}}",
+              rf"\newcommand{{\sevMin{k}}}{{{f('margin_adequate_min_seed')}}}",
+              rf"\newcommand{{\sevFirst{k}}}{{{f('first_signal_margin_adequate')}}}",
+              rf"\newcommand{{\sevRuAd{k}}}{{{f('rule_adequate')}}}",
+              rf"\newcommand{{\sevExM{k}}}{{{f('margin_exact')}}}",
+              rf"\newcommand{{\sevExT{k}}}{{{f('argmax_exact')}}}",
+              rf"\newcommand{{\sevCell{k}}}{{{(f('cells_margin', '{:.1f}') + ' / ' + f('cells_needed', '{:.1f}') + ' / ' + f('cells_always_max', '{:.0f}')) if r else P}}}"]
     p = os.path.join(RES, "closed_loop_run2_case118.csv")
     if os.path.exists(p):
         R = list(csv.DictReader(open(p)))

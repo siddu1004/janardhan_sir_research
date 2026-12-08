@@ -26,7 +26,7 @@
 \maketitle
 
 \begin{abstract}
-Corrective congestion management acts after a line is already overloaded. This paper adds the missing organ to the Immune-KS congestion manager: a \emph{lymph node} that learns to predict which line will congest within the next hour and primes the \emph{bone marrow} to produce the right immune colony before the overload begins. The lymph node is SHELM, a small, interpretable learner built on a physics forecast (AC power flow at 15--60~min horizons). It has three layers: a sliding-DFT phasor encoder of the daily load rhythm, an energy gate modelled on the photoelectric effect (a per-line learned ``work function'' below which no alarm can be raised), and a Gr\"unwald--Letnikov fractional memory. It is trained with an episode-level multiple-instance loss and thresholded by a per-line alarm-budget allocator. The alarm carries three things to the bone marrow: which line, how soon, and how severe. Two further mechanisms close the loop. \emph{Dendritic memory} stops Immune-KS from re-presenting a congestion pattern it has already cured, and an \emph{intensity dimmer} scales the preventive redispatch with alarm strength. All protocols were committed before their test seeds were run. On synthetic IEEE 30-, 57- and 118-bus systems (30 test seeds each, one false alarm per day), SHELM warns of 0.751, 0.594 and 0.629 of congestion onsets on the right line 15--60~min ahead. That beats the AC forecast alone (0.707, 0.476, 0.502) and the forecast with the same per-line allocator (0.722, 0.539, 0.610), with Holm-corrected $p \le 2.3\times10^{-5}$ on every system. A system-level warning (any line) reaches 0.838, 0.818 and 0.911. When primed, the bone marrow has a mean lead of 40--45~min. A severity head chosen to never under-produce gives adequate colonies for \sevAdA, \sevAdB{} and \sevAdC{} of primed onsets on fresh seeds. In closed loop on the 57-bus system, SHELM-triggered Immune-KS cuts overload energy from 551 to 443~MWh per week against reactive Immune-KS (10/0 seeds, $p = 0.002$). Dendritic memory reduces solver presentations without added overload, and the full system needs about a third of the solver calls of solving at every step. Trips and outages inside the warning hour stay unpredictable from load data and bound the recall of any load-based predictor.
+Corrective congestion management acts after a line is already overloaded. This paper adds the missing organ to the Immune-KS congestion manager: a \emph{lymph node} that learns to predict which line will congest within the next hour and primes the \emph{bone marrow} to produce the right immune colony before the overload begins. The lymph node is SHELM, a small, interpretable learner built on a physics forecast (AC power flow at 15--60~min horizons). It has three layers: a sliding-DFT phasor encoder of the daily load rhythm, an energy gate modelled on the photoelectric effect (a per-line learned ``work function'' below which no alarm can be raised), and a Gr\"unwald--Letnikov fractional memory. It is trained with an episode-level multiple-instance loss and thresholded by a per-line alarm-budget allocator. The alarm carries three things to the bone marrow: which line, how soon, and how severe. Two further mechanisms close the loop. \emph{Dendritic memory} stops Immune-KS from re-presenting a congestion pattern it has already cured, and an \emph{intensity dimmer} scales the preventive redispatch with alarm strength. All protocols were committed before their test seeds were run. On synthetic IEEE 30-, 57- and 118-bus systems (30 test seeds each, one false alarm per day), SHELM warns of 0.751, 0.594 and 0.629 of congestion onsets on the right line 15--60~min ahead. That beats the AC forecast alone (0.707, 0.476, 0.502) and the forecast with the same per-line allocator (0.722, 0.539, 0.610), with Holm-corrected $p \le 2.3\times10^{-5}$ on every system. A system-level warning (any line) reaches 0.838, 0.818 and 0.911. When primed, the bone marrow has a mean lead of 40--45~min. A severity decision with a small safety margin, chosen on training seeds, gives adequate colonies for \sevAdA, \sevAdB{} and \sevAdC{} of primed onsets on fresh seeds. In closed loop on the 57-bus system, SHELM-triggered Immune-KS cuts overload energy from 551 to 443~MWh per week against reactive Immune-KS (10/0 seeds, $p = 0.002$). Dendritic memory reduces solver presentations without added overload, and the full system needs about a third of the solver calls of solving at every step. Trips and outages inside the warning hour stay unpredictable from load data and bound the recall of any load-based predictor.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -47,7 +47,7 @@ This paper replaces that rule with a learned organ. In the body, antigen reaches
 \item an \textbf{intensity dimmer}: the gate decides \emph{whether} to act and the alarm intensity decides \emph{how much}, following the photoelectric analogy~\cite{einstein1905}.
 \end{enumerate}
 
-\textbf{Contributions.} (i)~SHELM, an interpretable predictor (phasor encoder, photoelectric energy gate, fractional memory) trained with an episode-level loss and a per-line alarm-budget allocator. It beats an AC power-flow forecast with the same allocator on three IEEE systems. (ii)~A lymph-node-to-bone-marrow priming signal with a severity head designed never to under-produce, evaluated on fresh seeds. (iii)~A closed-loop study of SHELM with Immune-KS, with a do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (iv)~A complete record of what failed, including two pre-declared criteria that were not met.
+\textbf{Contributions.} (i)~SHELM, an interpretable predictor (phasor encoder, photoelectric energy gate, fractional memory) trained with an episode-level loss and a per-line alarm-budget allocator. It beats an AC power-flow forecast with the same allocator on three IEEE systems. (ii)~A lymph-node-to-bone-marrow priming signal with a severity decision designed never to under-produce, evaluated on fresh seeds. (iii)~A closed-loop study of SHELM with Immune-KS, with a do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (iv)~A complete record of what failed, including two pre-declared criteria that were not met.
 
 All data are synthetic, and we say so throughout. No number in this paper was typed by hand; each comes from a script in the public repository.
 
@@ -107,7 +107,7 @@ where $\Phi_\ell$ is a learned per-line work function and $T_{\ell t}$ counts co
 \emph{Per-line alarm budget.} A greedy path, fitted on training seeds, lowers at each step the threshold of the line that buys the most extra catches per extra false alarm. One index along the path is set on ten calibration seeds so that the pooled false-alarm rate is one per day. The strongest baseline gets the same allocator.
 
 \subsection{Priming the bone marrow}
-When SHELM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). The severity head is a gradient-boosted classifier~\cite{friedman2001gbm} on network statistics of the measured and forecast loadings at $t_a$. It is trained on training seeds only. Under-producing is worse than over-producing (extra cells only cost solver time), so the head outputs the smallest class $c$ with $P(\text{class} > c)\le\tau$. Here $\tau$ is the largest value whose cross-validated rate of adequate provisioning on training seeds is at least 0.98.
+When SHELM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). Under-producing is worse than over-producing, because extra cells only cost solver time. The bone marrow therefore classifies the \emph{worst} of the measured and forecast loadings of every line, inflated by a safety margin $m$. The margin is the smallest value in $\{0, 0.5, 1, 1.5, 2, 3, 5, 8\}\%$ whose rate of adequate provisioning (predicted class $\ge$ actual class at onset) on training seeds is at least 0.98, chosen per system. The lymph node re-sends its signal while the alarm stays on, and the colony is rebuilt from the latest signal, which takes milliseconds. A gradient-boosted classifier~\cite{friedman2001gbm} on network statistics was also trained. Tuned to the same adequacy target, it had to over-produce heavily, so it is reported only as a secondary estimate of the exact class.
 
 \subsection{Dendritic memory}
 Each alarm forms an antigen: the lines at risk, outages and trips, and a 2\% load bucket. Before the antigen is presented to Immune-KS:
@@ -198,7 +198,7 @@ Fig.~\ref{fig:causes} shows where the misses are. Onsets driven by the load rhyt
 The first SHELM (v1, step-wise loss, one global threshold) did \emph{not} beat the 1~h forecast (0.677 vs 0.675, $p=0.64$). The episode-level loss and the per-line allocator are what made the learner useful. Without the energy gate, v1 recall fell by 0.435.
 
 \subsection{Priming the bone marrow}
-Table~\ref{tab:prime} gives the priming results on test seeds 400--429. When the lymph node catches an onset, the bone marrow is primed a mean 40--45~min ahead. One Immune-KS solve takes milliseconds to a few hundred milliseconds, so production of the colony is never the bottleneck; detection is. Predicting the exact severity class at the onset step is hard, because it depends on whether a second line crosses its rating at that same step. Exact accuracy from the forecast was 0.815--0.897. The declared severity head therefore targets \emph{adequate} provisioning on fresh seeds 430--439 (Table~\ref{tab:sev}). The bone marrow must never produce too few cells, while dispensing fewer than an always-emergency colony.
+Table~\ref{tab:prime} gives the priming results on test seeds 400--429. When the lymph node catches an onset, the bone marrow is primed a mean 40--45~min ahead. One Immune-KS solve takes milliseconds to a few hundred milliseconds, so production of the colony is never the bottleneck; detection is. Predicting the exact severity class at the onset step is hard, because it depends on whether a second line crosses its rating at that same step. Exact accuracy from the forecast was 0.815--0.897. The declared decision therefore targets \emph{adequate} provisioning: the bone marrow must never produce too few cells, while dispensing fewer than an always-emergency colony. Table~\ref{tab:sev} gives the result on fresh seeds 430--439. The protocol was amended twice on training seeds before these seeds were run, and both amendments are recorded.
 
 \begin{table}[t]
 \centering
@@ -219,19 +219,22 @@ Severity from forecast: under-provisioned & 0.047 & 0.012 & 0.004 \\
 
 \begin{table}[t]
 \centering
-\caption{Severity head on fresh seeds 430--439 (primed onsets).}
+\caption{Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal).}
 \label{tab:sev}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
  & 30-bus & 57-bus & 118-bus \\
 \midrule
 Primed onsets & \sevNA & \sevNB & \sevNC \\
-Adequate provisioning (learned) & \textbf{\sevAdA} & \textbf{\sevAdB} & \textbf{\sevAdC} \\
+Safety margin $m$ (from training seeds) & \sevMargA & \sevMargB & \sevMargC \\
+\textbf{Adequate provisioning} & \textbf{\sevAdA} & \textbf{\sevAdB} & \textbf{\sevAdC} \\
 Worst seed, adequate & \sevMinA & \sevMinB & \sevMinC \\
-Adequate (forecast rule) & \sevRuAdA & \sevRuAdB & \sevRuAdC \\
-Exact class (learned) & \sevExA & \sevExB & \sevExC \\
-Exact class (forecast rule) & \sevRuExA & \sevRuExB & \sevRuExC \\
-Mean B-cells (learned / always-emergency) & \sevCellA & \sevCellB & \sevCellC \\
+Adequate, first signal & \sevFirstA & \sevFirstB & \sevFirstC \\
+Adequate, rule without margin & \sevRuAdA & \sevRuAdB & \sevRuAdC \\
+Exact class, margin rule & \sevExMA & \sevExMB & \sevExMC \\
+Exact class, boosted trees & \sevExTA & \sevExTB & \sevExTC \\
+B-cells: dispensed / needed / emergency & \sevCellA & \sevCellB & \sevCellC \\
 \bottomrule
 \end{tabular}
 \end{table}
