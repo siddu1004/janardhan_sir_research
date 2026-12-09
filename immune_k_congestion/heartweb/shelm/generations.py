@@ -48,13 +48,15 @@ def table(case, tag=""):
                  f"{col(p, 'overload_line_steps').mean():.1f} | {col(p, 'extra_cost').mean():.1f} | "
                  f"{col(p, 'presentations_per_day').mean():.1f} |")
     L += ["", "| Comparison (overload MWh) | Mean diff | Better / worse seeds | Wilcoxon p |", "|---|---:|---:|---:|"]
-    for a, b in [(GEN[2][1], GEN[1][1]), (GEN[3][1], GEN[2][1]), (GEN[3][1], GEN[1][1])]:
+    comparisons = dict.fromkeys([(GEN[2][1], GEN[1][1]), (GEN[3][1], GEN[2][1]), (GEN[3][1], GEN[1][1])])
+    for a, b in comparisons:
         x, y = col(a, "overload_MWh"), col(b, "overload_MWh")
         d = x - y
         p = wilcoxon(x, y).pvalue if np.any(np.abs(d) > 1e-9) else 1.0
         L.append(f"| {a} vs {b} | {d.mean():+.2f} | {(d < -1e-9).sum()} / {(d > 1e-9).sum()} | {p:.3g} |")
     out = os.path.join(RES, f"generations_{case}{tag}.md")
-    open(out, "w").write("\n".join(L) + "\n")
+    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(L) + "\n")
     print("\n".join(L))
 
 
