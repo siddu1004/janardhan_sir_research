@@ -179,12 +179,28 @@ def run_seed(args):
                 targets_per_day=n_set / d, rejected_per_day=n_rej / d)
 
 
+CACHE = os.path.join(RES, "run3_cache")
+
+
+def run_cached(job):
+    """run_seed with a per-(case, seed, policy, ramp) result file, so a restart only loses jobs in flight."""
+    import json
+    case_name, seed, policy, ramp = job
+    os.makedirs(CACHE, exist_ok=True)
+    fn = os.path.join(CACHE, f"{case_name}_{seed}_{ramp:g}_" + "".join(c if c.isalnum() else "_" for c in policy) + ".json")
+    if os.path.exists(fn):
+        return json.load(open(fn))
+    r = {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v) for k, v in run_seed(job).items()}
+    json.dump(r, open(fn + ".tmp", "w")); os.replace(fn + ".tmp", fn)
+    return r
+
+
 def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
     pols = [p for p in POLICIES if p not in skip]
     jobs = [(case_name, s, p, ramp) for s in seeds for p in pols]
     t0 = time.time()
     with Pool(procs) as pool:
-        rows = pool.map(run_seed, jobs)
+        rows = pool.map(run_cached, jobs, chunksize=1)
     os.makedirs(RES, exist_ok=True)
     out = os.path.join(RES, f"closed_loop_run3_{case_name}{tag}")
     with open(out + ".csv", "w", newline="") as fh:

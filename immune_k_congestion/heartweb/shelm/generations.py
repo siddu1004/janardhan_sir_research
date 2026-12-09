@@ -17,12 +17,12 @@ from multiprocessing import Pool
 import numpy as np
 from scipy.stats import wilcoxon
 
-from .closed_loop3 import run_seed, EXTRA, RES, RAMP
+from .closed_loop3 import run_cached, EXTRA, RES, RAMP
 
 GEN = [("ED only (no control)", "ED only"),
        ("Base paper: PSO, reactive", "PSO reactive (1% margin)"),
        ("Paper 1: Immune-KS, reactive", "Reactive Immune-KS (1% margin)"),
-       ("Paper 2: Immune-KS + lymph node (early dispatch + memory)", "SHELM early dispatch + memory"),
+       ("Paper 2: Immune-KS + HLM lymph node (early dispatch + memory)", "SHELM early dispatch + memory"),
        ("Oracle (actual next hour)", "Oracle (actual next hour)")]
 
 
@@ -71,7 +71,7 @@ def main():
         lo, hi = map(int, a.seeds.split("-"))
         jobs = [(a.case, s, p, a.ramp) for s in range(lo, hi + 1) for p in EXTRA]
         with Pool(a.procs) as pool:
-            rows = pool.map(run_seed, jobs)
+            rows = pool.map(run_cached, jobs, chunksize=1)
         with open(os.path.join(RES, f"generations_{a.case}{a.tag}.csv"), "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     if os.path.exists(os.path.join(RES, f"closed_loop_run3_{a.case}{a.tag}.csv")):
