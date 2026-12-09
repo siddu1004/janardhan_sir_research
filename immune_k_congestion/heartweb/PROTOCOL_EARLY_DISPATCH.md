@@ -38,6 +38,6 @@ All results are reported whatever they show.
 |---|---|---|---|---|
 | 30-bus | Yes (9/1, p 0.0039) | No (4/6, p 0.85) | No (6/4, p 0.85) | Yes (133.7 vs 143.4/day, p 0.002) |
 | 57-bus | Yes (10/0, p 0.0020) | Yes (10/0, p 0.0020) | No (9/1, p 0.084) | Yes (132.7 vs 137.8/day, p 0.002) |
-| 118-bus | running | | | |
+| 118-bus | Yes (8/2, p 0.049) | Yes (9/1, p 0.014) | No (5/5, p 0.77) | Yes (160.2 vs 175.6/day, p 0.002) |
 Slow-ramp sensitivity (0.0375) was lost to a container restart and is not yet re-run.
 Three generations (PSO / Immune-KS / + HLM): `results/generations_case*.md`.

@@ -231,18 +231,19 @@ Overload energy (MWh / 7 days, mean of 10 seeds):
 
 | Controller | 30-bus | 57-bus | 118-bus |
 |---|---:|---:|---:|
-| ED only | 68.2 | 964 | running |
-| Base paper: PSO, reactive | 32.4 | 573 | running |
-| Paper 1: Immune-KS, reactive | 31.7 | 566 | running |
-| Immune-KS + HLM, 15-min trigger | 30.7 | 547 | running |
-| Immune-KS + HLM, early dispatch | 30.6 | 522 | running |
-| **Paper 2: + dendritic memory** | **30.6** | **522** | running |
-| Oracle (actual next hour) | 24.2 | 457 | running |
+| ED only | 68.2 | 964 | 2400 |
+| Base paper: PSO, reactive | 32.4 | 573 | 337.8 |
+| Paper 1: Immune-KS, reactive | 31.7 | 566 | 106.4 |
+| Immune-KS + HLM, 15-min trigger | 30.7 | 547 | 95.1 |
+| Immune-KS + HLM, early dispatch | 30.6 | 522 | 73.3 |
+| **Paper 2: + dendritic memory** | **30.6** | **522** | **72.0** |
+| Oracle (actual next hour) | 24.2 | 457 | 29.6 |
 
-- E1 (early dispatch < reactive Immune-KS): met on 30-bus (9/1, p 0.004) and 57-bus (10/0, p 0.002).
-- E2 (early < 15-min trigger): 57-bus met (10/0, −24.8 MWh); 30-bus tie (p 0.85).
-- E3 (HLM early < Heart early): not met (30-bus tie; 57-bus 9/1, p 0.084).
-- E4 (memory: fewer presentations, overload ≤ +2%): met on both.
-- Paper 2 vs paper 1: 10/0 seeds on both grids; vs PSO: 9/1 (30-bus), 10/0 (57-bus).
-- Paper 1 vs PSO: not distinguishable under ramp limits (p 0.11, 0.70).
-- Cost: ~134 solver presentations/day for early dispatch vs ~31 reactive (oracle 383).
+- E1 (early dispatch < reactive Immune-KS): met on 30-bus (9/1, p 0.004), 57-bus (10/0, p 0.002) and 118-bus (8/2, −33.1 MWh, p 0.049).
+- E2 (early < 15-min trigger): 57-bus met (10/0, −24.8 MWh); 118-bus met (9/1, −21.8 MWh, p 0.014); 30-bus tie (p 0.85).
+- E3 (HLM early < Heart early): not met (30-bus tie; 57-bus 9/1, p 0.084; 118-bus 5/5, p 0.77).
+- E4 (memory: fewer presentations, overload ≤ +2%): met on all three (118-bus: 160 vs 176/day, p 0.002).
+- Paper 2 vs paper 1: 10/0 seeds on 30- and 57-bus, 8/2 on 118-bus (−34.4 MWh, p 0.014); vs PSO: 9/1 (30-bus), 10/0 (57-bus), 10/0 (118-bus, −265.9 MWh).
+- Paper 1 vs PSO: not distinguishable on 30/57-bus (p 0.11, 0.70); on 118-bus Immune-KS is far better (106.4 vs 337.8, 10/0, p 0.002).
+- Cost: ~134 (57-bus) and ~160 (118-bus) solver presentations/day for early dispatch vs ~31 and ~42 reactive (118-bus oracle 383).
+- Open issue: on 118-bus every controlled policy reports a large negative extra cost vs ED (about −$100k/week); this is not physical and is under investigation. Cost is not used in any claim.
