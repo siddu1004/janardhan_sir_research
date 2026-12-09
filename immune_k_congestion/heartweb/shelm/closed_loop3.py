@@ -5,10 +5,9 @@ controller one step late lost only that step. Real units ramp. Here the redispat
 dispatch (ED) moves at most R_g = ramp * Pmax_g per 15-min step toward its target, and back to 0 when no
 remedy is held. ED itself (load following) is assumed feasible; the slack bus balances the mismatch.
 
-Policies (Immune-KS redispatch only, 3% rating margin on forecast solves, do-no-harm acceptance as Run 2):
+Policies (Immune-KS redispatch only, do-no-harm acceptance as Run 2; 1% rating margin chosen on dev seeds):
   ED only
-  Reactive Immune-KS (3% margin)  target set after an overload is seen, on the measured load
-  Always preventive               every step, on the 15-min forecast
+  Reactive Immune-KS (3% / 1%)    target set after an overload is seen, on the measured load
   SHELM-triggered (15 min)        Run 2 policy: on alarm, target for the 15-min forecast
   Heart early dispatch            on a Heart alarm: solve for each forecast 15-60 min ahead and start ramping now
                                   just far enough that every later remedy is reachable at the ramp limit
@@ -39,15 +38,16 @@ MARGIN = 0.03
 H = 4
 WINDOW_DAYS = 7
 RAMP = 0.075                      # share of Pmax per 15-min step (0.5 %/min); --ramp overrides
+M1 = 0.01                         # rating margin chosen on dev seeds 200-203 (PROTOCOL_EARLY_DISPATCH.md)
 POLICIES = {
     "ED only": None,
-    "Reactive Immune-KS (3% margin)": dict(kind="reactive"),
-    "Always preventive": dict(kind="always", early=False, memory=False),
-    "SHELM-triggered (15 min)": dict(kind="trigger", src="shelm", early=False, memory=False),
-    "Heart early dispatch": dict(kind="trigger", src="heart", early=True, memory=False),
-    "SHELM early dispatch": dict(kind="trigger", src="shelm", early=True, memory=False),
-    "SHELM early dispatch + memory": dict(kind="trigger", src="shelm", early=True, memory=True),
-    "Oracle (actual next hour)": dict(kind="oracle"),
+    "Reactive Immune-KS (3% margin)": dict(kind="reactive", margin=0.03),
+    "Reactive Immune-KS (1% margin)": dict(kind="reactive", margin=M1),
+    "SHELM-triggered (15 min)": dict(kind="trigger", src="shelm", early=False, memory=False, margin=M1),
+    "Heart early dispatch": dict(kind="trigger", src="heart", early=True, memory=False, margin=M1),
+    "SHELM early dispatch": dict(kind="trigger", src="shelm", early=True, memory=False, margin=M1),
+    "SHELM early dispatch + memory": dict(kind="trigger", src="shelm", early=True, memory=True, margin=M1),
+    "Oracle (actual next hour)": dict(kind="oracle", early=True, margin=0.0),
 }
 MAIN = "SHELM early dispatch"
 
@@ -201,15 +201,18 @@ def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
                  f"{col(p, 'presentations_per_day').mean():.1f} | {col(p, 'ramp_MW_per_day').mean():.0f} |")
     L += ["", "*(ED - policy) / (ED - oracle).", "",
           "| Comparison (overload MWh) | Mean diff | Better / worse seeds | Wilcoxon p |", "|---|---:|---:|---:|"]
-    for a, b in [(MAIN, "Reactive Immune-KS (3% margin)"), (MAIN, "SHELM-triggered (15 min)"),
+    for a, b in [(MAIN, "Reactive Immune-KS (1% margin)"), (MAIN, "SHELM-triggered (15 min)"),
                  (MAIN, "Heart early dispatch"), ("SHELM early dispatch + memory", MAIN),
-                 (MAIN, "Always preventive"), ("SHELM-triggered (15 min)", "Reactive Immune-KS (3% margin)")]:
+                 (MAIN, "Reactive Immune-KS (3% margin)"), ("Reactive Immune-KS (1% margin)", "Reactive Immune-KS (3% margin)")]:
         if a not in pols or b not in pols:
             continue
         x, y = col(a, "overload_MWh"), col(b, "overload_MWh")
         dd = x - y
         p = wilcoxon(x, y).pvalue if np.any(np.abs(dd) > 1e-9) else 1.0
         L.append(f"| {a} vs {b} | {dd.mean():+.2f} | {(dd < -1e-9).sum()} / {(dd > 1e-9).sum()} | {p:.3g} |")
+    a_, b_ = col("SHELM early dispatch + memory", "presentations_per_day"), col(MAIN, "presentations_per_day")
+    L += ["", f"Memory: {a_.mean():.1f} vs {b_.mean():.1f} presentations/day "
+              f"(p {wilcoxon(a_, b_).pvalue if np.any(a_ != b_) else 1.0:.3g})."]
     L += ["", f"Wall time {time.time() - t0:.0f} s."]
     open(out + ".md", "w").write("\n".join(L) + "\n")
     print("\n".join(L))
