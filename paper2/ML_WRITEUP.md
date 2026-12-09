@@ -217,3 +217,32 @@ persistence, time of day, Jacobian stress, neighbour stress and a per-line prior
   data. The any-line warning reaches 0.83–0.93; more alarms buy more recall (fig_recall_budget).
 - Priming, severity and closed-loop results above used v3 alarms; v4 changes which onsets are primed,
   not the severity rule.
+
+## 14. Early dispatch under ramp limits, and three generations (Run 3, seeds 410–419)
+
+Protocol: `immune_k_congestion/heartweb/PROTOCOL_EARLY_DISPATCH.md`; code `shelm/closed_loop3.py`,
+`shelm/generations.py`. Runs 1–2 let generators jump to any set-point in one step, so a warning could not
+buy time. Run 3 ramps the redispatch offset at ≤ 0.075 Pmax per 15-min step. On an HLM alarm, Immune-KS
+solves for each forecast 15–60 min ahead and starts moving now, just far enough that each later remedy
+stays reachable ("get the colony ready"). Margin 1% for every policy (chosen on dev seeds 200–203,
+where 3% was the main loss). The PSO baseline of paper 1 runs in the same loop.
+
+Overload energy (MWh / 7 days, mean of 10 seeds):
+
+| Controller | 30-bus | 57-bus | 118-bus |
+|---|---:|---:|---:|
+| ED only | 68.2 | 964 | running |
+| Base paper: PSO, reactive | 32.4 | 573 | running |
+| Paper 1: Immune-KS, reactive | 31.7 | 566 | running |
+| Immune-KS + HLM, 15-min trigger | 30.7 | 547 | running |
+| Immune-KS + HLM, early dispatch | 30.6 | 522 | running |
+| **Paper 2: + dendritic memory** | **30.6** | **522** | running |
+| Oracle (actual next hour) | 24.2 | 457 | running |
+
+- E1 (early dispatch < reactive Immune-KS): met on 30-bus (9/1, p 0.004) and 57-bus (10/0, p 0.002).
+- E2 (early < 15-min trigger): 57-bus met (10/0, −24.8 MWh); 30-bus tie (p 0.85).
+- E3 (HLM early < Heart early): not met (30-bus tie; 57-bus 9/1, p 0.084).
+- E4 (memory: fewer presentations, overload ≤ +2%): met on both.
+- Paper 2 vs paper 1: 10/0 seeds on both grids; vs PSO: 9/1 (30-bus), 10/0 (57-bus).
+- Paper 1 vs PSO: not distinguishable under ramp limits (p 0.11, 0.70).
+- Cost: ~134 solver presentations/day for early dispatch vs ~31 reactive (oracle 383).

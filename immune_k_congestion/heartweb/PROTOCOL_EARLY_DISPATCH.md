@@ -32,3 +32,12 @@ feasible; slack balances).
 - E3: SHELM early dispatch < Heart early dispatch (value of the learner).
 - E4: memory gives fewer presentations/day at no more than +2% overload.
 All results are reported whatever they show.
+
+## Test results (seeds 410-419, ramp 0.075)
+| Grid | E1 early < reactive 1% | E2 early < 15-min | E3 HLM < Heart | E4 memory |
+|---|---|---|---|---|
+| 30-bus | Yes (9/1, p 0.0039) | No (4/6, p 0.85) | No (6/4, p 0.85) | Yes (133.7 vs 143.4/day, p 0.002) |
+| 57-bus | Yes (10/0, p 0.0020) | Yes (10/0, p 0.0020) | No (9/1, p 0.084) | Yes (132.7 vs 137.8/day, p 0.002) |
+| 118-bus | running | | | |
+Slow-ramp sensitivity (0.0375) was lost to a container restart and is not yet re-run.
+Three generations (PSO / Immune-KS / + HLM): `results/generations_case*.md`.

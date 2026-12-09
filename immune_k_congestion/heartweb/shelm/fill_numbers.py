@@ -45,8 +45,45 @@ def main():
     else:
         txt = r"The 118-bus closed loop (Run 2) is \textit{pending}."
     L.append(rf"\newcommand{{\clCXVIII}}{{{txt}}}")
+    L += gen118()
     open(OUT, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
+
+
+def gen118():
+    """Macros for the 118-bus column of the three-generation table (Run 3 + PSO); 'pending' until both exist."""
+    from scipy.stats import wilcoxon
+    p3, pg = os.path.join(RES, "closed_loop_run3_case118.csv"), os.path.join(RES, "generations_case118.csv")
+    names = {"EDC": "ED only", "PSOC": "PSO reactive (1% margin)", "IKSC": "Reactive Immune-KS (1% margin)",
+             "TRC": "SHELM-triggered (15 min)", "EDispC": "SHELM early dispatch", "FullC": "SHELM early dispatch + memory",
+             "ORC": "Oracle (actual next hour)"}
+    R = []
+    for p in (p3, pg):
+        if os.path.exists(p):
+            R += list(csv.DictReader(open(p)))
+    col = lambda pol: np.array([float(x["overload_MWh"]) for x in sorted(R, key=lambda x: int(x["seed"])) if x["policy"] == pol])
+    L = []
+    for k, pol in names.items():
+        v = col(pol)
+        L.append(rf"\newcommand{{\gen{k}}}{{{f'{v.mean():.1f}' if len(v) else '--'}}}")
+
+    def cmp(a, b):
+        x, y = col(a), col(b)
+        if not len(x) or len(x) != len(y):
+            return "--"
+        p = wilcoxon(x, y).pvalue if np.any(x != y) else 1.0
+        return f"{(x < y).sum()}/{(x > y).sum()}, {p:.2g}"
+    L += [rf"\newcommand{{\genPvIC}}{{{cmp(names['FullC'], names['IKSC'])}}}",
+          rf"\newcommand{{\genPvPC}}{{{cmp(names['FullC'], names['PSOC'])}}}",
+          rf"\newcommand{{\genEvTC}}{{{cmp(names['EDispC'], names['TRC'])}}}"]
+    if len(col(names["FullC"])) and len(col(names["PSOC"])):
+        x, y, z = col(names["FullC"]), col(names["IKSC"]), col(names["PSOC"])
+        txt = (rf"On the 118-bus system paper~2 has {x.mean():.1f}~MWh of overload per week against {y.mean():.1f} for paper~1 "
+               rf"and {z.mean():.1f} for the base paper.")
+    else:
+        txt = r"The 118-bus column is \textit{pending} (`--')."
+    L.append(rf"\newcommand{{\genCXVIII}}{{{txt}}}")
+    return L
 
 
 if __name__ == "__main__":
