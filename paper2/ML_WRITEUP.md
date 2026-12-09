@@ -246,4 +246,5 @@ Overload energy (MWh / 7 days, mean of 10 seeds):
 - Paper 2 vs paper 1: 10/0 seeds on 30- and 57-bus, 8/2 on 118-bus (−34.4 MWh, p 0.014); vs PSO: 9/1 (30-bus), 10/0 (57-bus), 10/0 (118-bus, −265.9 MWh).
 - Paper 1 vs PSO: not distinguishable on 30/57-bus (p 0.11, 0.70); on 118-bus Immune-KS is far better (106.4 vs 337.8, 10/0, p 0.002).
 - Cost: ~134 (57-bus) and ~160 (118-bus) solver presentations/day for early dispatch vs ~31 and ~42 reactive (118-bus oracle 383).
+- Slow ramp (0.25%/min, 30-bus only): reactive 1% 33.25, HLM early 32.31, + memory 32.25, oracle 26.10 MWh; early vs reactive 9/1, p 0.0098; early vs 15-min tie.
 - Open issue: on 118-bus every controlled policy reports a large negative extra cost vs ED (about −$100k/week); this is not physical and is under investigation. Cost is not used in any claim.
