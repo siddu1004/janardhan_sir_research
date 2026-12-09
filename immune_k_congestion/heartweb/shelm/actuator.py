@@ -52,6 +52,17 @@ class Actuator:
         self.calls += 1
         return rep
 
+    def solve_pso(self, pd, qd, line_out, gen_on, pg0, rates, seed=0):
+        """Base paper's PSO (baselines.run_pso_baseline, default swarm 36 x 24) on the same gate and rates."""
+        from baselines import run_pso_baseline
+        c = snapshot_case(self.case, line_out, gen_on, pg0)
+        t0 = time.perf_counter()
+        rep = run_pso_baseline(c, line_limit=rates[~line_out], coeffs=self.coeffs, pd_override=pd, qd_override=qd,
+                               seed=seed)
+        self.ms.append((time.perf_counter() - t0) * 1e3)
+        self.calls += 1
+        return rep
+
 
 # ----------------------------------------------------------------------------- paper 2 features
 

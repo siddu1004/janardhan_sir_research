@@ -49,12 +49,14 @@ POLICIES = {
     "SHELM early dispatch + memory": dict(kind="trigger", src="shelm", early=True, memory=True, margin=M1),
     "Oracle (actual next hour)": dict(kind="oracle", early=True, margin=0.0),
 }
+# Run with shelm/generations.py (base paper's PSO in the same loop); not part of the Run 3 table.
+EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso")}
 MAIN = "SHELM early dispatch"
 
 
 def run_seed(args):
     case_name, seed, policy, ramp = args
-    cfg = POLICIES[policy]
+    cfg = {**POLICIES, **EXTRA}[policy]
     case, coeffs, _ = grid_case(case_name)
     rating = ratings(case_name)
     sim = simulate(BodyConfig(seed=seed, days=DAYS, case=case_name), verbose=False)
@@ -129,7 +131,11 @@ def run_seed(args):
         if cfg["kind"] == "reactive":
             want = None
             if seen_l.any():
-                x = harmless(_accept(act.solve(Pd[t], Qd[t], lo[t], go[t], Ped[t], margin=cfg.get("margin", MARGIN))),
+                if cfg.get("solver") == "pso":
+                    res = act.solve_pso(Pd[t], Qd[t], lo[t], go[t], Ped[t], fixed, seed=t)
+                else:
+                    res = act.solve(Pd[t], Qd[t], lo[t], go[t], Ped[t], margin=cfg.get("margin", MARGIN))
+                x = harmless(_accept(res),
                              Pd[t], Qd[t], fixed, lo[t], go[t], Ped[t])
                 want = None if x is None else x - Ped[t]
             continue
