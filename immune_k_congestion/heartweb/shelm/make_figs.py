@@ -19,7 +19,7 @@ C = {"Loading now": "#9aa0a6", "Heart 1 h": "#4c78a8", "Heart multi-horizon + pe
      "SHELM v3 (MIL + per-line, 10 calibration seeds)": "#e45756"}
 LBL = {"Loading now": "Loading now", "Heart 1 h": "Heart forecast (1 h)",
        "Heart multi-horizon + per-line": "Heart multi-horizon + per-line",
-       "SHELM v3 (MIL + per-line, 10 calibration seeds)": "SHELM (lymph node)"}
+       "SHELM v3 (MIL + per-line, 10 calibration seeds)": "HLM (lymph node)"}
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 200})
 
 
@@ -64,7 +64,7 @@ def causes():
 POL = ["ED only", "Reactive Immune-KS", "Reactive Immune-KS (3% margin)", "Always preventive", "Heart-triggered",
        "SHELM-triggered", "SHELM + dendritic memory", "SHELM + intensity dimmer", "SHELM + dimmer + memory (full)",
        "Oracle (actual next load)"]
-PL = ["ED only", "Reactive", "Reactive 3%", "Always prev.", "Heart-trig.", "SHELM-trig.", "+ memory", "+ dimmer",
+PL = ["ED only", "Reactive", "Reactive 3%", "Always prev.", "Heart-trig.", "HLM-trig.", "+ memory", "+ dimmer",
       "Full (lymph node)", "Oracle"]
 
 
@@ -134,7 +134,7 @@ def timeline(case="case30", seed=400):
     ax[0].plot(tt, X[t0:t1, l, CI["L_heart"]], color="#4c78a8", lw=1, label="Heart forecast for t + 1 h")
     ax[0].axhline(1.0, color="#e45756", ls="--", lw=.8); ax[0].set_ylabel("Loading (p.u. of rating)")
     S = Z["S_shelm"][t0:t1, l]; th = Z["th_shelm"][l]
-    ax[1].plot(tt, S, color="#e45756", lw=1.1, label="SHELM score"); ax[1].axhline(th, color="k", ls=":", lw=.8, label="Per-line threshold")
+    ax[1].plot(tt, S, color="#e45756", lw=1.1, label="HLM score"); ax[1].axhline(th, color="k", ls=":", lw=.8, label="Per-line threshold")
     for a in ax:
         for e in d["ev"]:
             if e[0] == l and t0 <= e[1] < t1:

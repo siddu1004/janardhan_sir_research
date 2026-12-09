@@ -38,7 +38,7 @@ def main():
         b = np.array([float(x["overload_MWh"]) for x in R if x["policy"] == "Reactive Immune-KS"])
         pv = wilcoxon(a, b).pvalue if np.any(a != b) else 1.0
         txt = (rf"On the 118-bus system (Run 2, seeds 410--419), overload energy was {m('ED only', 'overload_MWh'):.1f}~MWh under ED, "
-               rf"{m('Reactive Immune-KS', 'overload_MWh'):.1f} under reactive Immune-KS, {m('SHELM-triggered', 'overload_MWh'):.1f} SHELM-triggered "
+               rf"{m('Reactive Immune-KS', 'overload_MWh'):.1f} under reactive Immune-KS, {m('SHELM-triggered', 'overload_MWh'):.1f} HLM-triggered "
                rf"({(a < b).sum()}/{(a > b).sum()} seeds, $p={pv:.2g}$) and {m('SHELM + dimmer + memory (full)', 'overload_MWh'):.1f} for the full lymph node, "
                rf"with {m('SHELM + dimmer + memory (full)', 'presentations_per_day'):.1f} solver presentations per day against "
                rf"{m('Always preventive', 'presentations_per_day'):.1f} for always-preventive; the oracle reached {m('Oracle (actual next load)', 'overload_MWh'):.1f}~MWh.")

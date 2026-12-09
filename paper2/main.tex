@@ -26,7 +26,7 @@
 \maketitle
 
 \begin{abstract}
-Corrective congestion management acts after a line is already overloaded. This paper adds the missing organ to the Immune-KS congestion manager: a \emph{lymph node} that learns to predict which line will congest within the next hour and primes the \emph{bone marrow} to produce the right immune colony before the overload begins. The lymph node is SHELM, a small, interpretable learner built on a physics forecast (AC power flow at 15--60~min horizons). It has three layers: a sliding-DFT phasor encoder of the daily load rhythm, an energy gate modelled on the photoelectric effect (a per-line learned ``work function'' below which no alarm can be raised), and a Gr\"unwald--Letnikov fractional memory. It is trained with an episode-level multiple-instance loss and thresholded by a per-line alarm-budget allocator. The alarm carries three things to the bone marrow: which line, how soon, and how severe. Two further mechanisms close the loop. \emph{Dendritic memory} stops Immune-KS from re-presenting a congestion pattern it has already cured, and an \emph{intensity dimmer} scales the preventive redispatch with alarm strength. All protocols were committed before their test seeds were run. On synthetic IEEE 30-, 57- and 118-bus systems (30 test seeds each, one false alarm per day), SHELM warns of 0.751, 0.594 and 0.629 of congestion onsets on the right line 15--60~min ahead. That beats the AC forecast alone (0.707, 0.476, 0.502) and the forecast with the same per-line allocator (0.722, 0.539, 0.610), with Holm-corrected $p \le 2.3\times10^{-5}$ on every system. Blending SHELM with gradient-boosted trees (SHELM v4, pre-declared, 20 fresh seeds) raises this to 0.785, 0.650 and 0.680; at exactly equal false alarms the gain over SHELM holds on the 57- and 118-bus systems ($+0.028$, $+0.041$) but not on the 30-bus system. A system-level warning (any line) reaches 0.838, 0.818 and 0.911. When primed, the bone marrow has a mean lead of 40--45~min. A severity decision with a small safety margin, chosen on training seeds, gives adequate colonies for \sevAdA, \sevAdB{} and \sevAdC{} of primed onsets on fresh seeds. In closed loop, SHELM-triggered Immune-KS cuts overload energy against reactive Immune-KS from 551 to 443~MWh per week on the 57-bus system (10/0 seeds, $p = 0.002$) and from 64 to 31~MWh on the 118-bus system (9/1, $p=0.006$); on the 30-bus system it does not. Dendritic memory reduces solver presentations without added overload, and the full system needs about a third of the solver calls of solving at every step. Trips and outages inside the warning hour stay unpredictable from load data and bound the recall of any load-based predictor.
+Corrective congestion management acts after a line is already overloaded. This paper adds the missing organ to the Immune-KS congestion manager: a \emph{lymph node} that learns to predict which line will congest within the next hour and primes the \emph{bone marrow} to produce the right immune colony before the overload begins. The lymph node is HLM, the \emph{Harmonious Learning Model}: a small, interpretable learner built on a physics forecast (AC power flow at 15--60~min horizons). It has three layers: a sliding-DFT phasor encoder of the daily load rhythm, an energy gate modelled on the photoelectric effect (a per-line learned ``work function'' below which no alarm can be raised), and a Gr\"unwald--Letnikov fractional memory. It is trained with an episode-level multiple-instance loss and thresholded by a per-line alarm-budget allocator. The alarm carries three things to the bone marrow: which line, how soon, and how severe. Two further mechanisms close the loop. \emph{Dendritic memory} stops Immune-KS from re-presenting a congestion pattern it has already cured, and an \emph{intensity dimmer} scales the preventive redispatch with alarm strength. All protocols were committed before their test seeds were run. On synthetic IEEE 30-, 57- and 118-bus systems (30 test seeds each, one false alarm per day), HLM warns of 0.751, 0.594 and 0.629 of congestion onsets on the right line 15--60~min ahead. That beats the AC forecast alone (0.707, 0.476, 0.502) and the forecast with the same per-line allocator (0.722, 0.539, 0.610), with Holm-corrected $p \le 2.3\times10^{-5}$ on every system. Blending HLM with gradient-boosted trees (HLM v4, pre-declared, 20 fresh seeds) raises this to 0.785, 0.650 and 0.680; at exactly equal false alarms the gain over HLM holds on the 57- and 118-bus systems ($+0.028$, $+0.041$) but not on the 30-bus system. A system-level warning (any line) reaches 0.838, 0.818 and 0.911. When primed, the bone marrow has a mean lead of 40--45~min. A severity decision with a small safety margin, chosen on training seeds, gives adequate colonies for \sevAdA, \sevAdB{} and \sevAdC{} of primed onsets on fresh seeds. In closed loop, HLM-triggered Immune-KS cuts overload energy against reactive Immune-KS from 551 to 443~MWh per week on the 57-bus system (10/0 seeds, $p = 0.002$) and from 64 to 31~MWh on the 118-bus system (9/1, $p=0.006$); on the 30-bus system it does not. Dendritic memory reduces solver presentations without added overload, and the full system needs about a third of the solver calls of solving at every step. Trips and outages inside the warning hour stay unpredictable from load data and bound the recall of any load-based predictor.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -41,13 +41,13 @@ Artificial immune systems, congestion forecasting, fractional calculus, multiple
 This paper replaces that rule with a learned organ. In the body, antigen reaches a lymph node, where it is recognised. The lymph node then signals the bone marrow to produce the cells needed, before the infection spreads. We build the grid analogue:
 \begin{enumerate}
 \item a \textbf{heart}, an AC power-flow forecast of every line's loading at 15, 30, 45 and 60~min;
-\item a \textbf{lymph node} (SHELM), a learner that turns the forecast and the measured state into a per-line probability that congestion starts on that line within the next hour;
+\item a \textbf{lymph node} (HLM), a learner that turns the forecast and the measured state into a per-line probability that congestion starts on that line within the next hour;
 \item a \textbf{priming signal}: which line, how soon, how severe. The bone marrow uses it to produce an Immune-KS colony of the right size ahead of time;
 \item \textbf{dendritic memory}: a pattern already cured is not presented to the solver again;
 \item an \textbf{intensity dimmer}: the gate decides \emph{whether} to act and the alarm intensity decides \emph{how much}, following the photoelectric analogy~\cite{einstein1905}.
 \end{enumerate}
 
-\textbf{Contributions.} (i)~SHELM, an interpretable predictor (phasor encoder, photoelectric energy gate, fractional memory) trained with an episode-level loss and a per-line alarm-budget allocator. It beats an AC power-flow forecast with the same allocator on three IEEE systems. (ii)~A lymph-node-to-bone-marrow priming signal with a severity decision designed never to under-produce, evaluated on fresh seeds. (iii)~A closed-loop study of SHELM with Immune-KS, with a do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (iv)~A complete record of what failed, including two pre-declared criteria that were not met.
+\textbf{Contributions.} (i)~HLM, an interpretable predictor (phasor encoder, photoelectric energy gate, fractional memory) trained with an episode-level loss and a per-line alarm-budget allocator. It beats an AC power-flow forecast with the same allocator on three IEEE systems. (ii)~A lymph-node-to-bone-marrow priming signal with a severity decision designed never to under-produce, evaluated on fresh seeds. (iii)~A closed-loop study of HLM with Immune-KS, with a do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (iv)~A complete record of what failed, including two pre-declared criteria that were not met.
 
 All data are synthetic, and we say so throughout. No number in this paper was typed by hand; each comes from a script in the public repository.
 
@@ -65,7 +65,7 @@ Congestion management by redispatch is surveyed in~\cite{kumar2005survey}; swarm
   box/.style={draw, rounded corners, align=center, minimum width=19mm, minimum height=8mm},
   arr/.style={-{Stealth[length=2mm]}, thick}]
 \node[box, fill=blue!8] (heart) {Heart\\AC forecast\\15--60 min};
-\node[box, fill=red!10, right=of heart] (lymph) {Lymph node\\SHELM};
+\node[box, fill=red!10, right=of heart] (lymph) {Lymph node\\HLM};
 \node[box, fill=orange!12, right=of lymph] (bm) {Bone marrow\\colony size};
 \node[box, fill=green!10, below=of bm] (iks) {Immune-KS\\redispatch};
 \node[box, fill=violet!10, below=of lymph] (dc) {Dendritic\\memory};
@@ -78,15 +78,15 @@ Congestion management by redispatch is surveyed in~\cite{kumar2005survey}; swarm
 \draw[arr] (dc) -- node[below]{new only} (iks);
 \draw[arr] (iks.south) |- ++(0,-3mm) -| node[pos=0.25, below]{dispatch $\times\,\alpha(I)$} (grid.south);
 \end{tikzpicture}
-\caption{The organs. The heart forecasts line loading; the lymph node (SHELM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}
+\caption{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}
 \label{fig:arch}
 \end{figure}
 
 \subsection{Heart: physics forecast}
 The heart fits each bus's daily and weekly load rhythm with a drift term on the past seven days. It runs an AC power flow of the forecast load at $t+15$, $30$, $45$ and $60$~min, giving forecast loadings $\hat L_{\ell,h}$ (flow over rating) per line $\ell$ and horizon $h$.
 
-\subsection{Lymph node: SHELM}
-For each line and step, SHELM reads 14 channels. These are the measured loading and its change; the four forecast loadings; the stress at the line's end buses; system load; minimum voltage; the smallest singular value of the power-flow Jacobian (voltage stress); topology flags; and a neighbour forecast. Its logit is
+\subsection{Lymph node: HLM}
+For each line and step, HLM reads 14 channels. These are the measured loading and its change; the four forecast loadings; the stress at the line's end buses; system load; minimum voltage; the smallest singular value of the power-flow Jacobian (voltage stress); topology flags; and a neighbour forecast. Its logit is
 \begin{equation}
 z_{\ell t} = b + G_{\ell t}\, c_{\ell t} + (1-G_{\ell t})\,c_0,
 \end{equation}
@@ -107,7 +107,7 @@ where $\Phi_\ell$ is a learned per-line work function and $T_{\ell t}$ counts co
 \emph{Per-line alarm budget.} A greedy path, fitted on training seeds, lowers at each step the threshold of the line that buys the most extra catches per extra false alarm. One index along the path is set on ten calibration seeds so that the pooled false-alarm rate is one per day. The strongest baseline gets the same allocator.
 
 \subsection{Priming the bone marrow}
-When SHELM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). Under-producing is worse than over-producing, because extra cells only cost solver time. The bone marrow therefore classifies the \emph{worst} of the measured and forecast loadings of every line, inflated by a safety margin $m$. The margin is the smallest value in $\{0, 0.5, 1, 1.5, 2, 3, 5, 8\}\%$ whose rate of adequate provisioning (predicted class $\ge$ actual class at onset) on training seeds is at least 0.98, chosen per system. The lymph node re-sends its signal while the alarm stays on, and the colony is rebuilt from the latest signal, which takes milliseconds. A gradient-boosted classifier~\cite{friedman2001gbm} on network statistics was also trained. Tuned to the same adequacy target, it had to over-produce heavily, so it is reported only as a secondary estimate of the exact class.
+When HLM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). Under-producing is worse than over-producing, because extra cells only cost solver time. The bone marrow therefore classifies the \emph{worst} of the measured and forecast loadings of every line, inflated by a safety margin $m$. The margin is the smallest value in $\{0, 0.5, 1, 1.5, 2, 3, 5, 8\}\%$ whose rate of adequate provisioning (predicted class $\ge$ actual class at onset) on training seeds is at least 0.98, chosen per system. The lymph node re-sends its signal while the alarm stays on, and the colony is rebuilt from the latest signal, which takes milliseconds. A gradient-boosted classifier~\cite{friedman2001gbm} on network statistics was also trained. Tuned to the same adequacy target, it had to over-produce heavily, so it is reported only as a secondary estimate of the exact class.
 
 \subsection{Dendritic memory}
 Each alarm forms an antigen: the lines at risk, outages and trips, and a 2\% load bucket. Before the antigen is presented to Immune-KS:
@@ -139,7 +139,7 @@ A remedy is applied only if the solver reports it feasible, or if it leaves less
 \section{Results}
 
 \subsection{Prediction}
-Table~\ref{tab:pred} and Fig.~\ref{fig:budget} give the main result. SHELM beats the AC forecast alone and the forecast with the same per-line allocator on every system. The learned gain is largest on the 57-bus system (+0.055 over the allocator baseline) and smallest on the 118-bus system (+0.019). On the 30-bus system, the calibrated threshold overshot the false-alarm budget on test (1.29 per day), so part of that gain is extra alarms. On 57 and 118-bus, the test rate stayed within the declared 0.8--1.2 band. A warning that names \emph{some} line, regardless of which, reaches 0.838, 0.818 and 0.911.
+Table~\ref{tab:pred} and Fig.~\ref{fig:budget} give the main result. HLM beats the AC forecast alone and the forecast with the same per-line allocator on every system. The learned gain is largest on the 57-bus system (+0.055 over the allocator baseline) and smallest on the 118-bus system (+0.019). On the 30-bus system, the calibrated threshold overshot the false-alarm budget on test (1.29 per day), so part of that gain is extra alarms. On 57 and 118-bus, the test rate stayed within the declared 0.8--1.2 band. A warning that names \emph{some} line, regardless of which, reaches 0.838, 0.818 and 0.911.
 
 \begin{table}[t]
 \centering
@@ -152,9 +152,9 @@ Method & 30-bus & 57-bus & 118-bus \\
 Loading now & 0.148 & 0.059 & 0.023 \\
 Heart 1 h & 0.707 & 0.476 & 0.502 \\
 Heart multi-horizon + per-line & 0.722 & 0.539 & 0.610 \\
-\textbf{SHELM (lymph node)} & \textbf{0.751}$\pm$0.056 & \textbf{0.594}$\pm$0.058 & \textbf{0.629}$\pm$0.046 \\
+\textbf{HLM (lymph node)} & \textbf{0.751}$\pm$0.056 & \textbf{0.594}$\pm$0.058 & \textbf{0.629}$\pm$0.046 \\
 \midrule
-SHELM, any line & 0.838 & 0.818 & 0.911 \\
+HLM, any line & 0.838 & 0.818 & 0.911 \\
 Test false alarms/day & 1.29 & 1.08 & 1.11 \\
 Lead, misses $=0$ (min) & 33.4 & 25.5 & 25.1 \\
 Holm $p$ vs best baseline & $2.3\times10^{-5}$ & $5.6\times10^{-9}$ & $3.2\times10^{-6}$ \\
@@ -181,28 +181,28 @@ Fig.~\ref{fig:causes} shows where the misses are. Onsets driven by the load rhyt
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_timeline.png}
-\caption{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref{fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the SHELM score and the per-line threshold. Orange lines mark congestion onsets.}
+\caption{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref{fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets.}
 \label{fig:timeline}
 \end{figure}
 
 \emph{What did not help.} On development seeds we tried and dropped:
 \begin{itemize}
-\item a GRU on the same inputs (0.122 below SHELM in v1);
+\item a GRU on the same inputs (0.122 below HLM in v1);
 \item a small MLP core ($-0.012$);
 \item a three-model ensemble ($-0.007$);
 \item a neighbour-forecast input ($+0.001$);
-\item gradient-boosted trees \emph{alone} on 34 engineered features ($0.713$ vs $0.718$; blended with SHELM they help, Section~\ref{sec:v4});
+\item gradient-boosted trees \emph{alone} on 34 engineered features ($0.713$ vs $0.718$; blended with HLM they help, Section~\ref{sec:v4});
 \item FGSM adversarial training;
 \item fractional-order gradient descent, whose apparent gain came with a looser threshold.
 \end{itemize}
-The first SHELM (v1, step-wise loss, one global threshold) did \emph{not} beat the 1~h forecast (0.677 vs 0.675, $p=0.64$). The episode-level loss and the per-line allocator are what made the learner useful. Without the energy gate, v1 recall fell by 0.435.
+The first HLM (v1, step-wise loss, one global threshold) did \emph{not} beat the 1~h forecast (0.677 vs 0.675, $p=0.64$). The episode-level loss and the per-line allocator are what made the learner useful. Without the energy gate, v1 recall fell by 0.435.
 
-\subsection{SHELM v4: adding gradient-boosted trees}\label{sec:v4}
-Trees alone did not beat SHELM on development seeds, but their errors differed: an equal blend of the standardized SHELM and tree logits raised development recall from 0.718 to 0.745 on the 30-bus system. The trees see 34 causal features: the four forecasts and their exceedance in units of forecast error, yesterday's loading, recent maxima, the photoelectric energy and its persistence, time of day, Jacobian stress, neighbour stress and a per-line prior. They are cross-fitted on the training seeds, and the blend goes through the same per-line allocator. We declared this \emph{SHELM v4} and its criteria before running fresh test seeds 430--449: V1, v4 beats v3; V2, v4 beats the forecast with the allocator; V3, the test false-alarm rate stays within 0.8--1.2 per day (Table~\ref{tab:v4}).
+\subsection{HLM v4: adding gradient-boosted trees}\label{sec:v4}
+Trees alone did not beat HLM on development seeds, but their errors differed: an equal blend of the standardized HLM and tree logits raised development recall from 0.718 to 0.745 on the 30-bus system. The trees see 34 causal features: the four forecasts and their exceedance in units of forecast error, yesterday's loading, recent maxima, the photoelectric energy and its persistence, time of day, Jacobian stress, neighbour stress and a per-line prior. They are cross-fitted on the training seeds, and the blend goes through the same per-line allocator. We declared this \emph{HLM v4} and its criteria before running fresh test seeds 430--449: V1, v4 beats v3; V2, v4 beats the forecast with the allocator; V3, the test false-alarm rate stays within 0.8--1.2 per day (Table~\ref{tab:v4}).
 
 \begin{table}[t]
 \centering
-\caption{SHELM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}
+\caption{HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}
 \label{tab:v4}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
@@ -210,9 +210,9 @@ Trees alone did not beat SHELM on development seeds, but their errors differed: 
 Method & 30-bus & 57-bus & 118-bus \\
 \midrule
 Heart multi-horizon + per-line & 0.733 & 0.572 & 0.631 \\
-SHELM v3 & 0.758 & 0.618 & 0.648 \\
+HLM v3 & 0.758 & 0.618 & 0.648 \\
 Trees alone & 0.757 & 0.623 & 0.669 \\
-\textbf{SHELM v4} & \textbf{0.785} & \textbf{0.650} & \textbf{0.680} \\
+\textbf{HLM v4} & \textbf{0.785} & \textbf{0.650} & \textbf{0.680} \\
 \midrule
 v4 test false alarms/day & 1.43 & 1.01 & 0.90 \\
 v4, any line & 0.866 & 0.831 & 0.928 \\
@@ -232,7 +232,7 @@ Table~\ref{tab:prime} gives the priming results on test seeds 400--429. When the
 
 \begin{table}[t]
 \centering
-\caption{Lymph node $\rightarrow$ bone marrow priming (SHELM at one false alarm per day, test seeds 400--429).}
+\caption{Lymph node $\rightarrow$ bone marrow priming (HLM at one false alarm per day, test seeds 400--429).}
 \label{tab:prime}
 \begin{tabular}{lccc}
 \toprule
@@ -277,7 +277,7 @@ B-cells: dispensed / needed / emergency & \sevCellA & \sevCellB & \sevCellC \\
 \end{figure}
 
 \subsection{Closed loop}\label{sec:cl}
-In the closed loop, SHELM decides \emph{when} to act and Immune-KS (redispatch only, no load shedding) decides \emph{how}. Each policy runs for seven days on each seed. Overload energy is the sum of MW above rating times hours. The oracle solves on the actual next load and marks how much redispatch alone could remove.
+In the closed loop, HLM decides \emph{when} to act and Immune-KS (redispatch only, no load shedding) decides \emph{how}. Each policy runs for seven days on each seed. Overload energy is the sum of MW above rating times hours. The oracle solves on the actual next load and marks how much redispatch alone could remove.
 
 \emph{Run 1} (seeds 400--409) had no do-no-harm rule. On the 57-bus system, reactive Immune-KS at zero margin did \emph{worse} than ED (518 vs 383~MWh), because its remedy sat exactly at the rating and a step later many lines were just above it. We report Run~1 in full in the repository. \emph{Run 2} (declared before seeds 410--419) added do-no-harm acceptance, a reactive baseline with the same 3\% margin, and memory clearance and refresh (Table~\ref{tab:cl}, Fig.~\ref{fig:cl}).
 
@@ -294,7 +294,7 @@ ED only & 68.2 & 0 & 0 & 964 & 0 & 0 & 2400 & 0 & 0 \\
 Reactive Immune-KS & 41.6 & 62 & 31.4 & 551 & 9258 & 31.4 & 64.4 & $-103952$ & 42.4 \\
 Reactive, 3\% margin & 41.0 & 134 & 31.2 & 506 & 16163 & 31.5 & 48.1 & $-37510$ & 41.6 \\
 Always preventive & 41.3 & 152 & 95.9 & 444 & 15521 & 95.9 & 28.7 & $-48800$ & 95.9 \\
-SHELM-triggered & 41.2 & 141 & 35.9 & 443 & 15347 & 33.8 & 30.7 & $-54875$ & 43.8 \\
+HLM-triggered & 41.2 & 141 & 35.9 & 443 & 15347 & 33.8 & 30.7 & $-54875$ & 43.8 \\
 \ + dendritic memory & 41.1 & 143 & 30.0 & 442 & 15550 & 32.2 & 29.4 & $-45270$ & 33.3 \\
 \ + intensity dimmer & 41.2 & 140 & 35.9 & 443 & 15145 & 33.8 & 30.7 & $-54571$ & 43.8 \\
 \textbf{Full lymph node} & \textbf{41.1} & 141 & \textbf{30.0} & \textbf{442} & 15345 & \textbf{32.3} & \textbf{29.6} & $-45593$ & \textbf{33.0} \\
@@ -312,32 +312,32 @@ Oracle (actual next load) & 23.1 & 57 & 95.9 & 379 & 7777 & 95.9 & 4.7 & $-10761
 
 The pre-declared criteria were:
 \begin{itemize}
-\item \emph{C1}: SHELM-triggered has less overload than reactive Immune-KS;
+\item \emph{C1}: HLM-triggered has less overload than reactive Immune-KS;
 \item \emph{C1b}: the same against reactive Immune-KS with a 3\% margin;
 \item \emph{C2}: memory gives fewer presentations at no more than $+2\%$ overload;
 \item \emph{C3}: the dimmer gives lower cost at no more than $+2\%$ overload;
 \item \emph{C4}: the full system needs fewer presentations than always-preventive.
 \end{itemize}
 
-On the 57-bus system all five hold. SHELM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload. The dimmer lowered cost by small amounts (\$1.2 and \$201 per week).
+On the 57-bus system all five hold. HLM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload. The dimmer lowered cost by small amounts (\$1.2 and \$201 per week).
 
-On the 118-bus system SHELM-triggered Immune-KS has 30.7~MWh of overload against 64.4 for reactive Immune-KS (9/1 seeds, $p=0.006$), so C1 holds; against the reactive baseline with the same 3\% margin (48.1~MWh) the difference is 8/2 seeds, $p=0.064$, so C1b is \emph{not} met. Memory cuts presentations from 43.8 to 33.3 per day ($p=0.002$) at no added overload (C2), and the full system needs 33.0 presentations per day against 95.9 for always-preventive at similar overload (29.6 vs 28.7~MWh, $p=0.19$; C4). The dimmer did \emph{not} lower cost on this system (C3 fails). On this grid every redispatched schedule was cheaper than the base ED schedule, so extra costs are negative; the cost column is not comparable across grids.
+On the 118-bus system HLM-triggered Immune-KS has 30.7~MWh of overload against 64.4 for reactive Immune-KS (9/1 seeds, $p=0.006$), so C1 holds; against the reactive baseline with the same 3\% margin (48.1~MWh) the difference is 8/2 seeds, $p=0.064$, so C1b is \emph{not} met. Memory cuts presentations from 43.8 to 33.3 per day ($p=0.002$) at no added overload (C2), and the full system needs 33.0 presentations per day against 95.9 for always-preventive at similar overload (29.6 vs 28.7~MWh, $p=0.19$; C4). The dimmer did \emph{not} lower cost on this system (C3 fails). On this grid every redispatched schedule was cheaper than the base ED schedule, so extra costs are negative; the cost column is not comparable across grids.
 
 % =====================================================================
 \section{Discussion and Limitations}
 
-\emph{What the lymph node adds.} The learner's gain over a strong physics forecast is real but modest (+0.02 to +0.06 recall at equal false alarms for SHELM, and up to +0.04 more for v4 on the larger systems). It comes from two places: training on episodes rather than steps, and spending the false-alarm budget per line. An interpretable model of about a hundred parameters plus a per-line work function was enough; deeper models did not help on this data.
+\emph{What the lymph node adds.} The learner's gain over a strong physics forecast is real but modest (+0.02 to +0.06 recall at equal false alarms for HLM, and up to +0.04 more for v4 on the larger systems). It comes from two places: training on episodes rather than steps, and spending the false-alarm budget per line. An interpretable model of about a hundred parameters plus a per-line work function was enough; deeper models did not help on this data.
 
 \emph{Why recall is not near 95\%.} At one false alarm per day, about a quarter to two-fifths of onsets are missed on the right line. Many are caused by trips and outages, which load data cannot foresee. Most of the rest peak within about 1\% of rating of the threshold, at the limit of forecast accuracy. A larger alarm budget buys recall (Fig.~\ref{fig:budget}). Contingency-aware inputs (outage schedules, protection status) are the natural next input.
 
-\emph{Limitations.} The data are synthetic, from simulated rhythms and events on IEEE test systems with re-derived ratings. The closed loop uses redispatch only; the overload that remains under the oracle needs load shedding or topology action. The 30-bus closed loop does not show an overload benefit from prediction, and on 118-bus the benefit over a reactive controller with the same margin is not significant ($p=0.064$). The closed loop used SHELM v3 alarms. On the 30-bus system the v4 gain is not significant at equal alarms. Severity exactness at the onset step is limited, so the bone marrow is designed to err on the side of producing more.
+\emph{Limitations.} The data are synthetic, from simulated rhythms and events on IEEE test systems with re-derived ratings. The closed loop uses redispatch only; the overload that remains under the oracle needs load shedding or topology action. The 30-bus closed loop does not show an overload benefit from prediction, and on 118-bus the benefit over a reactive controller with the same margin is not significant ($p=0.064$). The closed loop used HLM v3 alarms. On the 30-bus system the v4 gain is not significant at equal alarms. Severity exactness at the onset step is limited, so the bone marrow is designed to err on the side of producing more.
 
 % =====================================================================
 \section{Conclusion}
-We gave Immune-KS a lymph node. SHELM learns, from an AC forecast and the measured state, which line will congest within the hour, and it beats the forecast alone on IEEE 30, 57 and 118-bus systems under pre-declared tests. Its alarm primes the bone marrow about 40~min ahead with a colony sized not to fall short. Together with dendritic memory and an intensity dimmer, it lets Immune-KS act before overload: overload drops on the 57- and 118-bus systems, and solver work falls by about two-thirds against solving at every step. The parts that did not work are reported with the parts that did.
+We gave Immune-KS a lymph node. HLM learns, from an AC forecast and the measured state, which line will congest within the hour, and it beats the forecast alone on IEEE 30, 57 and 118-bus systems under pre-declared tests. Its alarm primes the bone marrow about 40~min ahead with a colony sized not to fall short. Together with dendritic memory and an intensity dimmer, it lets Immune-KS act before overload: overload drops on the 57- and 118-bus systems, and solver work falls by about two-thirds against solving at every step. The parts that did not work are reported with the parts that did.
 
 \section*{Reproducibility}
-Code, protocols, raw results and figure scripts are in \texttt{immune\_k\_congestion/heartweb/} (\texttt{shelm/run\_v3.py}, \texttt{closed\_loop2.py}, \texttt{priming.py}, \texttt{severity.py}, \texttt{make\_figs.py}). A detailed account of the learning system is in \texttt{paper2/ML\_WRITEUP.md}.
+Code, protocols, raw results and figure scripts are in \texttt{immune\_k\_congestion/heartweb/} (\texttt{shelm/run\_v3.py}, \texttt{closed\_loop2.py}, \texttt{priming.py}, \texttt{severity.py}, \texttt{make\_figs.py}). HLM carries its development name \texttt{shelm} in the code and result files. A detailed account of the learning system is in \texttt{paper2/ML\_WRITEUP.md}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

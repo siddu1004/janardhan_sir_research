@@ -1,4 +1,7 @@
-# The SHELM lymph node: a detailed account of the machine learning in paper 2
+# The HLM lymph node: a detailed account of the machine learning in paper 2
+
+**HLM = Harmonious Learning Model.** In code, scripts and result files it carries its development name
+`shelm` / "SHELM" (e.g. `shelm/run_v3.py`, policy "SHELM-triggered"); the two names mean the same model.
 
 This document explains, in full, the learning system behind paper 2: what it predicts, how it is built,
 how it is trained, how it is judged, what was tried and dropped, and what the tests show. Every number
@@ -12,7 +15,7 @@ All data are synthetic (IEEE 30/57/118-bus with simulated load rhythms, events a
 | Immune role | Grid role | Code |
 |---|---|---|
 | Heart (rhythm) | forecasts each line's loading 15, 30, 45, 60 min ahead with AC power flow | `heartweb/heart.py` |
-| **Lymph node (SHELM)** | watches all lines, decides **which line will congest within the next hour** and raises an alarm | `heartweb/shelm/` |
+| **Lymph node (HLM)** | watches all lines, decides **which line will congest within the next hour** and raises an alarm | `heartweb/shelm/` |
 | Priming signal | alarm → *which line, how soon, how severe* | `shelm/priming.py`, `shelm/severity.py` |
 | **Bone marrow** | produces the immune-cell colony sized to the predicted severity **before** the overload | `bone_marrow.py` |
 | Dendritic cells + memory | a congestion pattern already learned is not presented again | `shelm/actuator.py` (`DendriticMemory`) |
@@ -50,7 +53,7 @@ starts on that line in the next hour. A threshold per line turns it into an alar
 | topo_any, line_out | a topology change anywhere; this line out of service |
 | nbr_heart | highest forecast on lines that share a bus (kept at zero in v3; no gain on dev) |
 
-## 4. The SHELM model (lymph-node core)
+## 4. The HLM model (lymph-node core)
 
 Score for line ℓ at step t:
 
@@ -110,22 +113,22 @@ with the strongest non-learned baseline so the comparison is fair.
 | v1 (30-bus, seeds 300–329) | phasor + gate + fractional memory | 0.677 vs Heart 1 h 0.675: **no win** (p = 0.64) |
 | v2 (30-bus, seeds 330–359) | episode-level MIL loss + per-line budget | 0.717 vs 0.657 (Heart 1 h) and 0.680 (Heart multi-horizon + per-line); ran at 1.13 FA/day, matched-alarm gain ≈ +0.02 |
 | v3 (30/57/118, seeds 400–429) | v2 model, 10 calibration seeds, three grids | see §9 |
-| **v4 (30/57/118, seeds 430–449)** | 0.5 · SHELM v3 logit + 0.5 · gradient-boosted-tree logit (standardized) | see §13 |
+| **v4 (30/57/118, seeds 430–449)** | 0.5 · HLM v3 logit + 0.5 · gradient-boosted-tree logit (standardized) | see §13 |
 
 Tried on dev and dropped (reported so nobody repeats them): neighbour forecast input (+0.001), MLP core
 (−0.012), 3-model ensemble (−0.007), damped heatwave trend in the Heart, fractional-order gradient
 descent (its gain came with a looser threshold), FGSM adversarial training (−0.035). Gradient-boosted trees on 34 engineered features alone
-(`shelm/lymph.py`: 0.713 vs 0.718) did not beat SHELM, but blending the two did (0.745 on dev) — that is v4.
+(`shelm/lymph.py`: 0.713 vs 0.718) did not beat HLM, but blending the two did (0.745 on dev) — that is v4.
 
 ## 9. Results: prediction (test seeds 400–429, n = 30, budget 1 false alarm/day)
 
-| Grid | Loading now | Heart 1 h | Heart multi-horizon + per-line | **SHELM v3** | Test FA/day |
+| Grid | Loading now | Heart 1 h | Heart multi-horizon + per-line | **HLM v3** | Test FA/day |
 |---|---:|---:|---:|---:|---:|
 | IEEE 30-bus | 0.148 | 0.707 | 0.722 | **0.751** | 1.29 |
 | IEEE 57-bus | 0.059 | 0.476 | 0.539 | **0.594** | 1.08 |
 | IEEE 118-bus | 0.023 | 0.502 | 0.610 | **0.629** | 1.11 |
 
-SHELM v3 beats every baseline on every grid (Holm p ≤ 3.2e-6). On 30-bus it overshot the false-alarm
+HLM v3 beats every baseline on every grid (Holm p ≤ 3.2e-6). On 30-bus it overshot the false-alarm
 budget on test (1.29/day), so part of that gain is extra alarms; on 57 and 118 it is inside the declared
 band (0.8–1.2). On 118-bus with the per-line allocator, the learned model's edge over the physics
 forecast is small (+0.019) but consistent.
@@ -139,7 +142,7 @@ Raising the budget raises recall (see `figures/fig_recall_budget.png`).
 
 ## 10. Results: lymph node → bone marrow priming
 
-`results/priming.md` (test seeds 400–429, SHELM v3 at 1 FA/day):
+`results/priming.md` (test seeds 400–429, HLM v3 at 1 FA/day):
 
 | Grid | Onsets | Primed in time | Lead if primed | Severity class from forecast exact | Under-provisioned |
 |---|---:|---:|---:|---:|---:|
@@ -152,20 +155,20 @@ milliseconds to a few hundred milliseconds, so production is never the bottlenec
 The learned severity head (`severity.py`, protocol `PROTOCOL_LYMPH_NODE.md`) is tested on fresh seeds
 430–439; results are in §12.
 
-## 11. Results: closed loop (SHELM decides *when*, Immune-KS decides *how*)
+## 11. Results: closed loop (HLM decides *when*, Immune-KS decides *how*)
 
 See `results/closed_loop_run2_case*.md` and `figures/fig_closed_loop.png`. Run 2 (do-no-harm
 acceptance, seeds 410–419, 7 days):
 
-- **57-bus:** SHELM-triggered 442.6 MWh overload vs reactive 551.4 (10/0 seeds, p = 0.002) and
+- **57-bus:** HLM-triggered 442.6 MWh overload vs reactive 551.4 (10/0 seeds, p = 0.002) and
   reactive with the same 3% margin 506.4 (10/0, p = 0.002). All criteria C1–C4 met.
-- **118-bus:** SHELM-triggered 30.7 MWh vs reactive 64.4 (9/1 seeds, p = 0.006): C1 met. Against
+- **118-bus:** HLM-triggered 30.7 MWh vs reactive 64.4 (9/1 seeds, p = 0.006): C1 met. Against
   reactive with the same 3% margin (48.1) it is 8/2 seeds, p = 0.064: C1b **not** met. Memory 43.8 →
   33.3 presentations/day (p = 0.002, C2 met); full system 33.0 vs 95.9/day for always-preventive at
   similar overload (29.6 vs 28.7 MWh, p = 0.19; C4 met). The dimmer did **not** lower cost (C3 fails).
-- **30-bus:** every redispatch policy removes ~40% of what perfect foresight can remove; SHELM-triggered
+- **30-bus:** every redispatch policy removes ~40% of what perfect foresight can remove; HLM-triggered
   is not better than reactive (41.2 vs 41.6 MWh, p = 0.56). The gain on 30-bus is efficiency.
-- Closed-loop triggers use SHELM v3 (the v4 test came after Run 2).
+- Closed-loop triggers use HLM v3 (the v4 test came after Run 2).
 - **Dendritic memory:** solver presentations 35.9 → 30.0/day (30-bus) and 33.8 → 32.2/day (57-bus),
   p = 0.002, no added overload.
 - **Full system vs running Immune-KS every step:** 30 vs 96 presentations/day at equal overload.
@@ -193,15 +196,15 @@ What did not work on dev: tuning the tree classifier to the same adequacy target
 over-produce almost always (exact 0.20 on 30-bus); training on every onset, including ones the lymph
 node never catches, capped adequacy at 0.95.
 
-## 13. SHELM v4: SHELM + gradient-boosted trees (test seeds 430–449, n = 20)
+## 13. HLM v4: HLM + gradient-boosted trees (test seeds 430–449, n = 20)
 
-Protocol: `PROTOCOL_SHELM_V4.md`, declared after dev and before the test. Model: `shelm/lymph.py`
+Protocol: `PROTOCOL_HLM_V4.md`, declared after dev and before the test. Model: `shelm/lymph.py`
 (HistGradientBoosting, 400 trees, 63 leaves, 34 features: the four forecasts and their exceedance
 scores in units of forecast error, yesterday's loading, recent maxima, photoelectric energy and its
 persistence, time of day, Jacobian stress, neighbour stress and a per-line prior), cross-fitted on training seeds (4 folds), blended
-50/50 with SHELM v3 on standardized logits, then the same per-line alarm-budget allocator.
+50/50 with HLM v3 on standardized logits, then the same per-line alarm-budget allocator.
 
-| Grid | Heart MH + per-line | SHELM v3 | Trees | **SHELM v4** | v4 FA/day | v4 any line | Matched 1 FA/day: v4 vs v3 |
+| Grid | Heart MH + per-line | HLM v3 | Trees | **HLM v4** | v4 FA/day | v4 any line | Matched 1 FA/day: v4 vs v3 |
 |---|---:|---:|---:|---:|---:|---:|---|
 | 30-bus | 0.733 | 0.758 | 0.757 | **0.785** | 1.43 | 0.866 | 0.742 vs 0.732 (p 0.19) |
 | 57-bus | 0.572 | 0.618 | 0.623 | **0.650** | 1.01 | 0.831 | 0.648 vs 0.620 (p 2.0e-4) |

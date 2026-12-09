@@ -21,12 +21,12 @@
 \citation{dietterich1997mil}
 \citation{siddardh2026immuneks}
 \citation{friedman2001gbm}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The organs. The heart forecasts line loading; the lymph node (SHELM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}}{2}{figure.1}\protected@file@percent }
-\newlabel{fig:arch}{{1}{2}{The organs. The heart forecasts line loading; the lymph node (SHELM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{2}{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$}{figure.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {III}System}{2}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Heart: physics forecast}{2}{subsection.3.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Lymph node: SHELM}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Lymph node: HLM}{2}{subsection.3.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Priming the bone marrow}{2}{subsection.3.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Dendritic memory}{2}{subsection.3.4}\protected@file@percent }
 \citation{zimmerman2011matpower,lincoln_pypower}
@@ -41,22 +41,21 @@
 \newlabel{tab:pred}{{I}{3}{Right-line recall 15--60 min ahead at one false alarm per day (test seeds 400--429, $n=30$; mean $\pm $ s.d. over seeds)}{table.1}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Recall against the false-alarm budget (mean $\pm $ s.d. over 30 test seeds).}}{3}{figure.2}\protected@file@percent }
 \newlabel{fig:budget}{{2}{3}{Recall against the false-alarm budget (mean $\pm $ s.d. over 30 test seeds)}{figure.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}SHELM v4: adding gradient-boosted trees}{3}{subsection.5.2}\protected@file@percent }
-\newlabel{sec:v4}{{\mbox  {V-B}}{3}{SHELM v4: adding gradient-boosted trees}{subsection.5.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}HLM v4: adding gradient-boosted trees}{3}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:v4}{{\mbox  {V-B}}{3}{HLM v4: adding gradient-boosted trees}{subsection.5.2}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data.}}{4}{figure.3}\protected@file@percent }
 \newlabel{fig:causes}{{3}{4}{Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data}{figure.3}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the SHELM score and the per-line threshold. Orange lines mark congestion onsets.}}{4}{figure.4}\protected@file@percent }
-\newlabel{fig:timeline}{{4}{4}{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the SHELM score and the per-line threshold. Orange lines mark congestion onsets}{figure.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:timeline}{{4}{4}{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets}{figure.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Priming the bone marrow}{4}{subsection.5.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces SHELM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}}{4}{table.2}\protected@file@percent }
-\newlabel{tab:v4}{{II}{4}{SHELM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc)}{table.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Lymph node $\rightarrow $ bone marrow priming (SHELM at one false alarm per day, test seeds 400--429).}}{4}{table.3}\protected@file@percent }
-\newlabel{tab:prime}{{III}{4}{Lymph node $\rightarrow $ bone marrow priming (SHELM at one false alarm per day, test seeds 400--429)}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:v4}{{II}{4}{HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc)}{table.2}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429).}}{4}{table.3}\protected@file@percent }
+\newlabel{tab:prime}{{III}{4}{Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429)}{table.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Closed loop}{4}{subsection.5.4}\protected@file@percent }
 \newlabel{sec:cl}{{\mbox  {V-D}}{4}{Closed loop}{subsection.5.4}{}}
 \bibstyle{IEEEtran}
 \bibdata{refs}
-\bibcite{kumar2005survey}{1}
 \@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal).}}{5}{table.4}\protected@file@percent }
 \newlabel{tab:sev}{{IV}{5}{Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal)}{table.4}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}}{5}{figure.5}\protected@file@percent }
@@ -65,6 +64,7 @@
 \@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom).}}{5}{figure.6}\protected@file@percent }
 \newlabel{fig:cl}{{6}{5}{Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom)}{figure.6}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{5}{section.7}\protected@file@percent }
+\bibcite{kumar2005survey}{1}
 \bibcite{talukdar2005}{2}
 \bibcite{siddardh2026immuneks}{3}
 \bibcite{einstein1905}{4}
