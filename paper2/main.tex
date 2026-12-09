@@ -356,7 +356,14 @@ Early vs 15-min trigger & 4/6, 0.85 & 10/0, 0.002 & \genEvTC \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:gen} gives the result. Paper~2 has less overload than paper~1 on every seed of both systems ($-1.1$ and $-43.6$~MWh per week) and less than the base paper ($-1.8$ and $-50.8$). Paper~1 and the base paper are not distinguishable here ($p=0.11$ and $0.70$); with ramp limits, the speed of the reactive solver matters less than \emph{when} it acts. Acting early is what helps on the 57-bus system: early dispatch beats the 15-min trigger on all ten seeds ($-24.8$~MWh), while on the 30-bus system, whose small units ramp across their range in a few steps, the two tie. The learner adds little over the physics forecast in this role: HLM-driven and Heart-driven early dispatch differ by 1~MWh (9/1 seeds, $p=0.084$ on 57-bus; tie on 30-bus). Dendritic memory lowers solver presentations ($p=0.002$ on both) at no added overload. The price is solver work: early dispatch solves up to four horizons per alarm, about 134 presentations per day against 31 for a reactive controller, still a third of what the oracle needs. \genCXVIII
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{generations.pdf}
+\caption{Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=10$ test seeds, 410--419; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM).}
+\label{fig:gen}
+\end{figure*}
+
+Table~\ref{tab:gen} and Fig.~\ref{fig:gen} give the result. Paper~2 has less overload than paper~1 on every seed of both systems ($-1.1$ and $-43.6$~MWh per week) and less than the base paper ($-1.8$ and $-50.8$). Paper~1 and the base paper are not distinguishable here ($p=0.11$ and $0.70$); with ramp limits, the speed of the reactive solver matters less than \emph{when} it acts. Acting early is what helps on the 57-bus system: early dispatch beats the 15-min trigger on all ten seeds ($-24.8$~MWh), while on the 30-bus system, whose small units ramp across their range in a few steps, the two tie. The learner adds little over the physics forecast in this role: HLM-driven and Heart-driven early dispatch differ by 1~MWh (9/1 seeds, $p=0.084$ on 57-bus; tie on 30-bus). Dendritic memory lowers solver presentations ($p=0.002$ on both) at no added overload. The price is solver work: early dispatch solves up to four horizons per alarm, about 134 presentations per day against 31 for a reactive controller, still a third of what the oracle needs. \genCXVIII
 
 % =====================================================================
 \section{Discussion and Limitations}
