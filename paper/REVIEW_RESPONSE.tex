@@ -20,6 +20,20 @@ Vanguri Satya Sai Siddardh
 
 Thank you, sir, for the careful review. Every point is answered below. Page, table and figure numbers refer to the revised manuscript sent with this note. All changes come from the existing result files; no costs, feasibility counts or load-flow counts changed.
 
+\section*{B. Third review}
+
+\subsection*{B.1 ``3.9\% above'' in Section VIII-A}
+\emph{Change:} corrected to ``Immune-KS (\$46,628.38/hr in that script) is 4.1\% above the free-voltage cost'' ($46{,}628.38/44{,}812.48 = 1.0405$). Limitation 4 keeps the other direction, ``3.9\% cheaper than Immune-KS''. The fixed-to-free-voltage saving stays 2.6\%.
+
+\subsection*{B.2 Reproduction claims}
+\emph{Change:} both statements are now limited to what was re-run. Section VI-E item 4 (now ``Determinism and re-run check'') says that nine of the eleven commands were re-run on a fresh copy of the code and all finished with exit code 0, and that the dynamic ablation and the 118/300-bus run were not re-run in that check. The Table XV caption now says ``every re-run command exited with code 0'', and both footnotes start with ``Not re-run''. The footnote also states that the re-runs used commit \texttt{70ffc20}, which differs from the cited commit only by the \texttt{fig6} command.
+
+\subsection*{B.3 Table number in A.7}
+\emph{Change:} corrected to Table XI (the forecast-equipped PSO study, p.~11). All other table, figure, section and page references in this letter were re-checked against the compiled manuscript.
+
+\subsection*{B.4 Model names in the AI declaration}
+Left as it is for now, as optional. If the journal asks, the exact model versions will be added at submission.
+
 \section*{A. Second review (10 December 2026)}
 
 Every point from your second review is answered here. The earlier answers follow in Sections 1--3 and still hold, except that the AI statement in 1.3 is extended (A.5) and the code commit in 1.4 is updated (A.4).
@@ -41,13 +55,13 @@ Timing run (\texttt{ablation.py timing}) & 25.0~ms & 90.8~ms \\
 The two procedures agree, and costs, feasibility and load-flow counts were identical to the paper. The 49.8 and 162.6~ms in Table XIII therefore reflect the machine conditions of the original ablation run. \emph{Change:} the caption of Table XIII now points to the text, and a new paragraph before the ablation findings (p.~10) gives this explanation and the re-run numbers, says only ratios within Table XIII should be read, and notes that the 99~ms in Table IX comes from the load-sweep run with PSO seeds in parallel processes.
 
 \subsection*{A.2 Free-voltage percentage}
-\emph{Change:} one basis, free-voltage against fixed-voltage AC-OPF, everywhere. Section VIII-A now reads ``\ldots by 2.6\% in the 57-bus $1.05\times$ case (\$46,010.85 to \$44,812.48/hr)'' and adds that Immune-KS (\$46,628.38/hr in that script) is 3.9\% above the free-voltage cost. Limitation 4 now says a free-voltage AC-OPF is 0.2--2.6\% cheaper than the fixed-voltage one, and 3.9\% cheaper than Immune-KS in that case. The 4.1\% no longer appears.
+\emph{Change:} one basis, free-voltage against fixed-voltage AC-OPF, everywhere. Section VIII-A now reads ``\ldots by 2.6\% in the 57-bus $1.05\times$ case (\$46,010.85 to \$44,812.48/hr)'' and adds that Immune-KS (\$46,628.38/hr in that script) is 4.1\% above the free-voltage cost. Limitation 4 now says a free-voltage AC-OPF is 0.2--2.6\% cheaper than the fixed-voltage one, and 3.9\% cheaper than Immune-KS in that case. The 4.1\% no longer appears.
 
 \subsection*{A.3 Leftover ``hold'' in gap 5}
 \emph{Change:} Section II-I gap 5 now reads ``\ldots into a heal-ahead or cure-now decision (Stage 9); an optional hold decision is off by default.''
 
 \subsection*{A.4 Table XV and the command list}
-\emph{Change:} Table XV is rebuilt to list exactly the commands in Appendix A, in the same order; \texttt{run\_his\_aco\_ga\_study.py} and \texttt{llm\_router.py --probe} are removed. Each command was re-run on a fresh copy of the cited commit (4-core Linux cloud container, Python 3.13), all with exit code 0: \texttt{baseline\_acopf.py} 56~s, \texttt{ablation.py static} 178~s, \texttt{ablation.py timing} 455~s, \texttt{dynamic\_study.py 30} 688~s, \texttt{paper\_headtohead.py} 359~s, and so on. Two rows are marked: \texttt{ablation.py dynamic 30} ($\approx$20~min) is estimated from the serial per-step times, and the 118/300-bus run ($\approx$85~min) is the sum of the recorded solve times of the original run, as most of it is the 300-bus PSO. Because Fig.~6 now has its own command, Appendix A cites the new code commit \texttt{\seqsplit{4493610797e30c6974aedad9e9fe0fa1312486a9}} (branch \texttt{paper-1}); no result changed.
+\emph{Change:} Table XV is rebuilt to list exactly the commands in Appendix A, in the same order; \texttt{run\_his\_aco\_ga\_study.py} and \texttt{llm\_router.py --probe} are removed. Nine of the eleven commands were re-run on a fresh copy of the code (commit \texttt{70ffc20}, 4-core Linux cloud container, Python 3.13), and all nine finished with exit code 0: \texttt{baseline\_acopf.py} 56~s, \texttt{ablation.py static} 178~s, \texttt{ablation.py timing} 455~s, \texttt{dynamic\_study.py 30} 688~s, \texttt{paper\_headtohead.py} 359~s, and so on. The other two are marked in the table as \emph{not re-run}: \texttt{ablation.py dynamic 30} ($\approx$20~min, estimated from the serial per-step times) and the 118/300-bus run ($\approx$85~min, the sum of the recorded solve times of the original run). Because Fig.~6 now has its own command, Appendix A cites the new code commit \texttt{\seqsplit{4493610797e30c6974aedad9e9fe0fa1312486a9}} (branch \texttt{paper-1}); no result changed.
 
 \subsection*{A.5 AI declaration}
 \emph{Change:} it now names Anthropic's Claude through both the chat interface and the Claude Code agent (version 2.1), and Google Antigravity and GitHub Copilot, all accessed in 2026, and says they helped draft, write and debug experiment code (including \texttt{baseline\_acopf.py} and \texttt{ablation.py}), run the benchmarks, and draft and revise text. The authors' responsibility sentence is unchanged.
@@ -56,7 +70,7 @@ The two procedures agree, and costs, feasibility and load-flow counts were ident
 \emph{Change:} the commit hash in 1.4 now breaks across lines instead of running into the margin.
 
 \subsection*{A.7 Fig.~6(b)}
-\emph{Change:} Fig.~6 is redrawn. Panel (b) now plots the clean serial median step times (30.7~ms full method, 13.9~ms reactive Immune-KS, 598.5--621.0~ms for the PSO variants), the same values as Table XII and the text; the overloads are unchanged (4.24, 22.06, 21.24, 10.02 and 5.30~MW). A new command, \texttt{python ablation.py fig6}, redraws it from the saved per-seed results and the timing run, and is added to the command list. The caption is updated.
+\emph{Change:} Fig.~6 is redrawn. Panel (b) now plots the clean serial median step times (30.7~ms full method, 13.9~ms reactive Immune-KS, 598.5--621.0~ms for the PSO variants), the same values as Table XI and the text; the overloads are unchanged (4.24, 22.06, 21.24, 10.02 and 5.30~MW). A new command, \texttt{python ablation.py fig6}, redraws it from the saved per-seed results and the timing run, and is added to the command list. The caption is updated.
 
 \subsection*{A.8 Follow-up HLM (SHELM) paper}
 \begin{itemize}
