@@ -188,10 +188,22 @@ def main():
     ax = axes[2]
     ev = [rows[2]["mean_evals"], rows[3]["mean_evals"]]
     tm = [rows[2]["mean_time_ms"], rows[3]["mean_time_ms"]]
+    t_label = "Time (ms)"
+    # The manuscript quotes latencies only from the clean serial benchmark (results/clean_timing.csv);
+    # use its medians here so the figure matches Table V.
+    ct_path = os.path.join(out, "clean_timing.csv")
+    if os.path.exists(ct_path):
+        import csv as _csv
+        with open(ct_path, newline="", encoding="utf-8") as fh:
+            ct = {(r["suite"], r["method"]): float(r["median_ms"]) for r in _csv.DictReader(fh)}
+        key = "30-bus 1.00x (static)"
+        if (key, "Corrected PSO (serial)") in ct and (key, "Immune-KS") in ct:
+            tm = [ct[(key, "Corrected PSO (serial)")], ct[(key, "Immune-KS")]]
+            t_label = "Median time (ms, clean serial)"
     x2 = np.arange(2)
     ax.bar(x2 - 0.2, ev, 0.4, label="AC load flows", color="#6b7280")
-    ax.bar(x2 + 0.2, tm, 0.4, label="Time (ms)", color="#0f766e")
-    ax.set_yscale("log"); ax.set_xticks(x2); ax.set_xticklabels(["Paper PSO", "Immune-KS"])
+    ax.bar(x2 + 0.2, tm, 0.4, label=t_label, color="#0f766e")
+    ax.set_yscale("log"); ax.set_xticks(x2); ax.set_xticklabels(["Corrected PSO", "Immune-KS"])
     for xi, (e, t) in enumerate(zip(ev, tm)):
         ax.text(xi - 0.2, e * 1.1, f"{e:.0f}", ha="center", fontsize=8)
         ax.text(xi + 0.2, t * 1.1, f"{t:.1f}", ha="center", fontsize=8)

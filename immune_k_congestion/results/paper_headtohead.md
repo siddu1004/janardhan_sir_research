@@ -6,10 +6,10 @@ Same system and values as the paper: PyPower `case30()`, Table 1 costs, 30 MW li
 
 | Method | Feasible | Mean cost ($/hr) | Std | Best | Worst | AC load flows | Time (ms) | Note |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Paper PSO - as published (claimed objective) | n/a/30 | 637.88 | 1.39 | 636.62 | 642.02 | 1301 | 1209.9 | unbilled slack, sending-end only |
-| Paper PSO - as published (true AC check) | 17/30 | 818.36 | 2.06 | 815.03 | 823.86 | 1301 | 1209.9 | same dispatch, real physics |
-| Paper PSO - corrected physics | 30/30 | 806.46 | 0.00 | 806.46 | 806.47 | 1301 | 1237.2 | converged at iter 12.6 (mean) |
-| Immune-KS (ours) | 30/30 | 806.46 | 0.00 | 806.46 | 806.46 | 5 | 25.2 | deterministic fast path |
+| Paper PSO - as published (claimed objective) | n/a/30 | 637.88 | 1.39 | 636.62 | 642.02 | 1301 | 1089.4 | unbilled slack, sending-end only |
+| Paper PSO - as published (true AC check) | 17/30 | 818.36 | 2.06 | 815.03 | 823.86 | 1301 | 1089.4 | same dispatch, real physics |
+| Paper PSO - corrected physics | 30/30 | 806.46 | 0.00 | 806.46 | 806.47 | 1301 | 1055.0 | converged at iter 12.6 (mean) |
+| Immune-KS (ours) | 30/30 | 806.46 | 0.00 | 806.46 | 806.46 | 5 | 18.9 | deterministic fast path |
 
 Paper reported: cost $854.76 -> $639.87, converged in 19 iterations, 15.4 s.
 
@@ -35,9 +35,9 @@ Paper reported Line 15 ATC after re-dispatch = 21.11 MW.
 
 | Load | Immune-KS feasible | Immune-KS cost | Immune-KS AC flows | Immune-KS ms | PSO feasible | PSO cost | PSO conv. iter | PSO AC flows | PSO ms |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.90x | 10/10 | 735.05 | 5 | 25.8 | 10/10 | 735.10 | 9.6 | 7551 | 6478 |
-| 1.00x | 10/10 | 806.46 | 5 | 24.2 | 10/10 | 806.46 | 13.7 | 7551 | 6228 |
-| 1.10x | 10/10 | 883.28 | 5 | 28.8 | 10/10 | 883.42 | 24.9 | 7551 | 7455 |
-| 1.20x | 10/10 | 970.61 | 5 | 28.6 | 10/10 | 970.58 | 38.6 | 7551 | 7327 |
+| 0.90x | 10/10 | 735.05 | 5 | 19.9 | 10/10 | 735.10 | 9.6 | 7551 | 6042 |
+| 1.00x | 10/10 | 806.46 | 5 | 18.8 | 10/10 | 806.46 | 13.7 | 7551 | 6343 |
+| 1.10x | 10/10 | 883.28 | 5 | 19.2 | 10/10 | 883.42 | 24.9 | 7551 | 5997 |
+| 1.20x | 10/10 | 970.61 | 5 | 19.0 | 10/10 | 970.58 | 38.6 | 7551 | 5964 |
 
 ![head-to-head](paper_headtohead.png)
