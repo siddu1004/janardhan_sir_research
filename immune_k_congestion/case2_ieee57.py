@@ -140,13 +140,25 @@ def main():
     ax[0].set_xlabel("Line index"); ax[0].set_ylabel("MW"); ax[0].legend(fontsize=8)
     lab = ["Paper PSO\n(true check)", "Paper PSO\n(corrected)", "Immune-KS"]
     tms = [rows[1]["mean_time_ms"], rows[2]["mean_time_ms"], rows[3]["mean_time_ms"]]
+    t_label = "Time per solve (ms, log)"
+    # Latencies in the manuscript come only from the clean serial benchmark; the published PSO uses the
+    # same algorithm as corrected PSO and is not re-timed (Table VIII), so it shares that time here.
+    ct_path = os.path.join(out, "clean_timing.csv")
+    if os.path.exists(ct_path):
+        with open(ct_path, newline="", encoding="utf-8") as fh:
+            ct = {(r["suite"], r["method"]): float(r["median_ms"]) for r in csv.DictReader(fh)}
+        key = "57-bus 1.00x (static)"
+        if (key, "Corrected PSO (serial)") in ct and (key, "Immune-KS") in ct:
+            t_pso = ct[(key, "Corrected PSO (serial)")]
+            tms = [t_pso, t_pso, ct[(key, "Immune-KS")]]
+            t_label = "Median time per solve (ms, log, clean serial)"
     b = ax[1].bar(lab, tms, color=["#dc2626", "#6b7280", "#0f766e"])
     for bb, r in zip(b, rows[1:]):
         ax[1].text(bb.get_x() + bb.get_width() / 2, bb.get_height() * 1.15,
                    f"${r['mean_cost']:,.0f}\nfeas {r['feasible']}\n{r['mean_evals']:.0f} AC flows",
                    ha="center", fontsize=7.5)
-    ax[1].set_yscale("log"); ax[1].set_ylim(top=max(tms) * 30)
-    ax[1].set_ylabel("Time per solve (ms, log)")
+    ax[1].set_yscale("log"); ax[1].set_ylim(bottom=10, top=max(tms) * 30)
+    ax[1].set_ylabel(t_label)
     ax[1].set_title(f"(b) Cost / feasibility / effort, {n} seeds", fontweight="bold")
     plt.tight_layout()
     fig.savefig(os.path.join(out, "case2_ieee57.png"))
