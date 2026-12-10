@@ -123,7 +123,7 @@ Taken together, the reviewed work leaves six gaps. Immune-KS is built so that ea
     \item \emph{Modelling shortcuts go unnoticed.} The thymus check bills the slack generator and tests both ends of every line, for every method compared (Section~\ref{sec:basepaper}).
     \item \emph{Past solutions are not re-used safely.} Cosine-gated memory recalls a past cure only when the load pattern matches, and the AC check still applies (Stage 2).
     \item \emph{Margins are uniform.} Damage-based healing gives margin only to lines that were stressed, are fragile, or have been congested before (Stage 8).
-    \item \emph{Forecasts are not used in dispatch.} The anticipatory executor turns a Kalman forecast and its error band into a hold, heal-ahead or cure-now decision (Stage 9).
+    \item \emph{Forecasts are not used in dispatch.} The anticipatory executor turns a Kalman forecast and its error band into a heal-ahead or cure-now decision (Stage 9); an optional hold decision is off by default.
     \item \emph{Claims rest on single runs.} We report multi-seed results with paired Wilcoxon tests, and test the LLM idea statistically rather than assuming it helps.
 \end{enumerate}
 
@@ -633,7 +633,7 @@ To separate the effect of forecasting from the choice of optimizer, corrected PS
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.96\textwidth]{forecast_pso.png}
-\caption{Dynamic 30-seed study on IEEE 30-bus: (a) forward overload per run for reactive PSO, PSO with the same Kalman forecast envelope, PSO with envelope and a uniform 5\% margin, reactive Immune-KS and the full Immune-KS executor; (b) mean forward overload against median step time. Panel (b) uses latencies from the parallel experiment run; the clean serial step times quoted in the text are 30.7~ms (Immune-KS) and 598--621~ms (PSO variants).}
+\caption{Dynamic 30-seed study on IEEE 30-bus: (a) forward overload per run for reactive PSO, PSO with the same Kalman forecast envelope, PSO with envelope and a uniform 5\% margin, reactive Immune-KS and the full Immune-KS executor; (b) mean forward overload against median step time from the clean serial timing run (Table~\ref{tab:forecast_pso}), the same times quoted in the text: 30.7~ms for the full method and 598--621~ms for the PSO variants.}
 \label{fig:forecast_pso}
 \end{figure*}
 
@@ -779,7 +779,7 @@ To evaluate non-smooth generation curves and unsolvable crises, single-seed supp
 \subsection{Why Exact Sensitivities Beat Random Search}
 When the physics is modelled correctly, PSO, Immune-KS and an interior-point AC-OPF with the same fixed generator voltages find the same cost on the 30-bus system (\$806.46/hr). The difference is the effort: 5 power flows against 1301 on 30-bus and 13 against 1301 on 57-bus, and on 118- and 300-bus Immune-KS stays within 0.03\% and 0.17\% of AC-OPF in under 0.7~s, whereas PSO becomes more expensive (118-bus) or fails to find a feasible dispatch (300-bus). Near a solved operating point, line flows change almost linearly with generator output, and one Jacobian factorization gives these sensitivities for every line at once. The LP and QP can then move straight to the binding limits instead of sampling random particles. Random search remains useful as a fallback (Stage~6) where the linear picture breaks down: valve-point costs, prohibited zones, or the heavily loaded 57-bus case at 1.05$\times$, which is also where Immune-KS is furthest from the AC-OPF optimum (about 1\%).
 
-Immune-KS does not optimize generator voltage set-points. Letting the AC-OPF also move them lowers the cost by a further 0.2--0.7\% on 30-bus and 0.3\% on 57-bus at nominal load, and by 4.1\% in the 57-bus 1.05$\times$ case. This is a deliberate scope choice (re-dispatch of active power only, as in the base paper), not an optimality claim over the full AC-OPF.
+Immune-KS does not optimize generator voltage set-points. Letting the AC-OPF also move them lowers the cost by a further 0.2--0.7\% on 30-bus and 0.3\% on 57-bus at nominal load, and by 2.6\% in the 57-bus 1.05$\times$ case (\$46,010.85 to \$44,812.48/hr). These percentages compare the free-voltage with the fixed-voltage AC-OPF; in the 57-bus 1.05$\times$ case Immune-KS (\$46,628.38/hr in that script) is 3.9\% above the free-voltage cost. This is a deliberate scope choice (re-dispatch of active power only, as in the base paper), not an optimality claim over the full AC-OPF.
 
 \subsection{What Drives Dynamic Performance}
 Reactive Immune-KS has about the same forward overload as reactive PSO (22.06~MW against 21.24~MW), even though it is about 40 times faster per step. Speed alone does not help: a dispatch optimized for the current load leaves the critical lines at exactly 100\%, so they overload as soon as the load rises. The ablation (Table~\ref{tab:ablation_dyn}) and the forecast-equipped PSO (Table~\ref{tab:forecast_pso}) show that the gain comes mainly from looking ahead: giving PSO the same forecast removes about half of its overload, and a PSO with forecast and a uniform margin is statistically indistinguishable from Immune-KS in overload. The contribution of Immune-KS in the dynamic setting is that it delivers this foresight at a step time of about 31~ms, roughly 20 times faster than the forecast PSO, with stress-weighted margins that move generators less than a uniform margin.
@@ -799,7 +799,7 @@ The study has the following limitations:
     \item \emph{Test system scale:} Static benchmarks now cover IEEE 30-, 57-, 118- and 300-bus systems, but tissue-damage healing (except the static 57-bus margins) and all closed-loop dynamic studies ran only on IEEE 30-bus.
     \item \emph{Relaxed 300-bus model:} The IEEE 300-bus case was run with generator Q-limits disabled and the voltage band widened to [0.87, 1.09]~pu, for all methods equally, because the reference power flow does not converge with enforced Q-limits and the base case already sits at 0.889~pu. Results on that system are therefore for a relaxed reactive model.
     \item \emph{Widened 57-bus voltage band:} Standard \texttt{case57} already exhibits 0.936~pu at bus~31 before optimization, and active-power re-dispatch cannot raise that bus above 0.94~pu. The 0.93--1.07~pu band was applied equally to every method.
-    \item \emph{Optimality scope:} Immune-KS matches a fixed-voltage AC-OPF within 0.006\% on 30-bus and 0.002\% on 57-bus at nominal load, but is about 1\% above it in the 57-bus 1.05$\times$ case, where the stochastic swarm fallback is active. It does not optimize generator voltages; a free-voltage AC-OPF is 0.2--4.1\% cheaper.
+    \item \emph{Optimality scope:} Immune-KS matches a fixed-voltage AC-OPF within 0.006\% on 30-bus and 0.002\% on 57-bus at nominal load, but is about 1\% above it in the 57-bus 1.05$\times$ case, where the stochastic swarm fallback is active. It does not optimize generator voltages; a free-voltage AC-OPF is 0.2--2.6\% cheaper than the fixed-voltage one, and 3.9\% cheaper than Immune-KS in the 57-bus 1.05$\times$ case.
     \item \emph{Dynamic advantage over the strongest baseline:} Against corrected PSO equipped with the same forecast and a uniform 5\% margin, the forward-overload difference is not significant ($p = 0.10$). The dynamic advantage of Immune-KS over that baseline is step latency (about 20$\times$) and lower generator movement, not lower overload.
     \item \emph{Post-hoc default:} The final method's no-hold default was adopted after the first ablation showed that holding raised overload. Both settings are reported, but the default was not fixed in advance.
     \item \emph{Power-flow count accounting:} Reported AC load-flow counts exclude the lightweight LP (HiGHS) and linearized QP solves inside Immune-KS; wall-clock time from the clean serial benchmark is the proper end-to-end speed metric.
@@ -833,6 +833,7 @@ python ablation.py static
 python ablation.py dynamic 30 --no-llm
 python ablation.py static case118 case300
 python ablation.py timing
+python ablation.py fig6
 \end{verbatim}
 Dropping \texttt{--no-llm} in \texttt{dynamic\_study.py} runs the optional LLM ablation. On smooth cases all Immune-KS costs, feasibility rates and AC load-flow counts reproduce identically; cases that use the stochastic swarm fallback, the wall-clock durations and the LLM ablation responses vary across runs.
 
@@ -919,7 +920,7 @@ Table~\ref{tab:tests} documents all 14 unit and integration tests implemented in
 \end{table}
 
 \section*{Declaration of Generative AI Use}
-During this work the authors used AI coding assistants (Anthropic's Claude Code, Google's Antigravity and GitHub Copilot) to help write and debug the experiment code, run the benchmark scripts, and draft and edit parts of the text. The authors reviewed and verified all code, results and text, and take full responsibility for the content of this paper.
+During this work the authors used generative AI tools: Anthropic's Claude, through the Claude chat interface and the Claude Code agent (version 2.1), and the coding assistants Google Antigravity and GitHub Copilot, all accessed in 2026. They were used to draft, write and debug experiment code (including \texttt{baseline\_acopf.py} and \texttt{ablation.py}), run the benchmark scripts, and draft and revise parts of the text. The authors reviewed and verified all code, results and text, and take full responsibility for the content of this paper.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

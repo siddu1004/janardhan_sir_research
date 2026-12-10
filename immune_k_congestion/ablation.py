@@ -1434,6 +1434,55 @@ def run_clean_timing():
     print(f"Saved {os.path.join(RES_DIR, 'clean_timing.md')}", flush=True)
 
 
+def plot_forecast_pso_serial():
+    """Redraw Fig. forecast_pso from saved per-seed results; panel (b) uses the
+    clean single-process serial step times (clean_timing.csv), not the parallel run."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    methods = ["Corrected PSO, reactive", "Corrected PSO + forecast envelope",
+               "Corrected PSO + envelope + uniform margin", "Immune-KS (reactive)", "Full method"]
+    labels = ["PSO Reac", "PSO+Env", "PSO+Env+Unif", "IK Reac", "IK Full"]
+    short = ["PSO\nReac", "PSO+\nEnv", "PSO+Env\n+Unif", "IK\nReac", "IK\nFull"]
+    colors = ["#dc2626", "#f59e0b", "#2563eb", "#9ca3af", "#0f766e"]
+    fwd = {m: [] for m in methods}
+    with open(os.path.join(RES_DIR, "forecast_pso.csv"), encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["method"] in fwd:
+                fwd[row["method"]].append(float(row["fwd_over"]))
+    serial = {}
+    with open(os.path.join(RES_DIR, "clean_timing.csv"), encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["suite"].startswith("30-bus dynamic"):
+                serial[row["method"]] = float(row["median_ms"])
+    n = len(fwd[methods[0]])
+    fig, ax = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=150)
+    bp = ax[0].boxplot([fwd[m] for m in methods], patch_artist=True, widths=0.52)
+    for patch, c in zip(bp["boxes"], colors):
+        patch.set_facecolor(c); patch.set_alpha(0.78)
+    ax[0].set_xticks(range(1, len(methods) + 1)); ax[0].set_xticklabels(short, fontsize=8)
+    ax[0].set_ylabel("Forward Overload per Run (MW)")
+    ax[0].set_title(f"(a) Forecasting vs Optimizer Overload (n = {n})", fontweight="bold")
+    ax[0].grid(axis="y", alpha=0.3)
+    lat = [serial[m] for m in methods]
+    fm = [float(np.mean(fwd[m])) for m in methods]
+    for lbl, c, x, y in zip(labels, colors, lat, fm):
+        ax[1].scatter([x], [y], s=110, color=c, edgecolors="black", linewidths=0.7, zorder=4)
+        ax[1].annotate(f"{lbl}\n({x:.1f} ms, {y:.2f} MW)", (x, y), xytext=(6, 4),
+                       textcoords="offset points", fontsize=7.5)
+    ax[1].set_xscale("log")
+    ax[1].set_xlim(min(lat) * 0.5, max(lat) * 5.0)
+    ax[1].set_ylim(-0.5, max(fm) * 1.18)
+    ax[1].set_xlabel("Median Step Time (ms, clean serial run, log scale)")
+    ax[1].set_ylabel("Mean Forward Overload (MW)")
+    ax[1].set_title(f"(b) Latency vs Forward Overload Trade-Off (n = {n})", fontweight="bold")
+    ax[1].grid(True, which="both", alpha=0.3)
+    plt.tight_layout()
+    fig.savefig(os.path.join(RES_DIR, "forecast_pso.png"))
+    plt.close(fig)
+    print(f"Saved {os.path.join(RES_DIR, 'forecast_pso.png')} (serial latencies)", flush=True)
+
+
 def main():
     raw = sys.argv[1:]
     workers = 1
@@ -1468,6 +1517,8 @@ def main():
         run_large_fresh_check()
     elif args[0] == "timing":
         run_clean_timing()
+    elif args[0] == "fig6":
+        plot_forecast_pso_serial()
     else:
         raise SystemExit("Usage: python ablation.py [static | static case118 case300 | dynamic [n_seeds] [--no-llm] | fresh-check | timing] [--workers N]")
 
