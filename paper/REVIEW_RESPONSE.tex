@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Response to Review}\\[4pt]
+\textbf{Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management}\\[4pt]
+Vanguri Satya Sai Siddardh
+\end{center}
+
+Thank you, sir, for the careful review. Every point is answered below. Page, table and figure numbers refer to the revised manuscript sent with this note. All changes come from the existing result files; no costs, feasibility counts or load-flow counts changed.
+
+\section*{1. Items still open in the previous version}
+
+\subsection*{1.1 Kalman noise values $Q$ and $R$}
+Immune-KS and the forecast-equipped PSO build the same filter (\texttt{LoadKalmanTracker} in \texttt{predictive\_cortex.py}) with the same default settings, so the noise values are identical for both:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+State & per-bus (level, ramp), constant-velocity model \\
+Transition $F$ & $\begin{bmatrix}1 & \Delta t\\ 0 & 0.98\end{bmatrix}$, $\Delta t = 1$ step \\
+Process noise $Q$ & $\mathrm{diag}(0.10,\ 1.20)$ \\
+Measurement noise $R$ & $0.20$ \\
+Initial covariance $P_0$ & $\mathrm{diag}(1.0,\ 2.5)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Change:} these values are now stated in Section VII-D, where the forecast-equipped PSO is introduced, and added to the hyperparameter table (Table XVI, p.~14).
+
+\subsection*{1.2 Static ablation timings (Table XIII)}
+\emph{Change:} Table XIII (p.~12) now has mean and median time columns. The times come from the single-thread serial ablation run; the caption says so and points to Tables V and VIII for the headline latencies. For example, at 57-bus $1.05\times$ the full method takes 454.45 / 403.63~ms (mean / median), and without the fallback 36.92 / 37.70~ms with 0/10 feasible.
+
+\subsection*{1.3 AI-use statement}
+\emph{Change:} a ``Declaration of Generative AI Use'' is added before the references (p.~14). It states that AI coding assistants (Claude Code, Antigravity, GitHub Copilot) were used to help write and debug code, run the benchmark scripts and draft and edit text, and that the authors verified all code, results and text and take full responsibility.
+
+\subsection*{1.4 Repository and commit}
+\emph{Change:} Appendix A (p.~14) no longer says ``on main''. It now gives the repository \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, and the code commit \texttt{70ffc2045e6eef36771757ba76daa1810bd567b5}. The branch \texttt{paper-1} holds the complete Immune-KS code, results and manuscript.
+
+\subsection*{1.5 Immune naming in the figures}
+We keep the immune naming. It is consistent with the follow-up paper, which uses the same organ terms (lymph node, bone marrow, dendritic memory); its learner is now called HLM, the Harmonious Learning Model. Fig.~1 is updated as described in 2.2.
+
+\section*{2. New problems in the previous version}
+
+\subsection*{2.1 Fig.~3(c) did not match Table V}
+\emph{Change:} Fig.~3 (p.~9) is regenerated. Panel (c) now plots the median times from the clean serial benchmark, \textbf{861.8~ms} for corrected PSO and \textbf{13.9~ms} for Immune-KS, the same values as Table V. The bar is now labelled ``Corrected PSO''.
+
+\textbf{Fig.~4 checked.} It contains only post-audit values (\$86,049 / \$42,030 / \$42,023; feasible 0/10, 10/10, 10/10); \$42,015.73 does not appear. For consistency its timing panel (b) was also redrawn from the clean serial benchmark: \textbf{4283~ms} for PSO and \textbf{57.6~ms} for Immune-KS, as in Table VIII.
+
+\subsection*{2.2 Fig.~1 still showed HOLD}
+\emph{Change:} the decision box in Fig.~1 (p.~5) now reads ``PREEMPTIVE\_HEAL / CURE\_NOW''. The caption adds that the optional HOLD decision is off by default and not shown.
+
+\subsection*{2.3 Stage 5 wording}
+\emph{Change:} ``converge to the exact AC optimum in 4--5 load flows'' is replaced by ``Smooth cases need 5--13 load flows in total and land within 0.006\% of the fixed-voltage AC-OPF (0.002\% on the 57-bus case).''
+
+\subsection*{2.4 Stage 7 unit}
+\emph{Change:} ``$1500\,\mathrm{MW}^{-1}$'' is replaced by ``\$1500/MWh''.
+
+\subsection*{2.5 ``Deterministic'' claims}
+\emph{Change:} the claim is now limited to smooth cases everywhere it appears.
+\begin{itemize}
+\item Section VI-E, item 4: zero cost spread and identical reproduction are claimed only on the smooth static benchmarks where the fast path succeeds. Where the stochastic swarm fallback runs (57-bus $1.05\times$, valve-point and POZ cases), results vary with the seed, e.g.\ a standard deviation of \$153.74/hr at 57-bus $1.05\times$.
+\item Appendix A: ``On smooth cases all Immune-KS costs, feasibility rates and AC load-flow counts reproduce identically; cases that use the stochastic swarm fallback, the wall-clock durations and the LLM ablation responses vary across runs.''
+\item Abstract: ``a congestion manager with a deterministic fast path''. Contribution 2: ``A deterministic re-dispatch core with a stochastic fallback''.
+\end{itemize}
+
+\subsection*{2.6 ``Four-layer'' with five items}
+\emph{Change:} Section VI-E now says ``five-layer verification protocol''.
+
+\subsection*{2.7 LLM result in the abstract}
+\emph{Change:} the abstract now says the language-model advisor ``was also tested in an earlier configuration and gave no benefit ($p = 0.44$)''.
+
+\section*{3. Items already resolved}
+The explanation of the three 57-bus $1.05\times$ cost figures and the language-model wording in Sections VII-D and VIII-D are unchanged from the previous version.
+
+\end{document}
