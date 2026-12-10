@@ -289,22 +289,22 @@ In the closed loop, HLM decides \emph{when} to act and Immune-KS (redispatch onl
 
 \begin{table*}[t]
 \centering
-\caption{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh), extra redispatch cost vs ED (\$ per week; negative = cheaper than ED) and solver presentations per day.}
+\caption{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref{sec:disc}).}
 \label{tab:cl}
-\begin{tabular}{lccccccccc}
+\begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{3}{c}{30-bus} & \multicolumn{3}{c}{57-bus} & \multicolumn{3}{c}{118-bus} \\
-Policy & MWh & \$ & /day & MWh & \$ & /day & MWh & \$ & /day \\
+ & \multicolumn{2}{c}{30-bus} & \multicolumn{2}{c}{57-bus} & \multicolumn{2}{c}{118-bus} \\
+Policy & MWh & /day & MWh & /day & MWh & /day \\
 \midrule
-ED only & 68.2 & 0 & 0 & 964 & 0 & 0 & 2400 & 0 & 0 \\
-Reactive Immune-KS & 41.6 & 62 & 31.4 & 551 & 9258 & 31.4 & 64.4 & $-103952$ & 42.4 \\
-Reactive, 3\% margin & 41.0 & 134 & 31.2 & 506 & 16163 & 31.5 & 48.1 & $-37510$ & 41.6 \\
-Always preventive & 41.3 & 152 & 95.9 & 444 & 15521 & 95.9 & 28.7 & $-48800$ & 95.9 \\
-HLM-triggered & 41.2 & 141 & 35.9 & 443 & 15347 & 33.8 & 30.7 & $-54875$ & 43.8 \\
-\ + dendritic memory & 41.1 & 143 & 30.0 & 442 & 15550 & 32.2 & 29.4 & $-45270$ & 33.3 \\
-\ + intensity dimmer & 41.2 & 140 & 35.9 & 443 & 15145 & 33.8 & 30.7 & $-54571$ & 43.8 \\
-\textbf{Full lymph node} & \textbf{41.1} & 141 & \textbf{30.0} & \textbf{442} & 15345 & \textbf{32.3} & \textbf{29.6} & $-45593$ & \textbf{33.0} \\
-Oracle (actual next load) & 23.1 & 57 & 95.9 & 379 & 7777 & 95.9 & 4.7 & $-107618$ & 95.9 \\
+ED only & 68.2 & 0 & 964 & 0 & 2400 & 0 \\
+Reactive Immune-KS & 41.6 & 31.4 & 551 & 31.4 & 64.4 & 42.4 \\
+Reactive, 3\% margin & 41.0 & 31.2 & 506 & 31.5 & 48.1 & 41.6 \\
+Always preventive & 41.3 & 95.9 & 444 & 95.9 & 28.7 & 95.9 \\
+HLM-triggered & 41.2 & 35.9 & 443 & 33.8 & 30.7 & 43.8 \\
+\ + dendritic memory & 41.1 & 30.0 & 442 & 32.2 & 29.4 & 33.3 \\
+\ + intensity dimmer & 41.2 & 35.9 & 443 & 33.8 & 30.7 & 43.8 \\
+\textbf{Full lymph node} & \textbf{41.1} & \textbf{30.0} & \textbf{442} & \textbf{32.3} & \textbf{29.6} & \textbf{33.0} \\
+Oracle (actual next load) & 23.1 & 95.9 & 379 & 95.9 & 4.7 & 95.9 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -325,9 +325,11 @@ The pre-declared criteria were:
 \item \emph{C4}: the full system needs fewer presentations than always-preventive.
 \end{itemize}
 
-On the 57-bus system all five hold. HLM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload. The dimmer lowered cost by small amounts (\$1.2 and \$201 per week).
+On the 57-bus system all five hold. HLM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload.
 
-On the 118-bus system HLM-triggered Immune-KS has 30.7~MWh of overload against 64.4 for reactive Immune-KS (9/1 seeds, $p=0.006$), so C1 holds; against the reactive baseline with the same 3\% margin (48.1~MWh) the difference is 8/2 seeds, $p=0.064$, so C1b is \emph{not} met. Memory cuts presentations from 43.8 to 33.3 per day ($p=0.002$) at no added overload (C2), and the full system needs 33.0 presentations per day against 95.9 for always-preventive at similar overload (29.6 vs 28.7~MWh, $p=0.19$; C4). The dimmer did \emph{not} lower cost on this system (C3 fails). On this grid every redispatched schedule was cheaper than the base ED schedule, so extra costs are negative; the cost column is not comparable across grids.
+C3 is the only cost criterion, and it is measured against ED. Because that reference dispatch ignores the network and its losses, cost differences against it are not a fair measure (on the 118-bus system every redispatched schedule, the oracle included, came out cheaper than ED); we report C3 as pre-declared but draw no conclusion from it, and Table~\ref{tab:cl} omits cost.
+
+On the 118-bus system HLM-triggered Immune-KS has 30.7~MWh of overload against 64.4 for reactive Immune-KS (9/1 seeds, $p=0.006$), so C1 holds; against the reactive baseline with the same 3\% margin (48.1~MWh) the difference is 8/2 seeds, $p=0.064$, so C1b is \emph{not} met. Memory cuts presentations from 43.8 to 33.3 per day ($p=0.002$) at no added overload (C2), and the full system needs 33.0 presentations per day against 95.9 for always-preventive at similar overload (29.6 vs 28.7~MWh, $p=0.19$; C4). The dimmer did \emph{not} lower cost on this system (C3 fails).
 
 \subsection{Early dispatch under ramp limits, and three generations}\label{sec:early}
 Runs 1--2 let every generator reach any set-point within one 15-min step, so a warning could not buy time. Real units ramp. In Run~3 (protocol committed before its test seeds) the redispatch offset from ED moves by at most $0.075\,P^{\max}_g$ per step (0.5\%/min). The lymph node now drives \emph{early dispatch}: on an alarm, Immune-KS solves for each forecast 15--60~min ahead, and the offset is moved now just far enough that every later remedy is still reachable at the ramp limit (``getting the colony ready''). On development seeds the 3\% rating margin of Run~2 was the main source of lost relief, so Run~3 uses 1\% for every policy, reactive ones included. The particle-swarm optimizer (PSO) that served as the baseline in paper 1~\cite{siddardh2026immuneks} (the ``base paper'' row) runs in the same loop, on the same gate, ratings, margin and ramp limits.
@@ -366,7 +368,7 @@ Early vs 15-min trigger & 4/6, 0.85 & 10/0, 0.002 & \genEvTC \\
 Table~\ref{tab:gen} and Fig.~\ref{fig:gen} give the result. Paper~2 has less overload than paper~1 on all three systems: on every seed of the 30- and 57-bus systems ($-1.1$ and $-43.6$~MWh per week) and on 8 of 10 seeds of the 118-bus system ($-34.4$~MWh, $p=0.014$). It has less than the base paper on 9/1, 10/0 and 10/0 seeds ($-1.8$, $-50.8$ and $-265.9$~MWh). Paper~1 and the base paper cannot be told apart on the two smaller systems ($p=0.11$ and $0.70$), where \emph{when} the reactive solver acts matters more than how good it is; on the 118-bus system the swarm, under the same gate and limits, falls well short (338 against 106~MWh, 10/0 seeds). Acting early is what helps on the larger systems: early dispatch beats the 15-min trigger on all ten 57-bus seeds ($-24.8$~MWh) and on 9 of 10 118-bus seeds ($-21.8$~MWh, $p=0.014$), while on the 30-bus system, whose small units ramp across their range in a few steps, the two tie. The learner adds little over the physics forecast in this role: HLM-driven and Heart-driven early dispatch differ by at most 1~MWh on every system (9/1 seeds, $p=0.084$ on 57-bus; ties on 30- and 118-bus). Dendritic memory lowers solver presentations ($p=0.002$ on all three) at no added overload. The price is solver work: early dispatch solves up to four horizons per alarm, about 134 presentations per day on the 57-bus system and 160 on the 118-bus system against 31 and 42 for a reactive controller, still under half of what the oracle needs. With generators that ramp at half that rate (0.25\%/min, 30-bus system only, same seeds), every controller loses some relief (reactive Immune-KS 33.3 against 31.7~MWh), and early dispatch still beats it on 9 of 10 seeds ($-0.9$~MWh, $p=0.010$); the 15-min trigger and early dispatch still tie on this small system. The slower-ramp run was not repeated on the larger systems.
 
 % =====================================================================
-\section{Discussion and Limitations}
+\section{Discussion and Limitations}\label{sec:disc}
 
 \emph{What the lymph node adds.} The learner's gain over a strong physics forecast is real but modest (+0.02 to +0.06 recall at equal false alarms for HLM, and up to +0.04 more for v4 on the larger systems). It comes from two places: training on episodes rather than steps, and spending the false-alarm budget per line. An interpretable model of about a hundred parameters plus a per-line work function was enough; deeper models did not help on this data.
 
