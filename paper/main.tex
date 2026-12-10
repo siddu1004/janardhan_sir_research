@@ -686,7 +686,7 @@ Without anomaly adaptation                  & 6.59 $\pm$ 6.28  & 2.17 & 230.7 & 
 
 \begin{table}[!t]
 \centering
-\caption{Static Component Ablation ($n = 30$ for 30-Bus 1.00$\times$, $n = 10$ Otherwise). Times Are From the Single-Thread Serial Ablation Run; Headline Latencies Are in Tables~\ref{tab:case1_static} and~\ref{tab:case2_static}}
+\caption{Static Component Ablation ($n = 30$ for 30-Bus 1.00$\times$, $n = 10$ Otherwise). Times Are From the Single-Thread Serial Ablation Run; Headline Latencies Are in Tables~\ref{tab:case1_static} and~\ref{tab:case2_static} (See Text for Why These Times Are Higher)}
 \label{tab:ablation_static}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}llrrrrrr@{}}
@@ -715,6 +715,8 @@ Case & Variant & Cost (\$/hr) & Feas. & Flows & Shed (MW) & Mean ms & Med.\ ms \
 \caption{Dynamic component ablation on IEEE 30-bus ($n = 30$): (a) forward overload per run with one component switched off; (b) total generator movement, annotated with the mean number of redispatch steps out of 14.}
 \label{fig:ablation_dyn}
 \end{figure*}
+
+The times in Table~\ref{tab:ablation_static} are about three times those in Tables~\ref{tab:case1_static} and~\ref{tab:case2_static} (49.8 against 13.9~ms on 30-bus, 162.6 against 57.6~ms on 57-bus). The cause is the run, not the method: both scripts call the same solver with the same settings, and the ablation adds no audit or instrumentation inside the timed call. Re-run back to back on one idle machine (a 4-core Linux cloud container), the ablation gave medians of 18.3 and 64.2~ms for the full method and the timing run gave 25.0 and 90.8~ms, with identical costs, feasibility and load-flow counts; the higher values in Table~\ref{tab:ablation_static} reflect the machine conditions of the original ablation run. Only the ratios between variants within that table should be read. The 99~ms in Table~\ref{tab:case2_load} comes from the load-sweep run, in which the PSO seeds ran in parallel processes.
 
 The ablation supports five findings.
 \begin{enumerate}
@@ -819,7 +821,7 @@ This paper presented Immune-KS, a congestion manager modelled on the immune resp
 \section{Reproducibility Commands}
 \label{app:repro}
 
-All code, test cases, and benchmark scripts are in \texttt{immune\_k\_congestion/} of \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, commit \texttt{70ffc2045e6eef36771757ba76daa1810bd567b5}. Table~\ref{tab:runtimes} lists single-command reproduction instructions and execution times measured on a fresh clone (Intel Core Ultra 9 285H, 31~GB RAM):
+All code, test cases, and benchmark scripts are in \texttt{immune\_k\_congestion/} of \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, commit \texttt{4493610797e30c6974aedad9e9fe0fa1312486a9}. The commands below reproduce every table and figure; Table~\ref{tab:runtimes} gives their runtimes.
 \begin{verbatim}
 pip install -r requirements.txt
 cd immune_k_congestion
@@ -839,21 +841,26 @@ Dropping \texttt{--no-llm} in \texttt{dynamic\_study.py} runs the optional LLM a
 
 \begin{table}[!t]
 \centering
-\caption{Fresh-Clone Verification Script Runtimes (All Exit Code 0)}
+\caption{Runtimes of the Reproduction Commands (Fresh Copy of the Cited Commit; 4-Core Linux Cloud Container, Python 3.13, All Exit Code 0)}
 \label{tab:runtimes}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lr@{}}
 \toprule
-Script / Command & Measured Runtime \\
+Command & Runtime \\
 \midrule
-\texttt{compare\_paper\_30bus.py} & 4~s \\
-\texttt{healing\_study.py}       & 8~s \\
-\texttt{dynamic\_study.py} (1 seed) & 39~s \\
-\texttt{case2\_ieee57.py} (1 seed)  & 21~s \\
-\texttt{paper\_headtohead.py} (30 seeds + varying load) & 407~s \\
-\texttt{run\_his\_aco\_ga\_study.py} & 268~s \\
-\texttt{llm\_router.py --probe}  & 32~s \\
+\texttt{pytest test\_immune\_k\_suite.py} & 10~s \\
+\texttt{paper\_headtohead.py} & 359~s \\
+\texttt{case2\_ieee57.py 10} & 40~s \\
+\texttt{healing\_study.py} & 3~s \\
+\texttt{dynamic\_study.py 30 --no-llm} & 688~s \\
+\texttt{baseline\_acopf.py} & 56~s \\
+\texttt{ablation.py static} & 178~s \\
+\texttt{ablation.py dynamic 30 --no-llm} & $\approx$20~min$^{a}$ \\
+\texttt{ablation.py static case118 case300} & $\approx$85~min$^{b}$ \\
+\texttt{ablation.py timing} & 455~s \\
+\texttt{ablation.py fig6} & 4~s \\
 \bottomrule
+\multicolumn{2}{@{}p{0.95\columnwidth}@{}}{\footnotesize $^{a}$Estimated from the serial per-step times (30 seeds $\times$ 14 steps $\times$ all variants). $^{b}$Sum of the recorded solve times of the original run (Intel Core Ultra 9 285H); not re-timed, as most of it is the 300-bus PSO.}
 \end{tabular}%
 }
 \end{table}
