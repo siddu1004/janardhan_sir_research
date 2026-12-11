@@ -20,6 +20,25 @@ Vanguri Satya Sai Siddardh
 
 Thank you, sir, for the careful review. Every point is answered below. Page, table and figure numbers refer to the revised manuscript sent with this note. All changes come from the existing result files; no costs, feasibility counts or load-flow counts changed.
 
+\section*{C. Fourth review}
+
+\subsection*{C.1 Flow counts at 57-bus $1.05\times$ (Paper 1)}
+\emph{Change:} Section VII-B now adds: ``For the same reason the load-flow counts differ: 142 in Table IX is the mean over 3 seeds and 148 in Table XIII the mean over 10 seeds.''
+
+\subsection*{C.2 Model names in the AI declaration}
+Will be added at submission if the journal asks.
+
+\subsection*{C.3 Follow-up HLM paper (all six points)}
+\begin{enumerate}
+\item \emph{C3 both failing and not interpreted.} C3 is no longer scored on any system. The 118-bus sentence ``C3 fails'' is removed, the 57-bus sentence now reads ``C1, C1b, C2 and C4 hold'', and the text says C3 is reported as pre-declared but not scored as met or failed, because cost against the network-blind ED is not a fair measure.
+\item \emph{Dimmer without supported benefit.} Stated plainly: with and without the dimmer, overload and presentations are the same on all three systems (Table V); the cost it was meant to lower cannot be judged; it is kept because it does no harm and is not claimed as a contribution. The introduction now says it showed no measurable benefit.
+\item \emph{Heart-driven row.} Table VI now has ``Immune-KS + Heart (no learner), early dispatch'' (30.6, 523, 73.8~MWh) and a comparison row ``HLM vs Heart, early dispatch'' (6/4, $p=0.85$; 9/1, $p=0.084$; 5/5, $p=0.77$), recomputed from the per-seed results. The text cites the table.
+\item \emph{Two $p$-values.} They are two different comparisons on the 118-bus system, both 8 of 10 seeds: early dispatch alone against reactive Immune-KS ($p=0.049$, the pre-declared test) and early dispatch with dendritic memory, i.e.\ Paper 2 in Table VI ($p=0.014$). The limitations now name both explicitly.
+\item \emph{Run 3 reuses Run 2's seeds.} Now stated in three places: the seeds paragraph (Section IV), the Run 3 description (``on the Run 2 seeds 410--419, which were therefore not fresh'') and the limitations. The claims that protocols were committed ``before their test seeds were run'' (abstract and Statistics) now say ``before the runs they govern''.
+\item \emph{Declaration.} Now the same text as Paper 1's.
+\end{enumerate}
+Also fixed while checking: Tables I, III, IV and VI and Eq.~(1) no longer run past the column edge.
+
 \section*{B. Third review}
 
 \subsection*{B.1 ``3.9\% above'' in Section VIII-A}
