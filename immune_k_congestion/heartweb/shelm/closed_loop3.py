@@ -30,6 +30,7 @@ from heartweb.heart import HeartForecaster
 from congestion import gen_cost
 from .data import ratings, cdir, DAYS
 from .actuator import Actuator, DendriticMemory
+from predictive_cortex import LoadKalmanTracker
 from .closed_loop2 import _flows, _ed_over, _accept, REFRESH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +49,12 @@ POLICIES = {
     "SHELM early dispatch": dict(kind="trigger", src="shelm", early=True, memory=False, margin=M1),
     "SHELM early dispatch + memory": dict(kind="trigger", src="shelm", early=True, memory=True, margin=M1),
     "Oracle (actual next hour)": dict(kind="oracle", early=True, margin=0.0),
+    # Paper 1 executor logic: per-bus Kalman level+ramp forecast, envelope = max(forecast + band, now),
+    # solved every step (no alarm); uniform 1% margin replaces paper 1's stress-weighted margins.
+    "Paper 1 executor (Kalman, every step)": dict(kind="kalman", early=False, margin=M1),
+    "Kalman early dispatch (no learner, no alarm)": dict(kind="kalman", early=True, margin=M1),
+    "Kalman point forecast, every step": dict(kind="kalman", early=False, margin=M1, band=False),
+    "Kalman point early dispatch (no learner, no alarm)": dict(kind="kalman", early=True, margin=M1, band=False),
 }
 # Run with shelm/generations.py (base paper's PSO in the same loop); not part of the Run 3 table.
 EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso")}
@@ -103,8 +110,15 @@ def run_seed(args):
     want = None                          # offset to ramp toward (None = back to ED)
     over_E, n_over, d_cost, moved = 0.0, 0, 0.0, 0.0
     n_set, n_rej = 0, 0
+    kal = LoadKalmanTracker(n_bus=Pd.shape[1]) if cfg and cfg.get("kind") == "kalman" else None
+    err, kprev = 0.03 * Pd[0], None
     for t in range(T - 1):
         fc.observe(t, Pd, Qd)
+        if kal is not None:                     # paper 1: EMA of the one-step error, then Kalman update
+            if kprev is not None:
+                err = 0.7 * err + 0.3 * np.abs(Pd[t] - kprev)
+            kal.update(Pd[t], Qd[t])
+            kprev = kal.predict_ahead(horizon=1, sigma_mult=0.0)[0]
         if t < w0:
             continue
         # 1) ramp the offset toward the held target (or back to ED), then run the grid
@@ -147,6 +161,18 @@ def run_seed(args):
                 x = harmless(_accept(act.solve_rates(Pd[k], Qd[k], lo[kt], go[kt], Ped[k], rr)),
                              Pd[k], Qd[k], rr, lo[kt], go[kt], Ped[k])
                 offs.append(None if x is None else x - Ped[k])
+            want = ready(offs)
+            continue
+        if cfg["kind"] == "kalman":
+            offs = []
+            for h in (range(1, H + 1) if cfg["early"] else [1]):
+                ph, _, _ = kal.predict_ahead(horizon=h, sigma_mult=0.0)
+                pd_f = (np.maximum(np.maximum(ph + np.maximum(err, 0.02 * ph), 0.0), Pd[t]) if cfg.get("band", True)
+                        else np.maximum(ph, 0.0))   # band=False: Kalman point forecast, no paper-1 envelope
+                qd_f = pd_f * rq(t)
+                ref = ed_at(pd_f, qd_f, lo[t], go[t])
+                x = harmless(_accept(act.solve_rates(pd_f, qd_f, lo[t], go[t], ref, fixed)), pd_f, qd_f, fixed, lo[t], go[t], ref)
+                offs.append(None if x is None else x - ref)
             want = ready(offs)
             continue
         if cfg["kind"] == "always":
@@ -248,7 +274,8 @@ if __name__ == "__main__":
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--tag", default="")
     ap.add_argument("--no-heart", action="store_true", help="dev seeds have no cached Heart scores")
+    ap.add_argument("--skip", default="", help="';'-separated policy names to leave out")
     a = ap.parse_args()
     lo_, hi_ = map(int, a.seeds.split("-"))
     main(a.case, list(range(lo_, hi_ + 1)), a.ramp, a.procs, a.tag,
-         skip=("Heart early dispatch",) if a.no_heart else ())
+         skip=(("Heart early dispatch",) if a.no_heart else ()) + tuple(x for x in a.skip.split(";") if x))

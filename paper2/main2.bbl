@@ -35,7 +35,9 @@ B.~K. Talukdar, A.~K. Sinha, S.~Mukhopadhyay, and A.~Bose, ``A computationally
 \bibitem{siddardh2026immuneks}
 V.~S.~S. Siddardh and N.~Janarthanan, ``Immune-{KS}: A damage-aware,
   forecast-driven, immune-inspired framework for real-time power-grid
-  congestion management,'' 2026, companion manuscript.
+  congestion management,'' 2026, companion manuscript under review. Code and
+  manuscript: \url{https://github.com/siddu1004/janardhan_sir_research}, branch
+  \texttt{paper-1}.
 
 \bibitem{einstein1905}
 A.~Einstein, ``{\"U}ber einen die {E}rzeugung und {V}erwandlung des {L}ichtes
@@ -223,5 +225,10 @@ F.~Wilcoxon, ``Individual comparisons by ranking methods,'' \emph{Biometrics
 \bibitem{holm1979}
 S.~Holm, ``A simple sequentially rejective multiple test procedure,''
   \emph{Scandinavian Journal of Statistics}, vol.~6, no.~2, pp. 65--70, 1979.
+
+\bibitem{taylor2003demand}
+J.~W. Taylor, ``Short-term electricity demand forecasting using double seasonal
+  exponential smoothing,'' \emph{Journal of the Operational Research Society},
+  vol.~54, no.~8, pp. 799--805, 2003.
 
 \end{thebibliography}

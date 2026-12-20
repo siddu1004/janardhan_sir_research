@@ -12,6 +12,10 @@ Synthetic case57; last 7 days of seeds 410-419 (n = 10); redispatch offset ramps
 | SHELM early dispatch | 522.33 +/- 521.61 | 45.8% | 87% | 905.9 | 10949.4 | 137.8 | 1651 |
 | SHELM early dispatch + memory | 522.09 +/- 521.66 | 45.9% | 87% | 899.8 | 11165.2 | 132.7 | 1654 |
 | Oracle (actual next hour) | 457.13 +/- 415.80 | 52.6% | 100% | 854.1 | 9707.3 | 382.6 | 1471 |
+| Paper 1 executor (Kalman, every step) | 609.92 +/- 536.42 | 36.8% | 70% | 1034.5 | 17307.1 | 95.9 | 2414 |
+| Kalman early dispatch (no learner, no alarm) | 605.74 +/- 541.46 | 37.2% | 71% | 992.5 | 17033.6 | 383.4 | 2472 |
+| Kalman point forecast, every step | 562.24 +/- 537.84 | 41.7% | 79% | 937.3 | 11853.7 | 95.9 | 2089 |
+| Kalman point early dispatch (no learner, no alarm) | 531.64 +/- 534.00 | 44.9% | 85% | 920.8 | 12205.6 | 383.4 | 2203 |
 
 *(ED - policy) / (ED - oracle).
 
@@ -26,4 +30,4 @@ Synthetic case57; last 7 days of seeds 410-419 (n = 10); redispatch offset ramps
 
 Memory: 132.7 vs 137.8 presentations/day (p 0.00195).
 
-Wall time 2621 s.
+Wall time 5125 s.

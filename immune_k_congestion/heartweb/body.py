@@ -242,6 +242,24 @@ def schedule_events(cfg: BodyConfig, case, rng: np.random.Generator) -> List[Eve
 
 # --------------------------------------------------------------------------- simulation
 
+REAL_SEED0 = 500   # seeds >= 500 replace the synthetic rhythms by recorded demand
+
+
+def real_shape(t_h: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Recorded England & Wales half-hourly demand, 5 June - 27 August 2000 (Taylor 2003, shipped with
+    pmdarima), interpolated to the 15-min grid from a random start, scaled so the 95th percentile of the
+    daily peaks is 1.0 (the synthetic shapes have weekday peak 1.0). The same series drives all areas."""
+    from pmdarima.datasets import load_taylor
+    y = np.asarray(load_taylor(), float)
+    hrs = np.arange(len(y)) * 0.5
+    span = t_h[-1] + 0.5
+    start = float(rng.integers(0, int((hrs[-1] - span) // 24))) * 24.0
+    prof = np.interp(t_h + start, hrs, y)
+    peaks = prof[: len(prof) // 96 * 96].reshape(-1, 96).max(axis=1)
+    prof = prof / np.percentile(peaks, 95)
+    return np.stack([prof] * 3)
+
+
 def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
     rng = np.random.default_rng(cfg.seed)
     case, coeffs, _ = grid_case(cfg.case)
@@ -259,6 +277,8 @@ def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
 
     # rhythm per area, weather per area-day, growth
     shape = np.stack([area_shape(AREA_TYPES[a], hour, weekend_w) for a in range(3)])        # (3, T)
+    if cfg.seed >= REAL_SEED0:   # real-load mode: every area follows recorded demand (see real_shape)
+        shape = real_shape(t_h, rng)
     weather = np.ones((3, cfg.days))
     for a in range(3):
         x = 0.0
