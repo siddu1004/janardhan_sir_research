@@ -1,29 +1,13 @@
 \subsection{Additional Baselines, Contingencies, Real Load and Scale}
 \label{sec:q1extra}
-The tests in this subsection were added after the main study to answer the obvious objections: that a classical sensitivity method would do as well, that the dynamic gain comes from the forecast rather than the optimiser, and that the tests are small, synthetic and run on seeds seen during design. All of them use fresh seeds 100--129 (100--109 where noted), single-thread serial timing, and the same AC check. Scripts: \texttt{q1\_extras.py} and \texttt{q1\_dynamic.py}.
+The tests in this subsection were added after the main study to answer the obvious objections: that a classical sensitivity method would do as well, that the dynamic gain comes from the forecast rather than the optimiser, and that the tests are small, synthetic and run on seeds seen during design. They use fresh seeds 100--129 (100--109 where noted), the same AC check, and the scripts \texttt{q1\_extras.py} and \texttt{q1\_dynamic.py} (Table~\ref{tab:runtimes}). Timings in this subsection come from runs that shared a 4-core container with other jobs, so only ratios measured in the same run should be compared.
 
-\emph{Fresh seeds.} On seeds 100--129, Immune-KS gives the same results as on the design seeds: \$806.46/hr on 30-bus (30/30 feasible, 5 flows), \$42,023.28/hr on 57-bus (30/30, 13 flows) and \$130,175.94/hr on 118-bus at severity 1.10 (30/30, 8 flows), all with zero standard deviation. In the hard 57-bus 1.05$\times$ case, where the swarm fallback runs, the cost is \$46,586.49 $\pm$ 130.05/hr (30/30 feasible, 147 flows on average), against \$46,569.66/hr on the design seeds (Table~\ref{tab:ablation_static}).
+\emph{Fresh seeds.} On the smooth cases the fast path is deterministic, so a new seed cannot change the answer: on seeds 100--129 Immune-KS again gives \$806.46/hr on 30-bus, \$42,023.28/hr on 57-bus and \$130,175.94/hr on 118-bus at severity 1.10, with zero standard deviation. This only confirms that the code is deterministic. Seeds matter for PSO, for the swarm fallback and for the dynamic scenarios. In the hard 57-bus 1.05$\times$ case, where the swarm runs, the cost on seeds 100--129 is \$46,586.49 $\pm$ 130.05/hr (30/30 feasible, 147 flows on average), against \$46,569.66/hr on the design seeds (Table~\ref{tab:ablation_static}).
 
-\emph{Sequential LP baseline.} The classical competitor of a sensitivity method is sequential linear programming (SLP): finite-difference AC sensitivities, an LP step inside a trust region, and an AC check after every step. Table~\ref{tab:slp} compares it with Immune-KS. SLP reaches the same optimum to within 0.014\%, so Immune-KS does not find better dispatches than a well-run classical method. Its advantage is the number of power flows: exact Jacobian sensitivities replace one trial flow per generator per iteration, and the QP replaces many small LP steps. On the 118-bus system SLP needed 9181 flows (80~s) to converge; with a cap of 40 iterations it stopped 0.88\% above the optimum. Across load levels on the 30-bus system (Table~\ref{tab:slpload}) the SLP gap grows from 0.001\% at 0.9$\times$ to 0.15\% at 1.2$\times$, while Immune-KS stays at 5 flows. In the hard 57-bus 1.05$\times$ case, however, SLP found a dispatch at \$46,323.57/hr in 162 flows, 0.56\% cheaper than Immune-KS on fresh seeds (\$46,586.49/hr, 147 flows on average). Here the Immune-KS fast path fails and the stochastic swarm fallback does not reach the SLP point, so for this case the claim is only feasibility, not lower cost.
-
-\begin{table}[!t]
-\caption{Immune-KS Against SLP Across Load Levels (30-Bus, Seeds 100--109)}
-\label{tab:slpload}
-\centering
-\begin{tabular}{lrrrr}
-\toprule
-Load & Immune-KS \$/hr & SLP \$/hr & Gap & SLP flows \\
-\midrule
-0.9$\times$ & 735.05 & 735.06 & +0.001\% & 151 \\
-1.0$\times$ & 806.46 & 806.57 & +0.013\% & 175 \\
-1.1$\times$ & 883.28 & 883.61 & +0.038\% & 157 \\
-1.2$\times$ & 970.61 & 972.03 & +0.146\% & 121 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\emph{Sequential LP baseline.} The classical competitor of a sensitivity method is sequential linear programming (SLP). Ours uses finite-difference AC sensitivities, an LP step inside a trust region, and an AC check after every step. The trust region doubles after a good step that reaches its edge and halves after a rejected one, and the run stops when the radius falls below $10^{-3}$~MW or after 200 iterations. A first phase uses a 0.5\% line guard to reach feasibility; a second phase restarts from that point with the 0.02\% guard that Immune-KS uses and accepts only cheaper feasible steps. An earlier version without the second phase stopped up to 0.15\% above the optimum, which made the baseline look weaker than it is. Tables~\ref{tab:slp} and~\ref{tab:slpload} compare the tuned SLP with Immune-KS. SLP matches Immune-KS to within 0.003\% on the 30-bus system at every load level, and is slightly cheaper on the 57-bus (0.0003\%) and 118-bus systems (0.023\%). In the hard 57-bus 1.05$\times$ case SLP finds \$46,323.57/hr, 0.57\% cheaper than Immune-KS (\$46,587.42/hr on seeds 100--109). There the fast path fails and the stochastic swarm does not reach the SLP point. Immune-KS therefore does not find cheaper dispatches than a well-tuned classical method. Its advantage is the number of power flows: 5--13 against 302--11,774 on the smooth cases.
 
 \begin{table}[!t]
-\caption{Immune-KS Against Sequential LP (Static Cases, Seeds 100--109)}
+\caption{Immune-KS Against Tuned Sequential LP (Static Cases, Seeds 100--109)}
 \label{tab:slp}
 \centering
 \resizebox{\columnwidth}{!}{%
@@ -32,69 +16,88 @@ Load & Immune-KS \$/hr & SLP \$/hr & Gap & SLP flows \\
  & \multicolumn{3}{c}{Immune-KS} & \multicolumn{3}{c}{SLP} \\
 System & \$/hr & Flows & ms & \$/hr & Flows & ms \\
 \midrule
-30-bus & 806.46 & 5 & 16 & 806.57 & 175 & 169 \\
-57-bus & 42,023.28 & 13 & 60 & 42,029.16 & 246 & 671 \\
-118-bus & 130,175.94 & 8 & 183 & 130,180.17 & 9181 & 79,847 \\
+30-bus & 806.46 & 5 & 14 & 806.47 & 374 & 291 \\
+57-bus & 42,023.28 & 13 & 66 & 42,023.15 & 471 & 1674 \\
+118-bus & 130,175.94 & 8 & 247 & 130,145.54 & 11,774 & 122,556 \\
+57-bus, 1.05$\times$ & 46,587.42 & 145 & -- & 46,323.57 & 317 & 1576 \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\emph{Congestion severity.} With the 118- and 300-bus limits set so that the base dispatch loads the worst line to 110\%, 125\% and 150\%, Immune-KS is feasible on 10/10 seeds at every level with no load shedding. The 118-bus cost rises from \$130,175.94 to \$130,222.73 and \$130,459.56/hr, with median times of 164--185~ms. On the 300-bus system the costs are \$722,019.85, \$722,128.78 and \$723,213.90/hr (median 0.81--0.96~s). Here SLP did better at the mildest level, \$720,987.09/hr (0.14\% cheaper) We did not investigate the cause. SLP found no feasible dispatch within 40 iterations at 125\% and 150\%.
+\begin{table}[!t]
+\caption{Immune-KS Against Tuned SLP Across Load Levels (30-Bus, Seeds 100--109)}
+\label{tab:slpload}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Load & Immune-KS \$/hr & SLP \$/hr & Gap & SLP flows \\
+\midrule
+0.9$\times$ & 735.05 & 735.06 & +0.001\% & 302 \\
+1.0$\times$ & 806.46 & 806.47 & +0.001\% & 374 \\
+1.1$\times$ & 883.28 & 883.30 & +0.003\% & 386 \\
+1.2$\times$ & 970.61 & 970.62 & +0.001\% & 326 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\emph{N-1 sweep.} Table~\ref{tab:n1} takes every branch of the 30-, 57- and 118-bus systems out in turn, keeps the base-case limit, and asks each method to restore feasibility. SLP has no load-shedding stage. Without shedding the two methods restore almost the same outages (236 against 239 of 307). On one 57-bus outage and two 118-bus outages Immune-KS shed load where SLP found a dispatch without shedding, so its escalation can shed load that a slower search would avoid. With shedding, Immune-KS restores 40 further outages, with a mean shed of 4.4~MW on 30-bus and 3.8~MW on 57-bus. On 118-bus the three shedding cases need 276~MW on average. Where both methods restore without shedding, the median cost difference is 0.02\% on 30-bus and 0.01\% on 57-bus. On 118-bus SLP, capped at 25 iterations, is 2.6\% more expensive.
+\emph{Congestion severity.} With the 118- and 300-bus limits set so that the base dispatch loads the worst line to 110\%, 125\% and 150\%, Immune-KS is feasible on 10/10 seeds at every level with no load shedding. The 118-bus cost rises from \$130,175.94 to \$130,222.73 and \$130,459.56/hr; the tuned SLP is 0.02--0.04\% cheaper at each level (\$130,145.54, \$130,193.04 and \$130,408.54/hr) with 11,774--12,422 flows. On the 300-bus system Immune-KS gives \$722,019.85, \$722,128.78 and \$723,213.90/hr (median 0.8--1.0~s); the tuned SLP is again cheaper, by 0.17\%, 0.12\% and 0.05\% (\$720,785.09, \$721,227.24 and \$722,847.43/hr), using 18,782--20,771 flows. On these larger cases, as on the smaller ones, SLP buys a slightly lower cost with three to four orders of magnitude more power flows.
+
+\emph{N-1 sweep.} Table~\ref{tab:n1} starts from the cured N-0 dispatch, takes every branch out in turn, keeps the base-case limit, and asks each method to restore feasibility. SLP (first phase only, 60 iterations) has no load-shedding stage. Table~\ref{tab:n1} classifies every outage; each row adds up to the number of branches. Of the 307 outages, 14 split the network or stop the power flow from converging, 193 cause no violation at the cured dispatch, and 100 cause a violation. Of these 100, Immune-KS restores 42 without load shedding and 40 more with shedding (mean 4.6~MW on 30-bus, 3.0~MW on 57-bus and 243~MW on 118-bus). SLP restores 43. On the 30-bus system Immune-KS restores three outages that SLP does not, and SLP none that Immune-KS does not. On the 57-bus system SLP restores without shedding one outage where Immune-KS shed load. On the 118-bus system SLP restores three outages that Immune-KS restores only with shedding (two) or not at all (one). A reviewer's independent SLP on the 30-bus system, started from its own cured dispatch, found 11 outages without violation and restored 20 of 27 violating ones. Our counts differ because our cured dispatch is the Immune-KS one, which leaves the congested lines at 99.98\% of their limit, so more outages cause a violation. The seven outages that their SLP did not restore are also among the 13 that our SLP did not restore.
 
 \begin{table}[!t]
-\caption{N-1 Sweep Over Every Branch (Number of Outages)}
+\caption{N-1 Sweep From the Cured N-0 Dispatch (Number of Outages; Each Row Sums to the Number of Branches; the Last Four Columns Split the Violating Outages)}
 \label{tab:n1}
 \centering
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrrrr}
 \toprule
-System & Outages & IK, no shed & IK, with shed & SLP, no shed & Neither \\
+System & Branches & Island/no PF & No violation & IK, no shed & IK, shed & SLP only & Neither & (SLP restores) \\
 \midrule
-30-bus & 41 & 27 & 11 & 26 & 3 \\
-57-bus & 80 & 44 & 26 & 45 & 10 \\
-118-bus & 186 & 165 & 3 & 168 & 17 \\
+30-bus & 41 & 3 & 8 & 20 & 10 & 0 & 0 & (17) \\
+57-bus & 80 & 2 & 21 & 21 & 27 & 0 & 9 & (22) \\
+118-bus & 186 & 9 & 164 & 1 & 3 & 1 & 8 & (4) \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\emph{Forecast-equipped baselines and real load.} Table~\ref{tab:q1dyn} repeats the 30-bus closed loop with three forecast-equipped SLP baselines that use the same Kalman envelope as Immune-KS: plain SLP; SLP with a uniform 5\% margin, a SCOPF-style preventive margin; and an MPC-style SLP that protects the worst forecast over four steps under a ramp limit of 10\% of each generator's range. Each runs on the synthetic ramps of Section~\ref{sec:setup} and on real data. The real scenarios replace the synthetic ramp by a random 15-hour window of the England and Wales demand of Taylor~\cite{taylor2003demand}, scaled to the same 0.85--1.02 range. The load jump, local spike and outage are kept. On real load the full method halves forward overload against reactive Immune-KS (6.10 against 12.73~MW, better on 30/30 seeds, $p = 1.9\times 10^{-9}$). Plain forecast SLP comes close (7.20~MW, Immune-KS better on 25/30 seeds, $p = 3.5\times10^{-4}$). Forecast SLP with a 5\% margin has a slightly lower mean overload (5.60~MW). Immune-KS is better on 21/30 seeds ($p = 0.049$), costs \$3.39/hr less and is three times faster per step. The MPC-style baseline is worse than both (11.30~MW); its ramp limit probably slows the response to the load jump, but we did not test this. These results confirm that the forecast, not the optimiser, carries most of the dynamic gain.
+\emph{Forecast-equipped baselines and real load.} Table~\ref{tab:q1dyn} repeats the 30-bus closed loop with three forecast-equipped SLP baselines that use the same Kalman envelope as Immune-KS: plain SLP; SLP with a uniform 5\% margin, a SCOPF-style preventive margin; and an MPC-style SLP that protects the worst forecast over four steps under a ramp limit of 10\% of each generator's range. These scenarios come from a new, more general generator in \texttt{q1\_dynamic.py}: the spike bus is drawn from all load buses with a size of 3.5--5\% of the total load, and the outage from any branch that keeps the case clearable. Table~\ref{tab:forecast_pso} uses the fixed spike buses and five pre-selected outages of Section~\ref{sec:setup}. The scenarios therefore differ, and so do the absolute costs (\$826.01/hr here against \$848.14/hr there for the full method); only comparisons within one table are meaningful. The real-load scenarios replace the synthetic ramp by a random 15-hour window of the England and Wales demand of Taylor~\cite{taylor2003demand}, scaled to the same 0.85--1.02 range, and keep the jump, spike and outage. The $p$-values are paired Wilcoxon tests against the full method, Holm-corrected within each load block (five comparisons; two in the wind block).
+
+On real load the full method halves forward overload against reactive Immune-KS (6.10 against 12.73~MW, better on 30/30 seeds, Holm $p = 9.3\times10^{-9}$). Plain forecast SLP reaches 9.15~MW (Immune-KS better on 27/30 seeds, Holm $p = 4.2\times10^{-5}$). Forecast SLP with a 5\% margin reaches 5.66~MW, a slightly \emph{lower} mean than Immune-KS. Immune-KS is better on 19/30 seeds, but the difference is not significant (Holm $p = 0.055$). Immune-KS costs \$3.05/hr less and its median step is about 7 times shorter (37 against 243~ms). On the synthetic set the same pattern holds: SLP with a margin has the lower mean (4.38 against 4.56~MW), Immune-KS is better on 22/30 seeds (Holm $p = 0.0099$). The MPC-style baseline is worse than both; its ramp limit probably slows the response to the load jump, but we did not test this. These results confirm that the forecast, not the optimiser, carries most of the dynamic gain, and that a classical optimiser with the same forecast and a uniform margin is a close competitor.
 
 \begin{table}[!t]
-\caption{Closed Loop on the 30-Bus System, 30 Fresh Seeds: Mean Forward Overload (MW), Mean Cost (\$/hr), Median Step Time (ms); Seeds Where Immune-KS Full Is Better and Wilcoxon $p$}
+\caption{Closed Loop on the 30-Bus System, 30 Fresh Seeds: Mean Forward Overload (MW), Mean Cost (\$/hr), Median Step Time (ms), Seeds Where Immune-KS Full Is Better, and Holm-Corrected Wilcoxon $p$}
 \label{tab:q1dyn}
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llrrrrr}
 \toprule
-Load & Method & Over & Cost & ms & IK better & $p$ \\
+Load & Method & Over & Cost & ms & IK better & Holm $p$ \\
 \midrule
-Synthetic & Immune-KS full & 4.56 & 826.01 & 49 & -- & -- \\
- & Immune-KS reactive & 12.58 & 817.89 & 17 & 30/30 & $1.9\times10^{-9}$ \\
- & SLP reactive & 13.18 & 817.71 & 130 & 30/30 & $1.9\times10^{-9}$ \\
- & SLP + forecast & 5.33 & 823.41 & 159 & 26/30 & 0.0011 \\
- & SLP + forecast + 5\% & 4.38 & 828.71 & 144 & 22/30 & 0.0039 \\
- & MPC-style SLP & 9.32 & 834.09 & 179 & 29/30 & $2.8\times10^{-5}$ \\
+Synthetic & Immune-KS full & 4.56 & 826.01 & 30 & -- & -- \\
+ & Immune-KS reactive & 12.58 & 817.89 & 14 & 30/30 & $9.3\times10^{-9}$ \\
+ & SLP reactive & 13.02 & 817.51 & 237 & 30/30 & $9.3\times10^{-9}$ \\
+ & SLP + forecast & 6.11 & 822.73 & 250 & 27/30 & $8.8\times10^{-4}$ \\
+ & SLP + forecast + 5\% & 4.38 & 828.00 & 233 & 22/30 & 0.0099 \\
+ & MPC-style SLP & 10.29 & 826.48 & 259 & 29/30 & $9.7\times10^{-6}$ \\
 \midrule
-Real & Immune-KS full & 6.10 & 832.35 & 36 & -- & -- \\
- & Immune-KS reactive & 12.73 & 824.73 & 15 & 30/30 & $1.9\times10^{-9}$ \\
- & SLP reactive & 12.50 & 823.97 & 93 & 29/30 & $2.6\times10^{-6}$ \\
- & SLP + forecast & 7.20 & 828.89 & 114 & 25/30 & $3.5\times10^{-4}$ \\
- & SLP + forecast + 5\% & 5.60 & 835.74 & 109 & 21/30 & 0.049 \\
- & MPC-style SLP & 11.30 & 838.41 & 108 & 29/30 & $2.6\times10^{-8}$ \\
+Real & Immune-KS full & 6.10 & 832.35 & 37 & -- & -- \\
+ & Immune-KS reactive & 12.73 & 824.73 & 15 & 30/30 & $9.3\times10^{-9}$ \\
+ & SLP reactive & 12.99 & 823.74 & 226 & 30/30 & $9.3\times10^{-9}$ \\
+ & SLP + forecast & 9.15 & 827.71 & 260 & 27/30 & $4.2\times10^{-5}$ \\
+ & SLP + forecast + 5\% & 5.66 & 835.40 & 243 & 19/30 & 0.055 \\
+ & MPC-style SLP & 14.37 & 831.78 & 265 & 29/30 & $1.1\times10^{-8}$ \\
 \midrule
-Real + wind & Immune-KS full & 3.04 & 788.09 & 36 & -- & -- \\
- & Immune-KS reactive & 7.57 & 779.80 & 16 & 28/30 & $3.8\times10^{-6}$ \\
- & SLP + forecast & 4.02 & 784.88 & 115 & 22/30 & 0.0051 \\
+Real + wind & Immune-KS full & 3.04 & 788.09 & 37 & -- & -- \\
+ & Immune-KS reactive & 7.57 & 779.80 & 16 & 28/30 & $7.6\times10^{-6}$ \\
+ & SLP + forecast & 4.49 & 783.52 & 269 & 23/30 & $5.6\times10^{-4}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\emph{Wind uncertainty.} In the last block of Table~\ref{tab:q1dyn}, two load buses also host a synthetic wind farm. Its output follows an AR(1) process with a mean of 10\% of the base load and is not known in advance; it is netted from the load. The ranking stays the same. The full method has the lowest overload (3.04~MW) and is better than forecast SLP on 22/30 seeds ($p = 0.0051$).
+\emph{Wind uncertainty.} In the last block of Table~\ref{tab:q1dyn}, two load buses also host a synthetic wind farm. Its output follows an AR(1) process with a mean of 10\% of the base load and is not known in advance; it is netted from the load. The full method has the lowest overload (3.04~MW) and is better than forecast SLP on 23/30 seeds (Holm $p = 5.6\times10^{-4}$). A forecast SLP with a margin was not run in this block.
 
 \emph{118-bus closed loop.} On the 118-bus system, with real load, a severity-1.10 limit and seeds 100--109, both the full method and reactive Immune-KS keep forward overload at zero on 8 of the 10 seeds. Each method has one seed with overload (21.0 and 23.5~MW). The mean overloads are 2.10 and 2.36~MW and the difference is not significant ($p = 1$). The full method costs 0.6\% more and takes 394~ms per step against 186~ms. This scenario is too mild to separate the methods. A harder 118-bus scenario set is left for future work.
 
 \emph{Sensitivity grid.} Changing one setting at a time on the 30-bus synthetic set (30 seeds) changes the full method's mean forward overload from 4.56~MW to between 3.05 and 5.49~MW. The settings varied are the margin budget (0.02, 0.10), the band multiplier $\sigma$ (0.5, 2.0), the horizon (2, 3), the Kalman $Q$ ($\times0.5$, $\times2$) and $R$ (0.10, 0.40), the measurement noise (0.075, 0.30~MW) and the cosine gate (0.99, 0.999). In every variant the full method beats reactive Immune-KS on all 30 seeds ($p = 1.9\times10^{-9}$), so the dynamic result does not depend on fine tuning. The largest effects are a wider band ($\sigma = 2$: 3.76~MW) and a longer horizon ($h = 3$: 3.68~MW, \$3.56/hr dearer). The 95\% bootstrap intervals of the mean (10,000 resamples) are wide because a few seeds carry most of the overload: [1.63, 8.53]~MW for the defaults and, at the extremes, [0.85, 7.77]~MW for $\sigma = 2$ and [2.52, 9.45]~MW for $\sigma = 0.5$. All intervals overlap, so no single setting is clearly better than the defaults. The defaults were not re-tuned after this grid.
 
-\emph{Large networks.} On the 1354-bus PEGASE case, Immune-KS converted from \texttt{pandapower} with a uniform quadratic cost (the file carries no comparable cost data) and a severity-1.10 limit, is feasible on 3/3 seeds with 6 power flows, but takes 26~s per solve. For this case we did not repeat the power-flow cross-check against \texttt{pandapower} that we ran on the 118- and 300-bus systems. With only 6 flows per solve, the dense Python power-flow and Jacobian code, not the number of flows, appears to limit the scale. The 1888-bus RTE case failed in our case conversion. The 2848-bus RTE run gave no result after about 90 minutes and was stopped, so the 2869-bus PEGASE and GB cases were not run. A sparse power-flow implementation is needed before these sizes are practical.
+\emph{Large networks.} On the 1354-bus PEGASE case, converted from \texttt{pandapower} with a uniform quadratic cost (the file carries no comparable cost data) and a severity-1.10 limit, Immune-KS is feasible on 3/3 seeds with 6 power flows but takes 26~s per solve. For this case we did not repeat the power-flow cross-check against \texttt{pandapower} that we ran on the 118- and 300-bus systems. With only 6 flows per solve, the dense Python power-flow and Jacobian code appears to limit the scale, and at this size the method shows no speed advantage. The 1888-bus RTE case failed in our case conversion. The 2848-bus RTE run gave no result after about 90 minutes and was stopped, so the 2869-bus PEGASE and GB cases were not run.

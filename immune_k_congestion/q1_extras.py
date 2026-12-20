@@ -34,7 +34,19 @@ def ik(case, lim, coeffs, ls=1.0, seed=100):
     return r, (time.perf_counter() - t0) * 1e3
 
 
-def slp(case, lim, coeffs, ls=1.0, guard=0.005, max_it=40, h=1.0, pd=None, qd=None, x0=None, ramp=None):
+def slp(case, lim, coeffs, ls=1.0, guard=0.005, polish=True, **kw):
+    """Two-phase SLP: phase 1 with a 0.5% guard reaches feasibility; phase 2 restarts from it with
+    the 0.02% guard Immune-KS uses and accepts only cheaper feasible steps."""
+    r = _slp(case, lim, coeffs, ls, guard=guard, **kw)
+    if polish and r["feasible"]:
+        kw2 = dict(kw); kw2["x0"] = r["x"]
+        r2 = _slp(case, lim, coeffs, ls, guard=0.0002, **kw2)
+        if r2["feasible"] and r2["cost"] <= r["cost"]:
+            r2["flows"] += r["flows"]; r2["ms"] += r["ms"]; return r2
+    return r
+
+
+def _slp(case, lim, coeffs, ls=1.0, guard=0.005, max_it=200, tol=1e-3, h=1.0, pd=None, qd=None, x0=None, ramp=None):
     """Classical sequential LP: finite-difference AC sensitivities, trust region, AC check per step.
     Optional: load override (pd, qd), start point x0, per-generator ramp limit around x0."""
     g = ThymusGate(case, line_limit=lim, limit_mode="MW", coeffs=coeffs, load_scale=ls, pd_override=pd, qd_override=qd)
@@ -47,13 +59,18 @@ def slp(case, lim, coeffs, ls=1.0, guard=0.005, max_it=40, h=1.0, pd=None, qd=No
     v, n = g.verify(x), 1
     if not v.converged:
         return dict(feasible=False, cost=np.nan, flows=n, ms=(time.perf_counter() - t0) * 1e3, x=x, pg_full=None)
-    rad = 0.25 * (hi - lo).max()
+    rad = 0.25 * (hi - lo).max(); rad_max = 0.5 * (hi - lo).max()
     for _ in range(max_it):
         S, dPs, dC = [], [], []
         for j in range(len(x)):
             xp = x.copy(); step = h if x[j] + h <= hi[j] else -h
             xp[j] += step
             vj = g.verify(xp); n += 1
+            if vj.flow_vec.size != v.flow_vec.size:      # trial flow diverged: try the other direction
+                xp[j] -= 2 * step; step = -step
+                vj = g.verify(xp); n += 1
+            if vj.flow_vec.size != v.flow_vec.size:      # still diverged: no sensitivity for this generator
+                S.append(np.zeros_like(v.flow_vec)); dPs.append(0.0); dC.append(0.0); continue
             S.append((vj.flow_vec - v.flow_vec) / step)
             dPs.append((vj.pg_full[g.slack_pos] - v.pg_full[g.slack_pos]) / step)
             dC.append((vj.cost - v.cost) / step)
@@ -75,15 +92,21 @@ def slp(case, lim, coeffs, ls=1.0, guard=0.005, max_it=40, h=1.0, pd=None, qd=No
                 break
         d = lp.x[:len(x)]
         vn = g.verify(x + d); n += 1
+        if vn.flow_vec.size != v.flow_vec.size:
+            rad *= 0.5
+            if rad < tol:
+                break
+            continue
         better = (vn.feasible and (not v.feasible or vn.cost < v.cost - 1e-6)) or \
                  (not v.feasible and vn.total_over < v.total_over - 1e-6)
         if better:
+            on_edge = np.any(np.abs(d) >= rad - 1e-9)
             x, v = x + d, vn
-            if v.feasible and abs(dC @ d) < 1e-3:
-                break
+            if on_edge:
+                rad = min(2.0 * rad, rad_max)   # expand after a good step that hit the trust boundary
         else:
             rad *= 0.5
-            if rad < 1e-3:
+            if rad < tol:
                 break
     return dict(feasible=bool(v.feasible), cost=float(v.cost), flows=n, ms=(time.perf_counter() - t0) * 1e3,
                 x=x, pg_full=v.pg_full)
@@ -124,25 +147,52 @@ def e1():
 
 
 def e3():
+    """N-1 sweep started from the cured N-0 dispatch (Immune-KS, seed 100) for both methods.
+    SLP: phase 1 only (restoration), 60 iterations; it has no load-shedding stage."""
     rows = []
     for name, case, lim, co in systems():
-        for i in range(len(case["branch"])):
-            oc = make_outage_case(case, [i])
-            br = case["branch"][i, :2].astype(int)
+        cur, _ = ik(case, lim, co, seed=100)
+        cc = {k: (v.copy() if hasattr(v, "copy") else v) for k, v in case.items()}
+        cc["gen"][:, 1] = cur.pg_full
+        for i in range(len(cc["branch"])):
+            oc = make_outage_case(cc, [i])
+            br = cc["branch"][i, :2].astype(int)
+            g = ThymusGate(oc, line_limit=lim, limit_mode="MW", coeffs=co)
+            try:
+                v0 = g.verify(ctrl_x(oc, g)); status = "ok" if v0.feasible else ("violation" if v0.converged else "no-converge")
+            except Exception:
+                status = "no-converge"
             try:
                 r, ms = ik(oc, lim, co, seed=100)
                 ikf, shed, ikc = bool(r.feasible), float(r.shed_mw), float(r.cost)
-            except Exception:  # islanding / divergence
+            except Exception:
                 ikf, shed, ikc, ms = False, np.nan, np.nan, np.nan
             try:
-                s = slp(oc, lim, co, max_it=25)
+                sl = slp(oc, lim, co, max_it=60, polish=False)
             except Exception:
-                s = dict(feasible=False, cost=np.nan, flows=0, ms=np.nan)
-            rows.append(dict(system=name, branch=f"{br[0]}-{br[1]}", ik_feasible=ikf, ik_shed_mw=round(shed, 2),
-                             ik_cost=round(ikc, 2), ik_ms=round(ms, 1), slp_feasible=s["feasible"],
-                             slp_cost=round(s["cost"], 2), slp_flows=s["flows"]))
+                sl = dict(feasible=False, cost=np.nan, flows=0, ms=np.nan)
+            rows.append(dict(system=name, branch=f"{br[0]}-{br[1]}", n0_status=status, ik_feasible=ikf,
+                             ik_shed_mw=round(shed, 2), ik_cost=round(ikc, 2), ik_ms=round(ms, 1),
+                             slp_feasible=sl["feasible"], slp_cost=round(sl["cost"], 2), slp_flows=sl["flows"]))
         print(name, "done", flush=True)
     write("e3_n1", rows)
+
+
+def e1b():
+    """SLP against Immune-KS across 30-bus load levels, and the hard 57-bus 1.05x case."""
+    c30, c57 = load_case30(), _prepare_case57()
+    rows = []
+    for name, case, lim, co, ls in [("30-bus", c30, 30.0, PAPER_COST, x) for x in (0.9, 1.0, 1.1, 1.2)] + \
+            [("57-bus", c57, 140.0, c57["coeffs"], 1.05)]:
+        ik(case, lim, co, ls, seed=0)
+        rr = [ik(case, lim, co, ls, seed=s) for s in SEEDS[:10]]
+        sl = slp(case, lim, co, ls)
+        fc = [r.cost for r, _ in rr if r.feasible]
+        rows.append(dict(system=name, load=ls, ik_cost=round(np.mean(fc), 2), ik_flows=round(np.mean([r.nr_evals for r, _ in rr]), 1),
+                         slp_feasible=sl["feasible"], slp_cost=round(sl["cost"], 2), slp_flows=sl["flows"], slp_ms=round(sl["ms"]),
+                         gap_pct=round(100 * (sl["cost"] - np.mean(fc)) / np.mean(fc), 4)))
+        print(rows[-1], flush=True)
+    write("e1b_load", rows)
 
 
 def e8():
