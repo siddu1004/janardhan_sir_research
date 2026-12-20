@@ -4,7 +4,23 @@ The tests in this subsection were added after the main study to answer the obvio
 
 \emph{Fresh seeds.} On seeds 100--129, Immune-KS gives the same results as on the design seeds: \$806.46/hr on 30-bus (30/30 feasible, 5 flows), \$42,023.28/hr on 57-bus (30/30, 13 flows) and \$130,175.94/hr on 118-bus at severity 1.10 (30/30, 8 flows), all with zero standard deviation. In the hard 57-bus 1.05$\times$ case, where the swarm fallback runs, the cost is \$46,586.49 $\pm$ 130.05/hr (30/30 feasible, 147 flows on average), against \$46,569.66/hr on the design seeds (Table~\ref{tab:ablation_static}).
 
-\emph{Sequential LP baseline.} The classical competitor of a sensitivity method is sequential linear programming (SLP): finite-difference AC sensitivities, an LP step inside a trust region, and an AC check after every step. Table~\ref{tab:slp} compares it with Immune-KS. SLP reaches the same optimum to within 0.014\%, so Immune-KS does not find better dispatches than a well-run classical method. Its advantage is the number of power flows: exact Jacobian sensitivities replace one trial flow per generator per iteration, and the QP replaces many small LP steps. On the 118-bus system SLP needed 9181 flows (80~s) to converge; with a cap of 40 iterations it stopped 0.88\% above the optimum.
+\emph{Sequential LP baseline.} The classical competitor of a sensitivity method is sequential linear programming (SLP): finite-difference AC sensitivities, an LP step inside a trust region, and an AC check after every step. Table~\ref{tab:slp} compares it with Immune-KS. SLP reaches the same optimum to within 0.014\%, so Immune-KS does not find better dispatches than a well-run classical method. Its advantage is the number of power flows: exact Jacobian sensitivities replace one trial flow per generator per iteration, and the QP replaces many small LP steps. On the 118-bus system SLP needed 9181 flows (80~s) to converge; with a cap of 40 iterations it stopped 0.88\% above the optimum. Across load levels on the 30-bus system (Table~\ref{tab:slpload}) the SLP gap grows from 0.001\% at 0.9$\times$ to 0.15\% at 1.2$\times$, while Immune-KS stays at 5 flows. In the hard 57-bus 1.05$\times$ case, however, SLP found a dispatch at \$46,323.57/hr in 162 flows, 0.56\% cheaper than Immune-KS on fresh seeds (\$46,586.49/hr, 147 flows on average). Here the Immune-KS fast path fails and the stochastic swarm fallback does not reach the SLP point, so for this case the claim is only feasibility, not lower cost.
+
+\begin{table}[!t]
+\caption{Immune-KS Against SLP Across Load Levels (30-Bus, Seeds 100--109)}
+\label{tab:slpload}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Load & Immune-KS \$/hr & SLP \$/hr & Gap & SLP flows \\
+\midrule
+0.9$\times$ & 735.05 & 735.06 & +0.001\% & 151 \\
+1.0$\times$ & 806.46 & 806.57 & +0.013\% & 175 \\
+1.1$\times$ & 883.28 & 883.61 & +0.038\% & 157 \\
+1.2$\times$ & 970.61 & 972.03 & +0.146\% & 121 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{table}[!t]
 \caption{Immune-KS Against Sequential LP (Static Cases, Seeds 100--109)}
@@ -79,6 +95,6 @@ Real + wind & Immune-KS full & 3.04 & 788.09 & 36 & -- & -- \\
 
 \emph{118-bus closed loop.} On the 118-bus system, with real load, a severity-1.10 limit and seeds 100--109, both the full method and reactive Immune-KS keep forward overload at zero on 8 of the 10 seeds. Each method has one seed with overload (21.0 and 23.5~MW). The mean overloads are 2.10 and 2.36~MW and the difference is not significant ($p = 1$). The full method costs 0.6\% more and takes 394~ms per step against 186~ms. This scenario is too mild to separate the methods. A harder 118-bus scenario set is left for future work.
 
-\emph{Sensitivity grid.} Changing one setting at a time on the 30-bus synthetic set (30 seeds) changes the full method's mean forward overload from 4.56~MW to between 3.05 and 5.49~MW. The settings varied are the margin budget (0.02, 0.10), the band multiplier $\sigma$ (0.5, 2.0), the horizon (2, 3), the Kalman $Q$ ($\times0.5$, $\times2$) and $R$ (0.10, 0.40), the measurement noise (0.075, 0.30~MW) and the cosine gate (0.99, 0.999). In every variant the full method beats reactive Immune-KS on all 30 seeds ($p = 1.9\times10^{-9}$), so the dynamic result does not depend on fine tuning. The largest effects are a wider band ($\sigma = 2$: 3.76~MW) and a longer horizon ($h = 3$: 3.68~MW, \$3.56/hr dearer). The defaults were not re-tuned after this grid.
+\emph{Sensitivity grid.} Changing one setting at a time on the 30-bus synthetic set (30 seeds) changes the full method's mean forward overload from 4.56~MW to between 3.05 and 5.49~MW. The settings varied are the margin budget (0.02, 0.10), the band multiplier $\sigma$ (0.5, 2.0), the horizon (2, 3), the Kalman $Q$ ($\times0.5$, $\times2$) and $R$ (0.10, 0.40), the measurement noise (0.075, 0.30~MW) and the cosine gate (0.99, 0.999). In every variant the full method beats reactive Immune-KS on all 30 seeds ($p = 1.9\times10^{-9}$), so the dynamic result does not depend on fine tuning. The largest effects are a wider band ($\sigma = 2$: 3.76~MW) and a longer horizon ($h = 3$: 3.68~MW, \$3.56/hr dearer). The 95\% bootstrap intervals of the mean (10,000 resamples) are wide because a few seeds carry most of the overload: [1.63, 8.53]~MW for the defaults and, at the extremes, [0.85, 7.77]~MW for $\sigma = 2$ and [2.52, 9.45]~MW for $\sigma = 0.5$. All intervals overlap, so no single setting is clearly better than the defaults. The defaults were not re-tuned after this grid.
 
 \emph{Large networks.} On the 1354-bus PEGASE case, Immune-KS converted from \texttt{pandapower} with a uniform quadratic cost (the file carries no comparable cost data) and a severity-1.10 limit, is feasible on 3/3 seeds with 6 power flows, but takes 26~s per solve. For this case we did not repeat the power-flow cross-check against \texttt{pandapower} that we ran on the 118- and 300-bus systems. With only 6 flows per solve, the dense Python power-flow and Jacobian code, not the number of flows, appears to limit the scale. The 1888-bus RTE case failed in our case conversion. The 2848-bus RTE run gave no result after about 90 minutes and was stopped, so the 2869-bus PEGASE and GB cases were not run. A sparse power-flow implementation is needed before these sizes are practical.
