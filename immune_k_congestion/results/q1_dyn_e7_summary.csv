@@ -1,0 +1,31 @@
+tag,method,n,fwd_over_mean,cost_mean,shed,ms_median,ref_better,p_vs_ref
+default,Immune-KS full,30,4.556,826.01,0.0,50.3,0/30,
+default,Immune-KS reactive,30,12.577,817.89,0.0,17.2,30/30,1.86e-09
+margin=0.02,Immune-KS full,30,4.569,825.91,0.0,49.2,0/30,
+margin=0.02,Immune-KS reactive,30,12.577,817.89,0.0,21.4,30/30,1.86e-09
+margin=0.1,Immune-KS full,30,4.641,826.31,0.0,52.0,0/30,
+margin=0.1,Immune-KS reactive,30,12.577,817.89,0.0,16.0,30/30,1.86e-09
+sigma=0.5,Immune-KS full,30,5.485,825.68,0.0,52.6,0/30,
+sigma=0.5,Immune-KS reactive,30,12.577,817.89,0.0,20.8,30/30,1.86e-09
+sigma=2.0,Immune-KS full,30,3.759,827.04,0.0,55.1,0/30,
+sigma=2.0,Immune-KS reactive,30,12.577,817.89,0.0,17.3,30/30,1.86e-09
+horizon=2,Immune-KS full,30,4.079,830.51,0.0,59.9,0/30,
+horizon=2,Immune-KS reactive,30,12.577,817.89,0.0,17.5,30/30,1.86e-09
+horizon=3,Immune-KS full,30,3.68,829.57,0.0,63.6,0/30,
+horizon=3,Immune-KS reactive,30,12.577,817.89,0.0,15.4,30/30,1.86e-09
+Kalman Q x0.5,Immune-KS full,30,4.615,825.9,0.0,48.6,0/30,
+Kalman Q x0.5,Immune-KS reactive,30,12.577,817.89,0.0,16.8,30/30,1.86e-09
+Kalman Q x2.0,Immune-KS full,30,4.444,825.77,0.0,52.4,0/30,
+Kalman Q x2.0,Immune-KS reactive,30,12.577,817.89,0.0,21.6,30/30,1.86e-09
+Kalman R=0.1,Immune-KS full,30,4.435,825.79,0.0,50.8,0/30,
+Kalman R=0.1,Immune-KS reactive,30,12.577,817.89,0.0,17.6,30/30,1.86e-09
+Kalman R=0.4,Immune-KS full,30,4.627,825.94,0.0,48.0,0/30,
+Kalman R=0.4,Immune-KS reactive,30,12.577,817.89,0.0,18.0,30/30,1.86e-09
+noise=0.075,Immune-KS full,30,5.098,824.91,0.0,48.6,0/30,
+noise=0.075,Immune-KS reactive,30,12.451,817.49,0.0,26.0,30/30,1.86e-09
+noise=0.3,Immune-KS full,30,3.054,827.56,0.0,53.7,0/30,
+noise=0.3,Immune-KS reactive,30,13.452,817.84,0.0,23.9,30/30,1.86e-09
+cosine gate=0.99,Immune-KS full,30,4.582,825.88,0.0,56.6,0/30,
+cosine gate=0.99,Immune-KS reactive,30,12.577,817.89,0.0,23.0,30/30,1.86e-09
+cosine gate=0.999,Immune-KS full,30,4.556,826.01,0.0,48.8,0/30,
+cosine gate=0.999,Immune-KS reactive,30,12.577,817.89,0.0,24.6,30/30,1.86e-09

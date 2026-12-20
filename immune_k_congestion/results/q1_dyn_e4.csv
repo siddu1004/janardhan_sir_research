@@ -1,0 +1,21 @@
+tag,system,seed,profile,method,outage,fwd_over,cost,shed,ms
+118-bus real,118,100,real,Immune-KS full,177,0.0,130888.53,0.0,406.9
+118-bus real,118,100,real,Immune-KS reactive,177,0.0,129609.79,0.0,176.3
+118-bus real,118,101,real,Immune-KS full,122,0.0,129462.55,0.0,380.2
+118-bus real,118,101,real,Immune-KS reactive,122,0.0,128782.11,0.0,220.9
+118-bus real,118,102,real,Immune-KS full,182,0.0,132737.77,0.0,557.4
+118-bus real,118,102,real,Immune-KS reactive,182,23.5473,132094.22,0.0,197.9
+118-bus real,118,103,real,Immune-KS full,35,0.0,131476.75,0.0,364.5
+118-bus real,118,103,real,Immune-KS reactive,35,0.0,130482.47,0.0,195.4
+118-bus real,118,104,real,Immune-KS full,36,0.0,123381.6,0.0,481.9
+118-bus real,118,104,real,Immune-KS reactive,36,0.0,123118.7,0.0,203.5
+118-bus real,118,105,real,Immune-KS full,46,0.0,142349.26,0.0,383.0
+118-bus real,118,105,real,Immune-KS reactive,46,0.0,141802.93,0.0,189.4
+118-bus real,118,106,real,Immune-KS full,99,20.9911,134721.76,0.0,402.2
+118-bus real,118,106,real,Immune-KS reactive,99,0.0,133089.33,0.0,180.8
+118-bus real,118,107,real,Immune-KS full,96,0.0,143628.02,0.0,613.9
+118-bus real,118,107,real,Immune-KS reactive,96,0.0,142036.88,0.0,181.1
+118-bus real,118,108,real,Immune-KS full,101,0.0,138574.31,0.0,385.0
+118-bus real,118,108,real,Immune-KS reactive,101,0.0,137535.64,0.0,173.4
+118-bus real,118,109,real,Immune-KS full,35,0.0,131538.45,0.0,384.1
+118-bus real,118,109,real,Immune-KS reactive,35,0.0,131947.99,0.0,183.2

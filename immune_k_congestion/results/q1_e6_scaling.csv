@@ -1,0 +1,6 @@
+system,buses,gens,feasible,flows,median_s,note
+case1354pegase,1354,260,3/3,6.0,26.27,
+case1888rte,1888,290,,,,"ValueError in case conversion (zero-size array)"
+case2848rte,,,,,,"stopped: no result after ~90 min"
+case2869pegase,,,,,,"not run"
+GBnetwork,,,,,,"not run"

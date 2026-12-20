@@ -1,0 +1,361 @@
+tag,system,seed,profile,method,outage,fwd_over,cost,shed,ms
+30-bus synthetic,30,100,synthetic,Immune-KS full,20,0.0,814.12,0.0,116.1
+30-bus synthetic,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,44.8
+30-bus synthetic,30,100,synthetic,SLP reactive,20,5.2626,811.22,0.0,223.3
+30-bus synthetic,30,100,synthetic,SLP + forecast,20,0.0671,828.67,0.0,189.5
+30-bus synthetic,30,100,synthetic,SLP + forecast + 5% margin (SCOPF-style),20,0.1421,837.77,0.0,222.5
+30-bus synthetic,30,100,synthetic,"MPC-style SLP (4-step, ramp 10%)",20,3.0,828.1,0.0,274.6
+30-bus synthetic,30,101,synthetic,Immune-KS full,30,7.846,838.26,0.0,95.9
+30-bus synthetic,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,32.4
+30-bus synthetic,30,101,synthetic,SLP reactive,30,15.1016,826.99,0.0,260.2
+30-bus synthetic,30,101,synthetic,SLP + forecast,30,2.5703,834.79,0.0,247.1
+30-bus synthetic,30,101,synthetic,SLP + forecast + 5% margin (SCOPF-style),30,3.5013,840.9,0.0,221.7
+30-bus synthetic,30,101,synthetic,"MPC-style SLP (4-step, ramp 10%)",30,12.1852,843.45,0.0,263.1
+30-bus synthetic,30,102,synthetic,Immune-KS full,19,1.4657,826.8,0.0,85.4
+30-bus synthetic,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,16.8
+30-bus synthetic,30,102,synthetic,SLP reactive,19,9.1246,822.11,0.0,165.3
+30-bus synthetic,30,102,synthetic,SLP + forecast,19,1.5322,837.79,0.0,134.5
+30-bus synthetic,30,102,synthetic,SLP + forecast + 5% margin (SCOPF-style),19,2.7693,846.82,0.0,118.0
+30-bus synthetic,30,102,synthetic,"MPC-style SLP (4-step, ramp 10%)",19,3.1068,839.54,0.0,134.6
+30-bus synthetic,30,103,synthetic,Immune-KS full,13,0.1152,815.13,0.0,38.2
+30-bus synthetic,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,24.1
+30-bus synthetic,30,103,synthetic,SLP reactive,13,5.824,809.95,0.0,120.9
+30-bus synthetic,30,103,synthetic,SLP + forecast,13,0.5962,812.76,0.0,110.3
+30-bus synthetic,30,103,synthetic,SLP + forecast + 5% margin (SCOPF-style),13,0.0,817.21,0.0,175.2
+30-bus synthetic,30,103,synthetic,"MPC-style SLP (4-step, ramp 10%)",13,3.6535,826.94,0.0,109.6
+30-bus synthetic,30,104,synthetic,Immune-KS full,17,0.0,823.55,0.0,71.3
+30-bus synthetic,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,35.5
+30-bus synthetic,30,104,synthetic,SLP reactive,17,3.1038,810.73,0.0,130.6
+30-bus synthetic,30,104,synthetic,SLP + forecast,17,0.1159,832.93,0.0,157.0
+30-bus synthetic,30,104,synthetic,SLP + forecast + 5% margin (SCOPF-style),17,0.0896,837.06,0.0,174.2
+30-bus synthetic,30,104,synthetic,"MPC-style SLP (4-step, ramp 10%)",17,3.1171,825.56,0.0,212.8
+30-bus synthetic,30,105,synthetic,Immune-KS full,35,0.0,812.29,0.0,78.1
+30-bus synthetic,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,16.7
+30-bus synthetic,30,105,synthetic,SLP reactive,35,3.8005,811.09,0.0,138.0
+30-bus synthetic,30,105,synthetic,SLP + forecast,35,0.0,812.39,0.0,219.1
+30-bus synthetic,30,105,synthetic,SLP + forecast + 5% margin (SCOPF-style),35,0.0,813.15,0.0,194.6
+30-bus synthetic,30,105,synthetic,"MPC-style SLP (4-step, ramp 10%)",35,3.0,825.57,0.0,172.2
+30-bus synthetic,30,106,synthetic,Immune-KS full,13,0.0,820.78,0.0,45.7
+30-bus synthetic,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,16.6
+30-bus synthetic,30,106,synthetic,SLP reactive,13,5.3516,809.38,0.0,126.0
+30-bus synthetic,30,106,synthetic,SLP + forecast,13,0.3286,811.52,0.0,191.9
+30-bus synthetic,30,106,synthetic,SLP + forecast + 5% margin (SCOPF-style),13,0.0,815.21,0.0,127.5
+30-bus synthetic,30,106,synthetic,"MPC-style SLP (4-step, ramp 10%)",13,3.3798,826.49,0.0,177.1
+30-bus synthetic,30,107,synthetic,Immune-KS full,29,5.5569,826.55,0.0,69.4
+30-bus synthetic,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,17.9
+30-bus synthetic,30,107,synthetic,SLP reactive,29,10.5816,819.4,0.0,179.7
+30-bus synthetic,30,107,synthetic,SLP + forecast,29,5.1238,822.99,0.0,161.2
+30-bus synthetic,30,107,synthetic,SLP + forecast + 5% margin (SCOPF-style),29,4.9211,830.07,0.0,188.6
+30-bus synthetic,30,107,synthetic,"MPC-style SLP (4-step, ramp 10%)",29,6.3111,834.44,0.0,309.0
+30-bus synthetic,30,108,synthetic,Immune-KS full,29,4.4828,827.64,0.0,32.7
+30-bus synthetic,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,20.8
+30-bus synthetic,30,108,synthetic,SLP reactive,29,8.1965,821.68,0.0,176.7
+30-bus synthetic,30,108,synthetic,SLP + forecast,29,4.6528,824.32,0.0,184.0
+30-bus synthetic,30,108,synthetic,SLP + forecast + 5% margin (SCOPF-style),29,4.6752,831.17,0.0,173.0
+30-bus synthetic,30,108,synthetic,"MPC-style SLP (4-step, ramp 10%)",29,4.5618,836.98,0.0,219.7
+30-bus synthetic,30,109,synthetic,Immune-KS full,0,38.9708,839.13,0.0,37.4
+30-bus synthetic,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,19.2
+30-bus synthetic,30,109,synthetic,SLP reactive,0,55.3423,822.93,0.0,146.6
+30-bus synthetic,30,109,synthetic,SLP + forecast,0,17.2811,825.26,0.0,226.3
+30-bus synthetic,30,109,synthetic,SLP + forecast + 5% margin (SCOPF-style),0,39.6279,833.91,0.0,129.0
+30-bus synthetic,30,109,synthetic,"MPC-style SLP (4-step, ramp 10%)",0,13.1487,839.42,0.0,182.4
+30-bus synthetic,30,110,synthetic,Immune-KS full,11,1.4932,833.51,0.0,34.5
+30-bus synthetic,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,17.3
+30-bus synthetic,30,110,synthetic,SLP reactive,11,10.458,822.87,0.0,149.9
+30-bus synthetic,30,110,synthetic,SLP + forecast,11,1.9741,829.53,0.0,142.2
+30-bus synthetic,30,110,synthetic,SLP + forecast + 5% margin (SCOPF-style),11,2.4197,835.34,0.0,153.1
+30-bus synthetic,30,110,synthetic,"MPC-style SLP (4-step, ramp 10%)",11,3.3733,840.94,0.0,202.4
+30-bus synthetic,30,111,synthetic,Immune-KS full,30,3.4671,828.09,0.0,71.3
+30-bus synthetic,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,18.3
+30-bus synthetic,30,111,synthetic,SLP reactive,30,12.1258,822.38,0.0,140.7
+30-bus synthetic,30,111,synthetic,SLP + forecast,30,6.442,825.33,0.0,120.1
+30-bus synthetic,30,111,synthetic,SLP + forecast + 5% margin (SCOPF-style),30,4.926,828.94,0.0,144.5
+30-bus synthetic,30,111,synthetic,"MPC-style SLP (4-step, ramp 10%)",30,12.9964,838.22,0.0,158.4
+30-bus synthetic,30,112,synthetic,Immune-KS full,29,3.1764,825.17,0.0,56.8
+30-bus synthetic,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,13.7
+30-bus synthetic,30,112,synthetic,SLP reactive,29,10.353,820.64,0.0,128.9
+30-bus synthetic,30,112,synthetic,SLP + forecast,29,3.8175,823.09,0.0,146.9
+30-bus synthetic,30,112,synthetic,SLP + forecast + 5% margin (SCOPF-style),29,4.5647,828.86,0.0,141.0
+30-bus synthetic,30,112,synthetic,"MPC-style SLP (4-step, ramp 10%)",29,4.4294,836.55,0.0,158.1
+30-bus synthetic,30,113,synthetic,Immune-KS full,22,0.1668,817.92,0.0,34.1
+30-bus synthetic,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,26.6
+30-bus synthetic,30,113,synthetic,SLP reactive,22,5.8316,811.58,0.0,98.9
+30-bus synthetic,30,113,synthetic,SLP + forecast,22,0.4402,822.13,0.0,134.1
+30-bus synthetic,30,113,synthetic,SLP + forecast + 5% margin (SCOPF-style),22,1.1717,818.28,0.0,117.9
+30-bus synthetic,30,113,synthetic,"MPC-style SLP (4-step, ramp 10%)",22,3.387,827.3,0.0,127.5
+30-bus synthetic,30,114,synthetic,Immune-KS full,22,0.0,823.64,0.0,33.7
+30-bus synthetic,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,31.6
+30-bus synthetic,30,114,synthetic,SLP reactive,22,6.1972,818.06,0.0,132.6
+30-bus synthetic,30,114,synthetic,SLP + forecast,22,0.4038,830.13,0.0,169.0
+30-bus synthetic,30,114,synthetic,SLP + forecast + 5% margin (SCOPF-style),22,0.8459,826.17,0.0,124.7
+30-bus synthetic,30,114,synthetic,"MPC-style SLP (4-step, ramp 10%)",22,3.4394,835.94,0.0,124.4
+30-bus synthetic,30,115,synthetic,Immune-KS full,1,4.8204,826.9,0.0,59.1
+30-bus synthetic,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,14.8
+30-bus synthetic,30,115,synthetic,SLP reactive,1,56.1538,814.9,0.0,118.3
+30-bus synthetic,30,115,synthetic,SLP + forecast,1,22.5678,826.12,0.0,142.8
+30-bus synthetic,30,115,synthetic,SLP + forecast + 5% margin (SCOPF-style),1,16.6703,835.56,0.0,119.4
+30-bus synthetic,30,115,synthetic,"MPC-style SLP (4-step, ramp 10%)",1,52.1128,830.57,0.0,225.2
+30-bus synthetic,30,116,synthetic,Immune-KS full,26,0.0,817.44,0.0,67.7
+30-bus synthetic,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.5
+30-bus synthetic,30,116,synthetic,SLP reactive,26,5.3717,812.04,0.0,101.9
+30-bus synthetic,30,116,synthetic,SLP + forecast,26,0.0563,813.83,0.0,176.0
+30-bus synthetic,30,116,synthetic,SLP + forecast + 5% margin (SCOPF-style),26,0.9331,819.41,0.0,117.1
+30-bus synthetic,30,116,synthetic,"MPC-style SLP (4-step, ramp 10%)",26,3.0197,829.07,0.0,116.4
+30-bus synthetic,30,117,synthetic,Immune-KS full,11,1.2445,825.77,0.0,51.2
+30-bus synthetic,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,33.5
+30-bus synthetic,30,117,synthetic,SLP reactive,11,8.5203,819.43,0.0,118.2
+30-bus synthetic,30,117,synthetic,SLP + forecast,11,2.024,826.73,0.0,117.9
+30-bus synthetic,30,117,synthetic,SLP + forecast + 5% margin (SCOPF-style),11,2.4467,832.65,0.0,112.8
+30-bus synthetic,30,117,synthetic,"MPC-style SLP (4-step, ramp 10%)",11,3.3657,835.86,0.0,139.0
+30-bus synthetic,30,118,synthetic,Immune-KS full,27,6.9898,820.43,0.0,63.6
+30-bus synthetic,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,14.3
+30-bus synthetic,30,118,synthetic,SLP reactive,27,12.7208,816.36,0.0,137.8
+30-bus synthetic,30,118,synthetic,SLP + forecast,27,9.125,817.65,0.0,176.5
+30-bus synthetic,30,118,synthetic,SLP + forecast + 5% margin (SCOPF-style),27,8.0556,825.59,0.0,143.3
+30-bus synthetic,30,118,synthetic,"MPC-style SLP (4-step, ramp 10%)",27,15.8882,832.3,0.0,174.3
+30-bus synthetic,30,119,synthetic,Immune-KS full,10,4.3752,846.13,0.0,40.6
+30-bus synthetic,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.5
+30-bus synthetic,30,119,synthetic,SLP reactive,10,13.0286,827.5,0.0,169.4
+30-bus synthetic,30,119,synthetic,SLP + forecast,10,5.5651,836.4,0.0,114.5
+30-bus synthetic,30,119,synthetic,SLP + forecast + 5% margin (SCOPF-style),10,5.067,847.14,0.0,154.5
+30-bus synthetic,30,119,synthetic,"MPC-style SLP (4-step, ramp 10%)",10,7.7768,841.97,0.0,217.9
+30-bus synthetic,30,120,synthetic,Immune-KS full,30,3.3478,824.14,0.0,30.1
+30-bus synthetic,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,37.8
+30-bus synthetic,30,120,synthetic,SLP reactive,30,10.447,815.85,0.0,127.4
+30-bus synthetic,30,120,synthetic,SLP + forecast,30,5.6891,818.39,0.0,112.5
+30-bus synthetic,30,120,synthetic,SLP + forecast + 5% margin (SCOPF-style),30,3.0052,821.59,0.0,196.8
+30-bus synthetic,30,120,synthetic,"MPC-style SLP (4-step, ramp 10%)",30,15.0965,832.54,0.0,181.0
+30-bus synthetic,30,121,synthetic,Immune-KS full,17,1.7737,836.72,0.0,64.1
+30-bus synthetic,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.5
+30-bus synthetic,30,121,synthetic,SLP reactive,17,11.6516,824.94,0.0,121.3
+30-bus synthetic,30,121,synthetic,SLP + forecast,17,3.2064,828.92,0.0,140.9
+30-bus synthetic,30,121,synthetic,SLP + forecast + 5% margin (SCOPF-style),17,2.5107,836.72,0.0,111.5
+30-bus synthetic,30,121,synthetic,"MPC-style SLP (4-step, ramp 10%)",17,6.8133,841.25,0.0,197.8
+30-bus synthetic,30,122,synthetic,Immune-KS full,32,0.2652,819.23,0.0,47.7
+30-bus synthetic,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.9
+30-bus synthetic,30,122,synthetic,SLP reactive,32,5.6878,813.03,0.0,111.9
+30-bus synthetic,30,122,synthetic,SLP + forecast,32,0.8999,815.2,0.0,188.1
+30-bus synthetic,30,122,synthetic,SLP + forecast + 5% margin (SCOPF-style),32,1.2204,818.59,0.0,150.7
+30-bus synthetic,30,122,synthetic,"MPC-style SLP (4-step, ramp 10%)",32,3.1724,829.28,0.0,180.4
+30-bus synthetic,30,123,synthetic,Immune-KS full,10,0.0,814.49,0.0,45.0
+30-bus synthetic,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.5
+30-bus synthetic,30,123,synthetic,SLP reactive,10,3.894,809.81,0.0,128.9
+30-bus synthetic,30,123,synthetic,SLP + forecast,10,0.4758,813.03,0.0,165.3
+30-bus synthetic,30,123,synthetic,SLP + forecast + 5% margin (SCOPF-style),10,0.0,817.23,0.0,143.8
+30-bus synthetic,30,123,synthetic,"MPC-style SLP (4-step, ramp 10%)",10,3.3185,830.2,0.0,125.1
+30-bus synthetic,30,124,synthetic,Immune-KS full,13,2.1225,836.86,0.0,58.8
+30-bus synthetic,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,16.6
+30-bus synthetic,30,124,synthetic,SLP reactive,13,10.0041,829.73,0.0,149.0
+30-bus synthetic,30,124,synthetic,SLP + forecast,13,3.4227,834.23,0.0,121.6
+30-bus synthetic,30,124,synthetic,SLP + forecast + 5% margin (SCOPF-style),13,3.4977,840.66,0.0,145.4
+30-bus synthetic,30,124,synthetic,"MPC-style SLP (4-step, ramp 10%)",13,3.6355,847.34,0.0,166.7
+30-bus synthetic,30,125,synthetic,Immune-KS full,40,0.0,822.49,0.0,57.2
+30-bus synthetic,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,32.5
+30-bus synthetic,30,125,synthetic,SLP reactive,40,10.8459,814.56,0.0,120.5
+30-bus synthetic,30,125,synthetic,SLP + forecast,40,3.2539,817.3,0.0,137.5
+30-bus synthetic,30,125,synthetic,SLP + forecast + 5% margin (SCOPF-style),40,0.2853,821.59,0.0,180.6
+30-bus synthetic,30,125,synthetic,"MPC-style SLP (4-step, ramp 10%)",40,8.9677,830.34,0.0,159.7
+30-bus synthetic,30,126,synthetic,Immune-KS full,18,2.569,837.93,0.0,33.0
+30-bus synthetic,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,24.2
+30-bus synthetic,30,126,synthetic,SLP reactive,18,10.1696,828.1,0.0,140.8
+30-bus synthetic,30,126,synthetic,SLP + forecast,18,2.821,831.39,0.0,186.4
+30-bus synthetic,30,126,synthetic,SLP + forecast + 5% margin (SCOPF-style),18,3.3799,838.3,0.0,130.1
+30-bus synthetic,30,126,synthetic,"MPC-style SLP (4-step, ramp 10%)",18,3.4108,844.27,0.0,216.8
+30-bus synthetic,30,127,synthetic,Immune-KS full,40,0.0,822.34,0.0,30.2
+30-bus synthetic,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.1
+30-bus synthetic,30,127,synthetic,SLP reactive,40,9.5018,814.83,0.0,103.8
+30-bus synthetic,30,127,synthetic,SLP + forecast,40,4.4554,816.55,0.0,166.1
+30-bus synthetic,30,127,synthetic,SLP + forecast + 5% margin (SCOPF-style),40,0.444,820.89,0.0,148.2
+30-bus synthetic,30,127,synthetic,"MPC-style SLP (4-step, ramp 10%)",40,8.6426,831.2,0.0,194.0
+30-bus synthetic,30,128,synthetic,Immune-KS full,30,0.0,830.77,0.0,29.6
+30-bus synthetic,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,17.2
+30-bus synthetic,30,128,synthetic,SLP reactive,30,10.4375,819.42,0.0,115.4
+30-bus synthetic,30,128,synthetic,SLP + forecast,30,4.2598,822.15,0.0,140.8
+30-bus synthetic,30,128,synthetic,SLP + forecast + 5% margin (SCOPF-style),30,0.4946,826.1,0.0,135.5
+30-bus synthetic,30,128,synthetic,"MPC-style SLP (4-step, ramp 10%)",30,11.5328,835.96,0.0,193.8
+30-bus synthetic,30,129,synthetic,Immune-KS full,0,42.4197,826.04,0.0,28.4
+30-bus synthetic,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,15.8
+30-bus synthetic,30,129,synthetic,SLP reactive,0,50.2444,809.78,0.0,109.7
+30-bus synthetic,30,129,synthetic,SLP + forecast,0,46.838,810.83,0.0,178.5
+30-bus synthetic,30,129,synthetic,SLP + forecast + 5% margin (SCOPF-style),0,13.6556,818.52,0.0,123.2
+30-bus synthetic,30,129,synthetic,"MPC-style SLP (4-step, ramp 10%)",0,49.8676,825.2,0.0,157.3
+30-bus real,30,100,real,Immune-KS full,1,36.0755,820.93,0.0,52.0
+30-bus real,30,100,real,Immune-KS reactive,1,42.1339,814.5,0.0,16.4
+30-bus real,30,100,real,SLP reactive,1,42.7447,814.89,0.0,142.4
+30-bus real,30,100,real,SLP + forecast,1,17.0148,826.53,0.0,121.8
+30-bus real,30,100,real,SLP + forecast + 5% margin (SCOPF-style),1,9.649,834.92,0.0,128.8
+30-bus real,30,100,real,"MPC-style SLP (4-step, ramp 10%)",1,43.9537,829.97,0.0,155.4
+30-bus real,30,101,real,Immune-KS full,30,9.5383,833.55,0.0,46.6
+30-bus real,30,101,real,Immune-KS reactive,30,11.7331,828.4,0.0,14.4
+30-bus real,30,101,real,SLP reactive,30,11.327,828.59,0.0,101.4
+30-bus real,30,101,real,SLP + forecast,30,10.3383,830.31,0.0,141.0
+30-bus real,30,101,real,SLP + forecast + 5% margin (SCOPF-style),30,5.0647,840.62,0.0,158.2
+30-bus real,30,101,real,"MPC-style SLP (4-step, ramp 10%)",30,16.4705,841.28,0.0,125.0
+30-bus real,30,102,real,Immune-KS full,14,5.1169,880.96,0.0,78.3
+30-bus real,30,102,real,Immune-KS reactive,14,17.4527,869.42,0.0,14.5
+30-bus real,30,102,real,SLP reactive,14,17.6895,869.81,0.0,141.3
+30-bus real,30,102,real,SLP + forecast,14,5.0937,880.29,0.0,228.7
+30-bus real,30,102,real,SLP + forecast + 5% margin (SCOPF-style),14,5.6348,903.05,0.0,130.3
+30-bus real,30,102,real,"MPC-style SLP (4-step, ramp 10%)",14,12.2436,887.57,0.0,137.2
+30-bus real,30,103,real,Immune-KS full,1,4.9846,855.18,0.0,91.7
+30-bus real,30,103,real,Immune-KS reactive,1,19.628,829.79,0.0,16.0
+30-bus real,30,103,real,SLP reactive,1,17.1291,830.81,0.0,151.6
+30-bus real,30,103,real,SLP + forecast,1,6.4693,847.3,0.0,160.0
+30-bus real,30,103,real,SLP + forecast + 5% margin (SCOPF-style),1,9.4994,850.45,0.0,107.7
+30-bus real,30,103,real,"MPC-style SLP (4-step, ramp 10%)",1,23.2544,846.94,0.0,110.8
+30-bus real,30,104,real,Immune-KS full,35,0.0,777.59,0.0,34.9
+30-bus real,30,104,real,Immune-KS reactive,35,0.0489,776.61,0.0,17.6
+30-bus real,30,104,real,SLP reactive,35,0.0,776.64,0.0,87.8
+30-bus real,30,104,real,SLP + forecast,35,0.3339,780.01,0.0,119.8
+30-bus real,30,104,real,SLP + forecast + 5% margin (SCOPF-style),35,0.0,778.39,0.0,112.1
+30-bus real,30,104,real,"MPC-style SLP (4-step, ramp 10%)",35,3.4398,790.31,0.0,96.5
+30-bus real,30,105,real,Immune-KS full,22,0.6125,803.31,0.0,31.5
+30-bus real,30,105,real,Immune-KS reactive,22,5.465,796.97,0.0,13.9
+30-bus real,30,105,real,SLP reactive,22,5.9571,797.12,0.0,89.2
+30-bus real,30,105,real,SLP + forecast,22,0.6764,798.85,0.0,140.0
+30-bus real,30,105,real,SLP + forecast + 5% margin (SCOPF-style),22,1.2263,808.41,0.0,99.3
+30-bus real,30,105,real,"MPC-style SLP (4-step, ramp 10%)",22,3.0,813.23,0.0,140.5
+30-bus real,30,106,real,Immune-KS full,13,0.0,822.09,0.0,41.3
+30-bus real,30,106,real,Immune-KS reactive,13,1.749,818.03,0.0,15.3
+30-bus real,30,106,real,SLP reactive,13,1.0672,818.16,0.0,97.9
+30-bus real,30,106,real,SLP + forecast,13,0.1783,819.35,0.0,103.1
+30-bus real,30,106,real,SLP + forecast + 5% margin (SCOPF-style),13,0.9627,822.99,0.0,105.9
+30-bus real,30,106,real,"MPC-style SLP (4-step, ramp 10%)",13,3.1932,832.56,0.0,98.4
+30-bus real,30,107,real,Immune-KS full,29,7.4502,876.89,0.0,30.3
+30-bus real,30,107,real,Immune-KS reactive,29,12.0019,861.8,0.0,15.1
+30-bus real,30,107,real,SLP reactive,29,11.9959,862.05,0.0,96.9
+30-bus real,30,107,real,SLP + forecast,29,6.2789,867.17,0.0,105.5
+30-bus real,30,107,real,SLP + forecast + 5% margin (SCOPF-style),29,5.8617,880.62,0.0,106.6
+30-bus real,30,107,real,"MPC-style SLP (4-step, ramp 10%)",29,5.0071,877.85,0.0,128.1
+30-bus real,30,108,real,Immune-KS full,30,3.6226,831.86,0.0,36.2
+30-bus real,30,108,real,Immune-KS reactive,30,11.7001,820.65,0.0,17.0
+30-bus real,30,108,real,SLP reactive,30,11.8726,821.76,0.0,91.6
+30-bus real,30,108,real,SLP + forecast,30,5.9277,833.82,0.0,118.4
+30-bus real,30,108,real,SLP + forecast + 5% margin (SCOPF-style),30,5.236,847.04,0.0,98.4
+30-bus real,30,108,real,"MPC-style SLP (4-step, ramp 10%)",30,10.4717,840.8,0.0,104.6
+30-bus real,30,109,real,Immune-KS full,40,2.674,841.09,0.0,33.0
+30-bus real,30,109,real,Immune-KS reactive,40,5.7567,834.71,0.0,14.3
+30-bus real,30,109,real,SLP reactive,40,4.8879,834.83,0.0,108.8
+30-bus real,30,109,real,SLP + forecast,40,4.6218,837.04,0.0,113.2
+30-bus real,30,109,real,SLP + forecast + 5% margin (SCOPF-style),40,3.2748,841.09,0.0,109.0
+30-bus real,30,109,real,"MPC-style SLP (4-step, ramp 10%)",40,5.6582,848.26,0.0,92.6
+30-bus real,30,110,real,Immune-KS full,14,3.6597,844.83,0.0,33.7
+30-bus real,30,110,real,Immune-KS reactive,14,8.3332,835.27,0.0,13.5
+30-bus real,30,110,real,SLP reactive,14,7.8395,835.51,0.0,91.0
+30-bus real,30,110,real,SLP + forecast,14,4.2503,838.5,0.0,100.6
+30-bus real,30,110,real,SLP + forecast + 5% margin (SCOPF-style),14,4.6714,845.4,0.0,100.8
+30-bus real,30,110,real,"MPC-style SLP (4-step, ramp 10%)",14,7.5902,851.92,0.0,97.8
+30-bus real,30,111,real,Immune-KS full,18,0.0,868.55,0.0,47.2
+30-bus real,30,111,real,Immune-KS reactive,18,8.5546,858.46,0.0,18.0
+30-bus real,30,111,real,SLP reactive,18,8.5031,858.74,0.0,108.4
+30-bus real,30,111,real,SLP + forecast,18,2.6887,871.16,0.0,111.5
+30-bus real,30,111,real,SLP + forecast + 5% margin (SCOPF-style),18,2.0976,877.79,0.0,120.2
+30-bus real,30,111,real,"MPC-style SLP (4-step, ramp 10%)",18,4.0409,873.66,0.0,162.6
+30-bus real,30,112,real,Immune-KS full,40,2.1204,796.0,0.0,34.6
+30-bus real,30,112,real,Immune-KS reactive,40,7.4036,789.3,0.0,16.8
+30-bus real,30,112,real,SLP reactive,40,7.4769,789.33,0.0,91.3
+30-bus real,30,112,real,SLP + forecast,40,2.1362,791.55,0.0,113.6
+30-bus real,30,112,real,SLP + forecast + 5% margin (SCOPF-style),40,2.8635,793.4,0.0,108.3
+30-bus real,30,112,real,"MPC-style SLP (4-step, ramp 10%)",40,7.129,804.01,0.0,105.9
+30-bus real,30,113,real,Immune-KS full,22,1.6383,835.51,0.0,39.6
+30-bus real,30,113,real,Immune-KS reactive,22,4.8728,830.97,0.0,20.9
+30-bus real,30,113,real,SLP reactive,22,3.2701,831.17,0.0,88.1
+30-bus real,30,113,real,SLP + forecast,22,2.1408,832.16,0.0,114.2
+30-bus real,30,113,real,SLP + forecast + 5% margin (SCOPF-style),22,2.362,836.4,0.0,105.1
+30-bus real,30,113,real,"MPC-style SLP (4-step, ramp 10%)",22,4.6329,843.68,0.0,93.6
+30-bus real,30,114,real,Immune-KS full,27,10.7987,860.04,0.0,31.5
+30-bus real,30,114,real,Immune-KS reactive,27,18.9738,849.36,0.0,13.7
+30-bus real,30,114,real,SLP reactive,27,19.008,849.6,0.0,92.7
+30-bus real,30,114,real,SLP + forecast,27,11.6746,862.56,0.0,103.6
+30-bus real,30,114,real,SLP + forecast + 5% margin (SCOPF-style),27,10.0359,870.64,0.0,119.0
+30-bus real,30,114,real,"MPC-style SLP (4-step, ramp 10%)",27,11.7429,862.79,0.0,146.8
+30-bus real,30,115,real,Immune-KS full,1,0.8678,879.63,0.0,28.8
+30-bus real,30,115,real,Immune-KS reactive,1,39.0158,860.34,0.0,14.6
+30-bus real,30,115,real,SLP reactive,1,38.5207,860.69,0.0,93.0
+30-bus real,30,115,real,SLP + forecast,1,16.5845,870.43,0.0,114.5
+30-bus real,30,115,real,SLP + forecast + 5% margin (SCOPF-style),1,14.1956,879.05,0.0,111.4
+30-bus real,30,115,real,"MPC-style SLP (4-step, ramp 10%)",1,14.9575,878.08,0.0,123.1
+30-bus real,30,116,real,Immune-KS full,30,4.0458,787.25,0.0,35.7
+30-bus real,30,116,real,Immune-KS reactive,30,9.5168,782.85,0.0,13.9
+30-bus real,30,116,real,SLP reactive,30,9.2563,782.95,0.0,87.8
+30-bus real,30,116,real,SLP + forecast,30,5.7688,784.84,0.0,82.7
+30-bus real,30,116,real,SLP + forecast + 5% margin (SCOPF-style),30,4.5936,786.85,0.0,115.7
+30-bus real,30,116,real,"MPC-style SLP (4-step, ramp 10%)",30,9.5386,798.53,0.0,118.2
+30-bus real,30,117,real,Immune-KS full,11,0.0835,812.94,0.0,50.0
+30-bus real,30,117,real,Immune-KS reactive,11,2.8365,809.16,0.0,17.7
+30-bus real,30,117,real,SLP reactive,11,4.8706,809.29,0.0,106.6
+30-bus real,30,117,real,SLP + forecast,11,1.566,813.22,0.0,111.7
+30-bus real,30,117,real,SLP + forecast + 5% margin (SCOPF-style),11,2.2525,816.81,0.0,110.1
+30-bus real,30,117,real,"MPC-style SLP (4-step, ramp 10%)",11,6.2189,822.33,0.0,102.6
+30-bus real,30,118,real,Immune-KS full,29,1.0437,836.93,0.0,45.6
+30-bus real,30,118,real,Immune-KS reactive,29,8.6346,826.38,0.0,13.9
+30-bus real,30,118,real,SLP reactive,29,8.3698,826.52,0.0,95.4
+30-bus real,30,118,real,SLP + forecast,29,2.0148,829.83,0.0,120.0
+30-bus real,30,118,real,SLP + forecast + 5% margin (SCOPF-style),29,6.173,849.63,0.0,98.3
+30-bus real,30,118,real,"MPC-style SLP (4-step, ramp 10%)",29,4.7608,839.26,0.0,145.1
+30-bus real,30,119,real,Immune-KS full,22,6.6839,839.25,0.0,32.7
+30-bus real,30,119,real,Immune-KS reactive,22,10.1873,830.01,0.0,16.4
+30-bus real,30,119,real,SLP reactive,22,9.1542,830.24,0.0,92.8
+30-bus real,30,119,real,SLP + forecast,22,7.3697,835.28,0.0,98.4
+30-bus real,30,119,real,SLP + forecast + 5% margin (SCOPF-style),22,6.784,841.02,0.0,116.5
+30-bus real,30,119,real,"MPC-style SLP (4-step, ramp 10%)",22,10.365,845.4,0.0,94.4
+30-bus real,30,120,real,Immune-KS full,30,4.6304,806.37,0.0,38.6
+30-bus real,30,120,real,Immune-KS reactive,30,9.3034,801.31,0.0,13.8
+30-bus real,30,120,real,SLP reactive,30,9.1687,801.46,0.0,84.9
+30-bus real,30,120,real,SLP + forecast,30,6.1531,803.14,0.0,86.3
+30-bus real,30,120,real,SLP + forecast + 5% margin (SCOPF-style),30,4.1287,805.84,0.0,87.6
+30-bus real,30,120,real,"MPC-style SLP (4-step, ramp 10%)",30,11.0445,815.06,0.0,91.1
+30-bus real,30,121,real,Immune-KS full,17,4.9717,833.87,0.0,34.9
+30-bus real,30,121,real,Immune-KS reactive,17,8.6723,827.33,0.0,17.4
+30-bus real,30,121,real,SLP reactive,17,8.4002,827.5,0.0,106.2
+30-bus real,30,121,real,SLP + forecast,17,6.2944,830.14,0.0,124.1
+30-bus real,30,121,real,SLP + forecast + 5% margin (SCOPF-style),17,6.1217,834.64,0.0,130.1
+30-bus real,30,121,real,"MPC-style SLP (4-step, ramp 10%)",17,10.4491,840.17,0.0,99.8
+30-bus real,30,122,real,Immune-KS full,14,1.2327,813.93,0.0,26.8
+30-bus real,30,122,real,Immune-KS reactive,14,8.9034,803.56,0.0,13.3
+30-bus real,30,122,real,SLP reactive,14,8.7901,803.74,0.0,89.8
+30-bus real,30,122,real,SLP + forecast,14,1.2073,805.73,0.0,107.5
+30-bus real,30,122,real,SLP + forecast + 5% margin (SCOPF-style),14,1.8333,810.93,0.0,107.6
+30-bus real,30,122,real,"MPC-style SLP (4-step, ramp 10%)",14,4.3443,819.9,0.0,105.4
+30-bus real,30,123,real,Immune-KS full,10,0.0,799.03,0.0,39.6
+30-bus real,30,123,real,Immune-KS reactive,10,0.8875,794.99,0.0,14.4
+30-bus real,30,123,real,SLP reactive,10,0.4603,795.1,0.0,76.9
+30-bus real,30,123,real,SLP + forecast,10,0.4503,798.78,0.0,103.6
+30-bus real,30,123,real,SLP + forecast + 5% margin (SCOPF-style),10,0.0,802.27,0.0,93.1
+30-bus real,30,123,real,"MPC-style SLP (4-step, ramp 10%)",10,3.5642,808.33,0.0,90.6
+30-bus real,30,124,real,Immune-KS full,13,4.9905,882.6,0.0,31.7
+30-bus real,30,124,real,Immune-KS reactive,13,11.645,870.42,0.0,13.7
+30-bus real,30,124,real,SLP reactive,13,11.893,870.66,0.0,80.5
+30-bus real,30,124,real,SLP + forecast,13,5.8505,876.59,0.0,112.0
+30-bus real,30,124,real,SLP + forecast + 5% margin (SCOPF-style),13,6.1177,887.38,0.0,107.2
+30-bus real,30,124,real,"MPC-style SLP (4-step, ramp 10%)",13,5.9647,885.33,0.0,126.4
+30-bus real,30,125,real,Immune-KS full,6,5.6758,842.08,0.0,45.7
+30-bus real,30,125,real,Immune-KS reactive,6,9.2802,856.57,0.0,15.4
+30-bus real,30,125,real,SLP reactive,6,9.1632,826.68,0.0,84.3
+30-bus real,30,125,real,SLP + forecast,6,6.3206,831.1,0.0,116.0
+30-bus real,30,125,real,SLP + forecast + 5% margin (SCOPF-style),6,7.9909,833.8,0.0,123.3
+30-bus real,30,125,real,"MPC-style SLP (4-step, ramp 10%)",6,7.0734,840.88,0.0,93.0
+30-bus real,30,126,real,Immune-KS full,0,52.5469,814.85,0.0,44.2
+30-bus real,30,126,real,Immune-KS reactive,0,69.47,812.85,0.0,15.6
+30-bus real,30,126,real,SLP reactive,0,68.2103,812.96,0.0,90.1
+30-bus real,30,126,real,SLP + forecast,0,68.6236,813.37,0.0,135.4
+30-bus real,30,126,real,SLP + forecast + 5% margin (SCOPF-style),0,30.8743,819.08,0.0,106.8
+30-bus real,30,126,real,"MPC-style SLP (4-step, ramp 10%)",0,71.1712,825.55,0.0,120.8
+30-bus real,30,127,real,Immune-KS full,13,1.9573,841.28,0.0,36.7
+30-bus real,30,127,real,Immune-KS reactive,13,5.567,834.74,0.0,18.4
+30-bus real,30,127,real,SLP reactive,13,5.4811,834.95,0.0,92.9
+30-bus real,30,127,real,SLP + forecast,13,2.7687,836.4,0.0,114.3
+30-bus real,30,127,real,SLP + forecast + 5% margin (SCOPF-style),13,2.5683,841.75,0.0,115.8
+30-bus real,30,127,real,"MPC-style SLP (4-step, ramp 10%)",13,4.2294,848.0,0.0,95.0
+30-bus real,30,128,real,Immune-KS full,38,0.0,787.34,0.0,53.7
+30-bus real,30,128,real,Immune-KS reactive,38,1.5271,784.82,0.0,14.8
+30-bus real,30,128,real,SLP reactive,38,1.2837,784.9,0.0,104.5
+30-bus real,30,128,real,SLP + forecast,38,0.2027,785.97,0.0,136.6
+30-bus real,30,128,real,SLP + forecast + 5% margin (SCOPF-style),38,0.0,788.15,0.0,94.9
+30-bus real,30,128,real,"MPC-style SLP (4-step, ramp 10%)",38,3.1914,797.28,0.0,120.8
+30-bus real,30,129,real,Immune-KS full,29,5.8778,844.69,0.0,31.5
+30-bus real,30,129,real,Immune-KS reactive,29,10.5984,832.24,0.0,15.5
+30-bus real,30,129,real,SLP reactive,29,11.3055,832.36,0.0,93.5
+30-bus real,30,129,real,SLP + forecast,29,5.1237,835.27,0.0,131.6
+30-bus real,30,129,real,SLP + forecast + 5% margin (SCOPF-style),29,5.8875,843.88,0.0,112.9
+30-bus real,30,129,real,"MPC-style SLP (4-step, ramp 10%)",29,10.1595,843.42,0.0,162.8
