@@ -51,11 +51,11 @@ def main():
     ap.add_argument("--fresh-only", action="store_true", help="only fresh seeds 450-469 (n = 20); writes _n20fresh")
     ap.add_argument("--combine", action="store_true", help="seeds 410-419 plus fresh 450-469 (tag _fresh); writes _n30")
     a = ap.parse_args()
-    data = {c: (load(c, "") + load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C"))
+    data = {c: (load(c, "") + load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C") + load(c, "_fresh_L"))
             if a.combine else load(c, a.tag) for c in CASES}
     if a.fresh_only:
         a.combine = True
-        data = {c: [r for r in (load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C"))]
+        data = {c: [r for r in (load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C") + load(c, "_fresh_L"))]
                 for c in CASES}
     if a.combine:
         a.tag = "_n20fresh" if a.fresh_only else "_n30"
