@@ -48,12 +48,18 @@ def holm(ps):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--tag", default="")
+    ap.add_argument("--fresh-only", action="store_true", help="only fresh seeds 450-469 (n = 20); writes _n20fresh")
     ap.add_argument("--combine", action="store_true", help="seeds 410-419 plus fresh 450-469 (tag _fresh); writes _n30")
     a = ap.parse_args()
-    data = {c: load(c, "") + load(c, "_fresh") if a.combine else load(c, a.tag) for c in CASES}
+    data = {c: (load(c, "") + load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C"))
+            if a.combine else load(c, a.tag) for c in CASES}
+    if a.fresh_only:
+        a.combine = True
+        data = {c: [r for r in (load(c, "_fresh") + load(c, "_fresh_A") + load(c, "_fresh_B") + load(c, "_fresh_C"))]
+                for c in CASES}
     if a.combine:
-        a.tag = "_n30"
-    N = 30 if a.combine else 10
+        a.tag = "_n20fresh" if a.fresh_only else "_n30"
+    N = 20 if a.fresh_only else (30 if a.combine else 10)
     L = [f"# Table VI with Holm correction{a.tag}", "", "| Policy | " + " | ".join(f"{c} MWh | {c} /day" for c in CASES) + " |",
          "|---|" + "---:|" * (2 * len(CASES))]
     for pol in ROWS:
