@@ -47,8 +47,13 @@ def holm(ps):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--tag", default=""); a = ap.parse_args()
-    data = {c: load(c, a.tag) for c in CASES}
+    ap = argparse.ArgumentParser(); ap.add_argument("--tag", default="")
+    ap.add_argument("--combine", action="store_true", help="seeds 410-419 plus fresh 450-469 (tag _fresh); writes _n30")
+    a = ap.parse_args()
+    data = {c: load(c, "") + load(c, "_fresh") if a.combine else load(c, a.tag) for c in CASES}
+    if a.combine:
+        a.tag = "_n30"
+    N = 30 if a.combine else 10
     L = [f"# Table VI with Holm correction{a.tag}", "", "| Policy | " + " | ".join(f"{c} MWh | {c} /day" for c in CASES) + " |",
          "|---|" + "---:|" * (2 * len(CASES))]
     for pol in ROWS:
@@ -60,13 +65,16 @@ def main():
     tests = []
     for c in CASES:
         for x_, y_ in COMP:
-            x, y = col(data[c], x_), col(data[c], y_)
+            xs = {int(r["seed"]): float(r["overload_MWh"]) for r in data[c] if r["policy"] == x_}
+            ys = {int(r["seed"]): float(r["overload_MWh"]) for r in data[c] if r["policy"] == y_}
+            sd = sorted(set(xs) & set(ys))       # pair by seed
+            x, y = np.array([xs[k] for k in sd]), np.array([ys[k] for k in sd])
             if len(x) != len(y) or not len(x):
                 continue
             d = x - y
             p = wilcoxon(x, y).pvalue if np.any(np.abs(d) > 1e-9) else 1.0
-            tests.append((c, x_, y_, d.mean(), (d < -1e-9).sum(), (d > 1e-9).sum(), p))
-    adj = holm([t[-1] for t in tests])
+            tests.append((c, x_, y_, d.mean(), (d < -1e-9).sum(), (d > 1e-9).sum(), p, len(sd)))
+    adj = holm([t[6] for t in tests])
     L += ["", f"Holm over m = {len(tests)} comparisons.", "",
           "| System | Comparison | Mean diff | Better/worse | raw p | Holm p |", "|---|---|---:|---:|---:|---:|"]
     for t, h in zip(tests, adj):
@@ -87,7 +95,7 @@ def main():
         cells = []
         for c in CASES:
             o, n = col(data[c], pol), col(data[c], pol, "presentations_per_day")
-            cells += [fmt(o.mean()) if len(o) == 10 else "--", f"{n.mean():.0f}" if len(n) == 10 else "--"]
+            cells += [fmt(o.mean()) if len(o) == N else "--", f"{n.mean():.0f}" if len(n) == N else "--"]
         T.append(nm + " & " + " & ".join(cells) + " \\\\")
     T.append("\\midrule")
     SH = {"Reactive Immune-KS (1% margin)": "paper 1", "PSO reactive (1% margin)": "base paper",

@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 from .data import build_many, cdir
-from .features import pack
+from .features import pack, CI, mask, HEART_CH
 from .train import fit, predict, tensors
 from .run_v3 import TRAIN, VAL, V3
 
@@ -20,7 +20,7 @@ Ptr, st = pack(ds, TRAIN, case=case); Pva, _ = pack(ds, VAL, st, case=case)
 model, best, _ = fit(Ptr, Pva, V3, verbose=False)
 del Ptr, Pva
 ref = np.load(os.path.join(cdir(case), "v3_scores_seed400.npz"))
-for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)] + [TRAIN[i:i + 5] for i in range(0, len(TRAIN), 5)]:
+for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)] + ([TRAIN[i:i + 5] for i in range(0, len(TRAIN), 5)] if os.environ.get('SCORE_TRAIN') else []):
     Pc, _ = pack(ds, ch, st, case=case)
     S = np.where(Pc["m"], predict(model, tensors(Pc))[0], 0)
     for i, s in enumerate(ch):
@@ -29,5 +29,6 @@ for ch in [[400]] + [seeds[i:i + 5] for i in range(0, len(seeds), 5)] + [TRAIN[i
             print(f"{case}: retrained vs saved seed-400 scores, max abs diff {np.abs(Ss - ref['S_shelm']).max():.2e}", flush=True)
             continue
         np.savez_compressed(os.path.join(cdir(case), f"v3_scores_seed{s}.npz"), S_shelm=Ss, th_shelm=ref["th_shelm"],
-                            S_heart=np.zeros(1), th_heart=ref["th_heart"])
+                            S_heart=np.where(mask(ds[s]), ds[s]["X"][..., [CI[c] for c in HEART_CH]].max(-1), 0),
+                            th_heart=ref["th_heart"])   # Heart multi-horizon score, as in run_v3
 print("scored", seeds, "and training seeds (in-sample, for the severity head)")
