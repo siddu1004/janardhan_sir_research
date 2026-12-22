@@ -13,7 +13,7 @@
 | Heart early dispatch | 29.83 (n=30) | 141.4 | 457.96 (n=30) | 129.5 | 81.28 (n=30) | 175.9 |
 | SHELM early dispatch | 29.82 (n=30) | 143.1 | 457.17 (n=30) | 131.1 | 82.29 (n=30) | 173.4 |
 | SHELM early dispatch + memory | 29.76 (n=30) | 131.8 | 457.01 (n=30) | 126.3 | 81.08 (n=30) | 158.7 |
-| Oracle (actual next hour) | 23.89 (n=30) | 382.6 | 420.98 (n=30) | 382.6 | 29.61 (n=10) | 382.6 |
+| Oracle (actual next hour) | 23.89 (n=30) | 382.6 | 420.98 (n=30) | 382.6 | 43.11 (n=30) | 382.6 |
 
 Holm over m = 20 comparisons.
 
