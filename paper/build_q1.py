@@ -50,7 +50,7 @@ sub("The study has the following limitations:\n\\begin{enumerate}\n",
 
 # K. Elsevier-style declarations
 sub(r"\section*{Declaration of Generative AI Use}", r"""\section*{Data and Code Availability}
-All code, case data and result files are public at \url{https://github.com/siddardhvanguri-source/janardhan_sir_research} (branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}. The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
+All code, case data and result files are public at \url{https://github.com/siddu1004/janardhan_sir_research} (branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}. The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies in the Writing Process}""")
 
