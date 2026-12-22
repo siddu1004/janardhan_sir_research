@@ -75,6 +75,6 @@ open("main_q1.tex", "w").write(_t)
 
 # Point reproducibility at a fixed tag of this version (the old commit predates the Q1 scripts).
 _t = open("main_q1.tex").read()
-_t = _t.replace(r"commit \texttt{4493610797e30c6974aedad9e9fe0fa1312486a9}", r"tag \texttt{immune-ks-q1-v4}")
-_t = _t.replace(r"(branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}.", r"(branch \texttt{paper-1}, tag \texttt{immune-ks-q1-v4}, which fixes the exact code and results of this version).")
+_t = _t.replace(r"commit \texttt{4493610797e30c6974aedad9e9fe0fa1312486a9}", r"commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}")
+_t = _t.replace(r"(branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}.", r"(branch \texttt{paper-1}, commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}, which fixes the exact code and results of this version).")
 open("main_q1.tex", "w").write(_t)
