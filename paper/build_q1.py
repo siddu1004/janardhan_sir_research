@@ -78,3 +78,12 @@ _t = open("main_q1.tex").read()
 _t = _t.replace(r"commit \texttt{4493610797e30c6974aedad9e9fe0fa1312486a9}", r"commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}")
 _t = _t.replace(r"(branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}.", r"(branch \texttt{paper-1}, commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}, which fixes the exact code and results of this version).")
 open("main_q1.tex", "w").write(_t)
+
+# Q1 v5: reviewer round 3 fixes
+_t = open("main_q1.tex").read()
+_t = _t.replace("Section~\\\\ref{sec:q1extra}", "Section~\\ref{sec:q1extra}")
+_t = _t.replace(r"Nine of the eleven reproduction commands in Appendix~\ref{app:repro} were re-run on a fresh copy of the code and all finished with exit code 0; the dynamic ablation and the 118/300-bus run were not re-run in that check (Table~\ref{tab:runtimes}).",
+    r"Table~\ref{tab:runtimes} lists all 21 commands behind the 13 command lines of Appendix~\ref{app:repro}. Seventeen were re-run on the final code and finished with exit code 0; the dynamic ablation and the 118/300-bus run were not re-run, \texttt{e9} was last run before the final SLP change (which it does not use), and \texttt{e6} was stopped on the 2848-bus case.")
+_t = _t.replace(r"Immune-KS restores 42 of them without load shedding and 40 more with shedding, and SLP, which cannot shed load, restores 43.",
+    r"SLP, which cannot shed load, restores 43 and Immune-KS 42 without shedding, but with its load-shedding stage Immune-KS restores 82.")
+open("main_q1.tex", "w").write(_t)

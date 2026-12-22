@@ -42,20 +42,20 @@ Load & Immune-KS \$/hr & SLP \$/hr & Gap & SLP flows \\
 
 \emph{Congestion severity.} With the 118- and 300-bus limits set so that the base dispatch loads the worst line to 110\%, 125\% and 150\%, Immune-KS is feasible on 10/10 seeds at every level with no load shedding. The 118-bus cost rises from \$130,175.94 to \$130,222.73 and \$130,459.56/hr; the tuned SLP is 0.02--0.04\% cheaper at each level (\$130,145.54, \$130,193.04 and \$130,408.54/hr) with 11,774--12,422 flows. On the 300-bus system Immune-KS gives \$722,019.85, \$722,128.78 and \$723,213.90/hr (median 0.8--1.0~s); the tuned SLP is again cheaper, by 0.17\%, 0.12\% and 0.05\% (\$720,785.09, \$721,227.24 and \$722,847.43/hr), using 18,782--20,771 flows. On these larger cases, as on the smaller ones, SLP buys a slightly lower cost with up to about three orders of magnitude more power flows (about 75, 36 and 1{,}500 times as many as Immune-KS on the 30-, 57- and 118-bus systems; 18{,}782--20{,}771 flows per solve on the 300-bus system, where the Immune-KS flow count was not logged).
 
-\emph{N-1 sweep.} Table~\ref{tab:n1} starts from the cured N-0 dispatch, takes every branch out in turn, keeps the base-case limit, and asks each method to restore feasibility. SLP (first phase only, 60 iterations) has no load-shedding stage. Table~\ref{tab:n1} classifies every outage; each row adds up to the number of branches. Of the 307 outages, 14 split the network or stop the power flow from converging, 193 cause no violation at the cured dispatch, and 100 cause a violation. Of these 100, Immune-KS restores 42 without load shedding and 40 more with shedding (mean 4.6~MW on 30-bus, 3.0~MW on 57-bus and 243~MW on 118-bus). SLP restores 43. On the 30-bus system Immune-KS restores three outages that SLP does not, and SLP none that Immune-KS does not. On the 57-bus system SLP restores without shedding one outage where Immune-KS shed load. On the 118-bus system SLP restores three outages that Immune-KS restores only with shedding (two) or not at all (one). Our cured dispatch is the Immune-KS one, which leaves the congested lines at 99.98\% of their limit, so more outages cause a violation than from a dispatch with more headroom.
+\emph{N-1 sweep.} Table~\ref{tab:n1} starts from the cured N-0 dispatch, takes every branch out in turn, keeps the base-case limit, and asks each method to restore feasibility. SLP (first phase only, 60 iterations) has no load-shedding stage. Table~\ref{tab:n1} classifies every outage; each row adds up to the number of branches. Of the 307 outages, 14 split the network or stop the power flow from converging, 193 cause no violation at the cured dispatch, and 100 cause a violation. Of these 100, Immune-KS restores 82: 42 without load shedding and 40 more with shedding (mean 4.6~MW on 30-bus, 3.0~MW on 57-bus and 243~MW on 118-bus). SLP restores 43. On the 30-bus system Immune-KS restores all 30 violating outages (20 without shedding) and SLP restores 17, all of which Immune-KS also restores without shedding; so Immune-KS restores 13 outages that SLP does not, three of them without shedding. On the 57-bus system Immune-KS restores 48 of 57 (21 without shedding) and SLP 22, one of them without shedding where Immune-KS shed load; neither restores the other nine. On the 118-bus system SLP restores four of 13 outages: one that Immune-KS also restores without shedding, two that it restores only with shedding and one that it cannot restore; Immune-KS restores one that SLP does not (with shedding), and neither restores eight. So without shedding the two are close (42 against 43); with shedding Immune-KS restores almost twice as many. Our cured dispatch is the Immune-KS one, which leaves the congested lines at 99.98\% of their limit, so more outages cause a violation than from a dispatch with more headroom.
 
 \begin{table}[!t]
-\caption{N-1 Sweep From the Cured N-0 Dispatch (Number of Outages; Each Row Sums to the Number of Branches; the Last Four Columns Split the Violating Outages)}
+\caption{N-1 Sweep From the Cured N-0 Dispatch (Number of Outages; Each Row Sums to the Number of Branches; the Columns IK, no shed to Neither Split the Violating Outages; the Last Column Counts All Outages SLP Restores)}
 \label{tab:n1}
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrrrrrr}
 \toprule
-System & Branches & Island/no PF & No violation & IK, no shed & IK, shed & SLP only & Neither & (SLP restores) \\
+System & Branches & Island/no PF & No violation & IK, no shed & IK, shed & SLP only & Neither & SLP restores (total) \\
 \midrule
-30-bus & 41 & 3 & 8 & 20 & 10 & 0 & 0 & (17) \\
-57-bus & 80 & 2 & 21 & 21 & 27 & 0 & 9 & (22) \\
-118-bus & 186 & 9 & 164 & 1 & 3 & 1 & 8 & (4) \\
+30-bus & 41 & 3 & 8 & 20 & 10 & 0 & 0 & 17 \\
+57-bus & 80 & 2 & 21 & 21 & 27 & 0 & 9 & 22 \\
+118-bus & 186 & 9 & 164 & 1 & 3 & 1 & 8 & 4 \\
 \bottomrule
 \end{tabular}}
 \end{table}
