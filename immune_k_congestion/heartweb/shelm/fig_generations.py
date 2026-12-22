@@ -34,7 +34,7 @@ POLICIES = [
 
 def _read_case_rows(case_name: str) -> dict[tuple[str, str], float] | None:
     paths = []
-    for tag in ("", "_fresh", "_fresh_A", "_fresh_B", "_fresh_C", "_fresh_L"):
+    for tag in ("", "_fresh", "_fresh_A", "_fresh_B", "_fresh_C", "_fresh_L", "_fresh_K", "_fresh_O"):
         for stem in ("closed_loop_run3_", "generations_"):
             pth = os.path.join(RES_DIR, f"{stem}{case_name}{tag}.csv")
             if os.path.exists(pth):
