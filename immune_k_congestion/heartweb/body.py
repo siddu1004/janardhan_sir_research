@@ -166,6 +166,8 @@ class BodyConfig:
     n_trip: int = 2
     loss_guess: float = 0.03
     case: str = "case30"              # case30 | case57 | case118 (SHELM v3: other test systems)
+    synthetic_only: bool = False      # True: synthetic rhythms even for seeds >= REAL_SEED0 (pre-13109db
+                                      # behaviour; used only to rebuild the committed line ratings, seed 999)
 
 
 _CASES: Dict[str, tuple] = {}
@@ -277,7 +279,7 @@ def simulate(cfg: BodyConfig, verbose: bool = True) -> Dict:
 
     # rhythm per area, weather per area-day, growth
     shape = np.stack([area_shape(AREA_TYPES[a], hour, weekend_w) for a in range(3)])        # (3, T)
-    if cfg.seed >= REAL_SEED0:   # real-load mode: every area follows recorded demand (see real_shape)
+    if cfg.seed >= REAL_SEED0 and not cfg.synthetic_only:   # real-load mode: every area follows recorded demand (see real_shape)
         shape = real_shape(t_h, rng)
     weather = np.ones((3, cfg.days))
     for a in range(3):
