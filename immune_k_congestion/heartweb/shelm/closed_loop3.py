@@ -59,6 +59,7 @@ POLICIES = {
 # Run with shelm/generations.py (base paper's PSO in the same loop); not part of the Run 3 table.
 EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso")}
 MAIN = "SHELM early dispatch"
+SCORES = os.environ.get("SHELM_SCORES", "v3_scores")   # v3recal_scores: thresholds recalibrated on real load
 
 
 def run_seed(args):
@@ -70,7 +71,7 @@ def run_seed(args):
     Pd, Qd, lo, go, Ped = sim["Pd"], sim["Qd"], sim["line_out"], sim["gen_on"], sim["Pg"]
     T = Pd.shape[0]
     w0 = T - WINDOW_DAYS * STEPS_PER_DAY
-    sc = np.load(os.path.join(cdir(case_name), f"v3_scores_seed{seed}.npz"))
+    sc = np.load(os.path.join(cdir(case_name), f"{SCORES}_seed{seed}.npz"))
     src = {"heart": (sc["S_heart"], sc["th_heart"]), "shelm": (sc["S_shelm"], sc["th_shelm"])}
     fc = HeartForecaster(sim["areas"])
     act = Actuator(case, coeffs, rating)
@@ -213,7 +214,8 @@ def run_cached(job):
     import json
     case_name, seed, policy, ramp = job
     os.makedirs(CACHE, exist_ok=True)
-    fn = os.path.join(CACHE, f"{case_name}_{seed}_{ramp:g}_" + "".join(c if c.isalnum() else "_" for c in policy) + ".json")
+    pre = "" if SCORES == "v3_scores" else SCORES + "_"
+    fn = os.path.join(CACHE, f"{pre}{case_name}_{seed}_{ramp:g}_" + "".join(c if c.isalnum() else "_" for c in policy) + ".json")
     if os.path.exists(fn):
         return json.load(open(fn))
     r = {k: (float(v) if isinstance(v, (np.floating, np.integer)) else v) for k, v in run_seed(job).items()}

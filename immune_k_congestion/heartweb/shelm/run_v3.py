@@ -49,8 +49,10 @@ def cause_metrics(d, S, theta, kind, tchg):
     return {k: (np.sum(v), len(v)) for k, v in hit.items()}
 
 
-def main(test, case="case30", real=False):
+def main(test, case="case30", real=False, recal=False):
     cal, tst = (CAL, TEST) if test else (VAL, VAL)
+    if recal:     # thresholds recalibrated on real-load seeds 510-519 (disjoint from the real-load test seeds)
+        real, cal = True, list(range(510, 520))
     if real:      # trained and calibrated on synthetic seeds; tested on real-load seeds (body.REAL_SEED0 = 500)
         tst = list(range(500, 510))
     ds = build_many(sorted(set(TRAIN + VAL + cal + tst)), case=case)
@@ -101,11 +103,11 @@ def main(test, case="case30", real=False):
                     row[f"hit_{k}"], row[f"n_{k}"] = c.get(k, (0, 0))
                 rows.append(row)
         print("scored", name, flush=True)
-    tag = ("test" if test else "dev") + ("_real" if real else "")
+    tag = ("test" if test else "dev") + ("_real" if real else "") + ("_recal" if recal else "")
     if test:      # scores and 1 FA/day thresholds for the closed-loop study
         from .data import cdir
         for s in tst:
-            np.savez_compressed(os.path.join(cdir(case), f"v3_scores_seed{s}.npz"),
+            np.savez_compressed(os.path.join(cdir(case), ("v3recal" if recal else "v3") + f"_scores_seed{s}.npz"),
                                 S_heart=hm[s], th_heart=thr[("Heart multi-horizon + per-line", PRIMARY)],
                                 S_shelm=methods[MAIN][0][s], th_shelm=thr[(MAIN, PRIMARY)])
     out = os.path.join(RES, f"shelm_v3_{case}_{tag}")
@@ -155,5 +157,6 @@ if __name__ == "__main__":
     g.add_argument("--dev", action="store_true"); g.add_argument("--test", action="store_true")
     ap.add_argument("--case", default="case30")
     ap.add_argument("--real", action="store_true", help="test on real-load seeds 500-509 (England & Wales demand)")
+    ap.add_argument("--recal", action="store_true", help="with --real: set thresholds on real-load seeds 510-519")
     a = ap.parse_args()
-    print(open(main(a.test, a.case, a.real)).read())
+    print(open(main(a.test, a.case, a.real, a.recal)).read())
