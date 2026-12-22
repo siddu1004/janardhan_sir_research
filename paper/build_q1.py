@@ -50,16 +50,31 @@ sub("The study has the following limitations:\n\\begin{enumerate}\n",
 
 # K. Elsevier-style declarations
 sub(r"\section*{Declaration of Generative AI Use}", r"""\section*{Data and Code Availability}
-All code, case data and result files are public at \url{https://github.com/siddu1004/janardhan_sir_research} (branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}. The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
+All code, case data and result files are public at \url{https://github.com/siddardhvanguri-source/janardhan_sir_research} (branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}. The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies in the Writing Process}""")
 
 # J. Reproducibility commands
-sub("python case2_ieee57.py 10\n", "python case2_ieee57.py 10\npython q1_extras.py e1   # also e3 e6 e8 e9\npython q1_dynamic.py e25 2   # also e4 e7 e10\n")
+sub("python case2_ieee57.py 10\n", "python case2_ieee57.py 10\npython q1_extras.py e1   # also e1b e3 e6 e8 e9\npython q1_dynamic.py e25 2   # also e4 e7 e10\n")
 sub(r"roughly 20 times faster than the forecast PSO, with", r"roughly 20 times faster than the forecast PSO and about 7 times faster than a forecast-equipped SLP (Section~\\ref{sec:q1extra}), with")
-sub(r"but at about 20 times the step time.", r"but at about 20 times the step time; a forecast-equipped SLP with a uniform margin also reaches similar overload (not significant after Holm correction) at about 7 times the step time. A tuned sequential LP matches the static cost, and is 0.57\\% cheaper in the hardest 57-bus case, but needs tens to thousands of times more power flows.")
+sub(r"but at about 20 times the step time.", r"but at about 20 times the step time; a forecast-equipped SLP with a uniform margin also reaches similar overload (not significant after Holm correction) at about 7 times the step time. A tuned sequential LP matches the static cost, and is 0.57\% cheaper in the hardest 57-bus case, but needs tens to thousands of times more power flows.")
 sub("\\texttt{ablation.py fig6} & 4~s \\\\\n", "\\texttt{ablation.py fig6} & 4~s \\\\\n" + open("q1_runtimes.tex").read())
 sub(r"\texttt{fig6} was run on the cited commit.}", r"\texttt{fig6} was run on the cited commit. $^{c}$Re-run with the final code, exit code 0; wall-clock times from runs that shared the 4-core container, so they are upper bounds. $^{d}$Not re-run after the final SLP change (it does not use SLP); its first run finished within 90~s. $^{e}$Stopped after about 90 minutes on the 2848-bus case; only the 1354-bus result is reported.}")
 sub(r"(including \texttt{baseline\_acopf.py} and \texttt{ablation.py})", r"(including \texttt{baseline\_acopf.py}, \texttt{ablation.py}, \texttt{q1\_extras.py} and \texttt{q1\_dynamic.py})")
 open("main_q1.tex", "w").write(s)
 print("ok")
+
+# Reconcile with the companion paper (ramp-limited closed loop), inserted after the cost-of-foresight paragraph.
+_rec = r"""
+
+\emph{Relation to the companion paper.} The companion study~\cite{siddardh2026hlm} runs the same Kalman executor in a different loop: 15-min steps over a week, redispatch limited by generator ramp rates (0.5\%/min), a 1\% rating margin, a do-no-harm acceptance rule, and overload counted as energy over the week. Under those conditions the executor with the upward envelope used here had \emph{more} overload than reactive Immune-KS on the 30- and 57-bus systems, and with a point forecast it tied reactive Immune-KS. The 80\% reduction above therefore holds for the conditions of this test (a 15-step trajectory with a scripted ramp and spike, and units that reach any set-point within a step); it should not be read as a gain that survives generator ramp limits, where acting early on a good forecast matters more than the envelope."""
+_k = r"and the band multiplier $\sigma$."
+assert open("main_q1.tex").read().count(_k) == 1, "anchor"
+_t = open("main_q1.tex").read().replace(_k, _k + _rec)
+open("main_q1.tex", "w").write(_t)
+
+# Point reproducibility at a fixed tag of this version (the old commit predates the Q1 scripts).
+_t = open("main_q1.tex").read()
+_t = _t.replace(r"commit \texttt{4493610797e30c6974aedad9e9fe0fa1312486a9}", r"tag \texttt{immune-ks-q1-v4}")
+_t = _t.replace(r"(branch \texttt{paper-1}); the commit hash is given in Appendix~\ref{app:repro}.", r"(branch \texttt{paper-1}, tag \texttt{immune-ks-q1-v4}, which fixes the exact code and results of this version).")
+open("main_q1.tex", "w").write(_t)
