@@ -260,9 +260,10 @@ def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
         dd = x - y
         p = wilcoxon(x, y).pvalue if np.any(np.abs(dd) > 1e-9) else 1.0
         L.append(f"| {a} vs {b} | {dd.mean():+.2f} | {(dd < -1e-9).sum()} / {(dd > 1e-9).sum()} | {p:.3g} |")
-    a_, b_ = col("SHELM early dispatch + memory", "presentations_per_day"), col(MAIN, "presentations_per_day")
-    L += ["", f"Memory: {a_.mean():.1f} vs {b_.mean():.1f} presentations/day "
-              f"(p {wilcoxon(a_, b_).pvalue if np.any(a_ != b_) else 1.0:.3g})."]
+    if "SHELM early dispatch + memory" in pols and MAIN in pols:   # skipped baseline: no memory line
+        a_, b_ = col("SHELM early dispatch + memory", "presentations_per_day"), col(MAIN, "presentations_per_day")
+        L += ["", f"Memory: {a_.mean():.1f} vs {b_.mean():.1f} presentations/day "
+                  f"(p {wilcoxon(a_, b_).pvalue if np.any(a_ != b_) else 1.0:.3g})."]
     L += ["", f"Wall time {time.time() - t0:.0f} s."]
     open(out + ".md", "w").write("\n".join(L) + "\n")
     print("\n".join(L))
