@@ -1,19 +1,19 @@
 ED only & 68.4 & 0 & 644 & 0 & 2292 & 0 \\
 Base paper: PSO, reactive & 31.4 & 30 & 494 & 30 & 296 & 41 \\
 Paper 1: Immune-KS, reactive & 30.8 & 30 & 495 & 30 & 116 & 41 \\
-Paper 1 Kalman executor, envelope, every step & 43.2$^\dagger$ & 96 & 610$^\dagger$ & 96 & -- & -- \\
+Paper 1 Kalman executor, envelope, every step & 40.5 & 96 & 539 & 96 & -- & -- \\
 Kalman point forecast, every step & 30.8 & 96 & 491 & 96 & 91.1 & 96 \\
 Immune-KS + HLM, 15-min trigger & 30.1 & 36 & 481 & 33 & 103 & 43 \\
 Kalman early dispatch, no alarm & 31.2 & 383 & 464 & 383 & 53.5 & 383 \\
 Heart early dispatch (no learner) & 29.8 & 141 & 458 & 129 & 81.3 & 176 \\
 Immune-KS + HLM, early dispatch & 29.8 & 143 & 457 & 131 & 82.3 & 173 \\
 \textbf{Paper 2: + memory (full)} & 29.8 & 132 & 457 & 126 & 81.1 & 159 \\
-Oracle (actual next hour) & 24.2$^\dagger$ & 383 & 457$^\dagger$ & 383 & 29.6$^\dagger$ & 383 \\
+Oracle (actual next hour) & 23.9 & 383 & 421 & 383 & 29.6$^\dagger$ & 383 \\
 \midrule
-Paper 2 vs paper 1 & \multicolumn{2}{c}{29/1, 4.5e-05} & \multicolumn{2}{c}{30/0, 3.7e-08} & \multicolumn{2}{c}{24/6, 4.5e-05} \\
-Paper 2 vs base paper & \multicolumn{2}{c}{28/2, 0.00031} & \multicolumn{2}{c}{27/3, 4.2e-07} & \multicolumn{2}{c}{27/3, 7e-07} \\
-Paper 2 vs Kalman executor & \multicolumn{2}{c}{10/0, 0.016$^\dagger$} & \multicolumn{2}{c}{10/0, 0.016$^\dagger$} & \multicolumn{2}{c}{--} \\
-Paper 2 vs Kalman point, every step & \multicolumn{2}{c}{28/2, 5.7e-05} & \multicolumn{2}{c}{29/1, 1.6e-07} & \multicolumn{2}{c}{19/11, 0.56} \\
-HLM early vs 15-min trigger & \multicolumn{2}{c}{15/15, 1} & \multicolumn{2}{c}{29/1, 7.1e-08} & \multicolumn{2}{c}{27/3, 4.5e-05} \\
+Paper 2 vs paper 1 & \multicolumn{2}{c}{29/1, 3.9e-05} & \multicolumn{2}{c}{30/0, 3.7e-08} & \multicolumn{2}{c}{24/6, 3.9e-05} \\
+Paper 2 vs base paper & \multicolumn{2}{c}{28/2, 0.00024} & \multicolumn{2}{c}{27/3, 3.7e-07} & \multicolumn{2}{c}{27/3, 6.1e-07} \\
+Paper 2 vs Kalman executor & \multicolumn{2}{c}{30/0, 3.7e-08} & \multicolumn{2}{c}{30/0, 3.7e-08} & \multicolumn{2}{c}{--} \\
+Paper 2 vs Kalman point, every step & \multicolumn{2}{c}{28/2, 4.6e-05} & \multicolumn{2}{c}{29/1, 1.4e-07} & \multicolumn{2}{c}{19/11, 0.56} \\
+HLM early vs 15-min trigger & \multicolumn{2}{c}{15/15, 1} & \multicolumn{2}{c}{29/1, 6.3e-08} & \multicolumn{2}{c}{27/3, 3.9e-05} \\
 HLM early vs Heart early & \multicolumn{2}{c}{18/12, 1} & \multicolumn{2}{c}{22/7, 0.18} & \multicolumn{2}{c}{12/18, 1} \\
-HLM early vs Kalman early & \multicolumn{2}{c}{29/1, 7.1e-08} & \multicolumn{2}{c}{22/8, 0.14} & \multicolumn{2}{c}{4/26, 0.00012} \\
+HLM early vs Kalman early & \multicolumn{2}{c}{29/1, 6.3e-08} & \multicolumn{2}{c}{22/8, 0.14} & \multicolumn{2}{c}{4/26, 9.7e-05} \\
