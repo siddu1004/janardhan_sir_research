@@ -33,12 +33,16 @@ POLICIES = [
 
 
 def _read_case_rows(case_name: str) -> dict[tuple[str, str], float] | None:
-    cl_path = os.path.join(RES_DIR, f"closed_loop_run3_{case_name}.csv")
-    gen_path = os.path.join(RES_DIR, f"generations_{case_name}.csv")
-    if not (os.path.exists(cl_path) and os.path.exists(gen_path)):
+    paths = []
+    for tag in ("", "_fresh", "_fresh_A", "_fresh_B", "_fresh_C", "_fresh_L"):
+        for stem in ("closed_loop_run3_", "generations_"):
+            pth = os.path.join(RES_DIR, f"{stem}{case_name}{tag}.csv")
+            if os.path.exists(pth):
+                paths.append(pth)
+    if not paths:
         return None
     data: dict[tuple[str, str], float] = {}
-    for path in (cl_path, gen_path):
+    for path in paths:
         with open(path, newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 if row.get("case") == case_name:

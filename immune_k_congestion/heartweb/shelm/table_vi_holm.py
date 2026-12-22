@@ -101,7 +101,8 @@ def main():
         cells = []
         for c in CASES:
             o, n = col(data[c], pol), col(data[c], pol, "presentations_per_day")
-            cells += [fmt(o.mean()) if len(o) == N else "--", f"{n.mean():.0f}" if len(n) == N else "--"]
+            dg = "" if len(o) == N else "$^\\dagger$"
+            cells += [(fmt(o.mean()) + dg) if len(o) else "--", f"{n.mean():.0f}" if len(n) else "--"]
         T.append(nm + " & " + " & ".join(cells) + " \\\\")
     T.append("\\midrule")
     SH = {"Reactive Immune-KS (1% margin)": "paper 1", "PSO reactive (1% margin)": "base paper",
@@ -112,7 +113,7 @@ def main():
         cells = []
         for c in CASES:
             hit = [(t, h) for t, h in zip(tests, adj) if t[0] == c and t[1] == x_ and t[2] == y_]
-            cells.append("\\multicolumn{2}{c}{" + (f"{hit[0][0][4]}/{hit[0][0][5]}, {hit[0][1]:.2g}" if hit else "--") + "}")
+            cells.append("\\multicolumn{2}{c}{" + (f"{hit[0][0][4]}/{hit[0][0][5]}, {hit[0][1]:.2g}" + ("" if hit[0][0][7] == N else "$^\\dagger$") if hit else "--") + "}")
         lhs = "Paper 2" if x_ == FULL else "HLM early"
         T.append(f"{lhs} vs {SH[y_]} & " + " & ".join(cells) + " \\\\")
     open(os.path.join(RES, f"table_vi_holm{a.tag}.tex"), "w").write("\n".join(T) + "\n")
