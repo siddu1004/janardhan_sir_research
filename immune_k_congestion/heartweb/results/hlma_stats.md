@@ -23,16 +23,16 @@
 | Kalman point, every step | -36.801 | 28/2 | 9.3e-09 | 4.7e-08 |
 | Reactive Immune-KS | -40.314 | 29/1 | 3.7e-09 | 2.2e-08 |
 
-## case118 (n = 20); HLM-A 60.21 MWh, 156.8 presentations/day
+## case118 (n = 30); HLM-A 56.18 MWh, 156.9 presentations/day
 
 | HLM-A vs | Mean diff | Better/worse | p | Holm p |
 |---|---:|---:|---:|---:|
-| full (HLM + memory) | -25.438 | 17/3 | 0.0001 | 0.00031 |
-| HLM early | -26.556 | 18/2 | 9.5e-06 | 4.8e-05 |
-| Heart early | -24.794 | 16/4 | 0.00017 | 0.00034 |
-| Kalman early (no alarm) | 5.597 | 6/14 | 0.07 | 0.07 |
-| Kalman point, every step | -33.703 | 18/2 | 9.5e-06 | 4.8e-05 |
-| Reactive Immune-KS | -61.190 | 19/1 | 3.8e-06 | 2.3e-05 |
+| full (HLM + memory) | -24.902 | 27/3 | 1.3e-07 | 5.2e-07 |
+| HLM early | -26.112 | 28/2 | 9.3e-09 | 4.7e-08 |
+| Heart early | -25.099 | 26/4 | 2.6e-07 | 7.7e-07 |
+| Kalman early (no alarm) | 2.649 | 11/19 | 0.21 | 0.21 |
+| Kalman point, every step | -34.955 | 26/4 | 3.1e-07 | 7.7e-07 |
+| Reactive Immune-KS | -60.216 | 29/1 | 3.7e-09 | 2.2e-08 |
 
 # Real load, seeds 500-509 (same tests)
 
