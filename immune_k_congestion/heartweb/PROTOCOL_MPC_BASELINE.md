@@ -40,3 +40,14 @@ Kalman point early dispatch 31.19 (73.4; 13.79).
 - Secondary: MPC needs less controller time than the full controller (4.46 vs 8.64 s/day, 25/30 seeds, p 2.3e-6).
 Timed reruns reproduced the stored Run 3 overload values on 118 of 120 runs exactly and on 2 within 0.004 MWh
 (floating-point differences in the solver).
+
+## Addendum: 57- and 118-bus (declared before any 57/118 test seed was run with the MPC)
+- Same MPC, unchanged (no parameter tuned), same seeds 410-419 + 450-469, ramp 0.075, same comparisons
+  M1-M3 per system, Holm over the three per system; controller time secondary.
+- 57-bus: MPC and timed reruns of the four comparison policies on one machine (as for 30-bus).
+- 118-bus: the MPC needs ~650 AC power flows per active step (~8 s), so seeds are split over several
+  identical cloud containers; each runs, for its own seeds, the MPC and a timed rerun of the full
+  controller, so the time comparison is paired within a machine. Overload of reactive Immune-KS and
+  Kalman point early dispatch is taken from the stored Run 3 results (same code, deterministic).
+- Smoke checks only: 118-bus, three decisions on training seed 200 (8 s per active step);
+  57-bus, training seeds 200-201.
