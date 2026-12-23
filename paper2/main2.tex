@@ -399,7 +399,26 @@ Table~\ref{tab:gen} and Fig.~\ref{fig:gen} give the result. All $p$-values in th
 
 \emph{Is it the learner or the early dispatch?} Acting early is what helps on the larger systems: HLM-driven early dispatch beats the 15-min trigger on 29 of 30 57-bus seeds ($-24.0$~MWh, $p=6.3\times10^{-8}$) and 27 of 30 118-bus seeds ($-20.4$~MWh, $p=3.9\times10^{-5}$), while on the 30-bus system, whose small units ramp across their range in a few steps, the two tie (15/15 seeds). Early dispatch driven by the Heart (the AC forecast without the learner) ties with HLM-driven early dispatch on every system (within 1~MWh; 18/12, 22/7 and 12/18 seeds; $p=1$, 0.18 and 1). Early dispatch from the Kalman extrapolation, solving four horizons at every step with no alarm, gives a mixed answer: it is worse than HLM-driven early dispatch on 29 of 30 30-bus seeds ($+1.4$~MWh, $p=6.3\times10^{-8}$) and on 22 of 30 57-bus seeds ($+7.3$~MWh, $p=0.14$), but clearly \emph{better} on the 118-bus system: 53.5 against 82.3~MWh, a further 35\% of the overload, on 26 of 30 seeds ($p=9.7\times10^{-5}$), at 383 presentations per day against 173. So the gain comes from dispatching early, not from the learner, and on the largest system the alarm trades relief for solver work: it cuts solver presentations to less than half, and gives up about a third of the relief that always-on early dispatch achieves. Dendritic memory lowers solver presentations on every seed of all three systems (uncorrected $p=1.7\times10^{-6}$) at no added overload. The price is solver work: early dispatch solves up to four horizons per alarm, so the full Paper~2 controller needs 126 presentations per day on the 57-bus system and 159 on the 118-bus system, against 30 and 41 for a reactive controller and 383 for the Run~3 oracle (the 95.9 in Table~\ref{tab:cl} is the Run~2 oracle). With generators that ramp at half that rate (0.25\%/min, 30-bus system only, same seeds), every controller loses some relief (reactive Immune-KS 33.3 against 31.7~MWh), and early dispatch still beats it on 9 of 10 seeds ($-0.9$~MWh, $p=0.010$); the 15-min trigger and early dispatch still tie on this small system. The slower-ramp run was not repeated on the larger systems.
 
-\subsection{Real load profile (30-bus system)}\label{sec:real}
+\subsection{HLM-A in the closed loop}\label{sec:hlmares}
+HLM-A was tested on the same 30 test seeds (410--419, 450--469) and the same 7-day ramp-limited loop as Table~\ref{tab:gen}, with its gate trained only on the logging seeds of Section~\ref{sec:hlma}. Fig.~\ref{fig:gate} shows what the gate learned. On all three systems the largest weights go to how heavily the most loaded line is already running, to the redispatch offset the agents have already put in place, and to the HLM and forecast margins; time of day, the 1-h trend and memory hits carry little weight. The gate therefore mostly asks ``is a line already close to its limit and is the dispatch already leaning on it?''
+
+Fig.~\ref{fig:hlmaseeds} shows, seed by seed, how much more overload each other policy leaves than HLM-A. On the 30-bus system HLM-A leaves 29.43~MWh per week against 29.76 for the full Paper~2 controller (better on 18 of 30 seeds, Holm $p = 0.084$), and it is better than HLM early dispatch and Heart early dispatch on 24 of 30 seeds (Holm $p = 0.0014$ for both) and better than reactive Immune-KS on 30 of 30 (Holm $p = 1.1\times10^{-8}$). On the 57-bus system it leaves 454.3~MWh against 457.0 for the full controller (17/13 seeds, Holm $p = 0.33$), and it beats Kalman early dispatch on 24 of 30 seeds (Holm $p = 0.019$) and reactive Immune-KS on 29 of 30 (Holm $p = 2.2\times10^{-8}$). HLM-A presents slightly more often than the full controller (136.6 against 131.8 presentations per day on 30-bus, 136.3 against 126.3 on 57-bus). HLM-A is thus the best non-oracle policy on both systems, but its edge over the full controller is not significant; what it adds is that the decision to present is learned from Immune-KS's own behaviour rather than from overload labels alone. %HLMA-118
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_gate_weights.pdf}
+\caption{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}
+\label{fig:gate}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_hlma_seeds.pdf}
+\caption{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}
+\label{fig:hlmaseeds}
+\end{figure}
+
+\subsection{Real load profile}\label{sec:real}
 All results above use simulated load rhythms that match the forecaster's own model. To test this, we replaced the simulated rhythm with recorded England \& Wales half-hourly demand (5 June--27 August 2000~\cite{taylor2003demand}, the series used in paper~1), interpolated to 15-min steps from a random start day and scaled so that the 95th percentile of daily peaks is 1. Noise, heatwaves, spikes, wind blips, trips and outages are still simulated. HLM, its thresholds and the Heart forecast were \emph{not} retrained: everything was fitted on the synthetic seeds and tested on real-load seeds 500--509 of the 30-bus system. %REAL-LARGE-INTRO
 
 \emph{Prediction.} The thresholds set on synthetic data overshoot on real load: 2.64 false alarms per day for HLM, 2.34 for the forecast with the same per-line allocator, and 2.25 for the 1-h forecast, against a budget of one. At these operating points HLM finds 0.858 of onsets on the right line, against 0.843 and 0.848 (7/2 and 6/2 seeds, Holm $p=0.078$ for both). With HLM also raising more alarms, the learner shows no significant gain on real load.
@@ -411,6 +430,22 @@ All results above use simulated load rhythms that match the forecaster's own mod
 \emph{57-bus system.} We repeated the test on real-load seeds 500--509 of the 57-bus system. With the synthetic thresholds HLM finds 0.547 of onsets at 3.20 false alarms per day against 0.503 at 2.77 for the 1-h forecast (better on all ten seeds, Holm $p=0.006$); recalibrated on seeds 510--519, it finds 0.345 at 1.02 false alarms per day against 0.311 at 1.27 (8/2 seeds, Holm $p=0.055$). In the closed loop, weekly overload energy is 1444.5~MWh under ED only, 1161.7 for reactive Immune-KS (31.1 presentations per day), 1166.5 for the Kalman point forecast at every step (95.9), 1166.9 for Kalman early dispatch with no alarm (383.4), 1150.2 for Heart-driven early dispatch (132.2) and 1149.3 for the full controller (127.4); the oracle reaches 1108.7. The full controller has less overload than reactive Immune-KS and than both Kalman controllers on every seed ($-12.4$~MWh against reactive Immune-KS, uncorrected $p=0.002$), and than Heart-driven early dispatch on 7 of 10 ($-0.8$~MWh, $p=0.11$). With recalibrated alarms it beats Heart-driven early dispatch on all ten seeds, but by only 1.1~MWh (0.1\%, uncorrected $p=0.002$). On this system, then, the learner is the better alarm on real load, but the extra relief is negligible. %REAL-118
 
 \emph{118-bus system.} On real-load seeds 500--509 of the 118-bus system the synthetic thresholds roughly hold the budget (0.74 false alarms per day for HLM, 1.12 for the 1-h forecast). HLM finds 0.617 of onsets on the right line against 0.447 for the 1-h forecast (all ten seeds, Holm $p=0.006$) and 0.626 for the forecast with the same per-line allocator (2/6 seeds, $p=0.15$). Recalibrated on seeds 510--519, HLM finds 0.641 at 0.92 false alarms per day, against 0.374 at 0.85 for the 1-h forecast and 0.608 at 0.81 for the per-line forecast (better than both on all ten seeds, Holm $p=0.006$). %REAL-118CL
+
+Fig.~\ref{fig:realpred} puts the real-load prediction results for the three systems side by side, and Fig.~\ref{fig:realcl} the closed-loop results. The learner's value on real load grows with the network: none on the 30-bus system (a loss once thresholds are refitted), a small gain on the 57-bus system and a clear gain on the 118-bus system. In the closed loop, every forecast-driven early dispatch beats reactive Immune-KS, and the full controller is at least as good as the best forecast-only policy on all three systems.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_real_prediction.pdf}
+\caption{Real-load prediction (test seeds 500--509): recall of onsets on the right line against the false alarms per day actually reached, at the three alarm budgets 0.5, 1 and 2 (mean $\pm$ s.d. over seeds). Top row: thresholds set on synthetic data; bottom row: thresholds refitted on real-load seeds 510--519. Dotted line: the budget of one false alarm per day.}
+\label{fig:realpred}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_real_closed_loop.pdf}
+\caption{Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). Kalman early dispatch and the oracle were not run on the 30-bus real-load set.}
+\label{fig:realcl}
+\end{figure*}
 
 % =====================================================================
 \section{Discussion and Limitations}\label{sec:disc}
