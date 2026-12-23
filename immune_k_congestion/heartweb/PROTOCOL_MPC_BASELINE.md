@@ -28,3 +28,15 @@ Controller time s/day: 3.97, 5.20, 1.19.
   M3 MPC vs Kalman point early dispatch (no learner, no alarm).
 - Secondary: controller s/day, full controller vs MPC (Wilcoxon); extra cost vs ED reported, not tested.
 All results are reported whatever they show.
+
+## Test results (30-bus, seeds 410-419 + 450-469, n = 30; `results/closed_loop_run3_case30_mpc.csv`)
+Mean overload MWh / 7 d (extra cost vs ED $/7 d; controller s/day):
+HLM early dispatch + memory 29.76 (67.3; 8.64), Heart early dispatch 29.83 (63.5; 8.68),
+MPC 30.67 (227.2; 4.46; 122.7 LPs and 3813 AC power flows per day), reactive Immune-KS 1% 30.77 (64.0; 2.09),
+Kalman point early dispatch 31.19 (73.4; 13.79).
+- M1 full controller < MPC: yes, -0.91 MWh, 24/6 seeds, p 3.4e-4, Holm 0.0010.
+- M2 MPC < reactive: not significant, -0.10, 19/11, p 0.043, Holm 0.085.
+- M3 MPC < Kalman point early dispatch: not significant, -0.52, 21/9, p 0.043, Holm 0.085.
+- Secondary: MPC needs less controller time than the full controller (4.46 vs 8.64 s/day, 25/30 seeds, p 2.3e-6).
+Timed reruns reproduced the stored Run 3 overload values on 118 of 120 runs exactly and on 2 within 0.004 MWh
+(floating-point differences in the solver).
