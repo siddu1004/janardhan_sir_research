@@ -35,4 +35,21 @@ if __name__ == "__main__":
     out.append(f"\n## case{c} (n = {s[HA].notna().sum()}); HLM-A {s[HA].mean():.2f} MWh, {pr[HA]:.1f} presentations/day\n")
     out.append("| HLM-A vs | Mean diff | Better/worse | p | Holm p |\n|---|---:|---:|---:|---:|")
     for r, h in zip(rows, holm): out.append(f"| {r[0]} | {r[1]:.3f} | {r[2]}/{r[3]} | {r[4]:.2g} | {h:.2g} |")
+  out.append("\n# Real load, seeds 500-509 (same tests)")
+  for c in ("30", "57", "118"):
+    f = f"{R}/closed_loop_run3_case{c}_agent_real.csv"
+    if not os.path.exists(f): out.append(f"\n## case{c} real: not available yet"); continue
+    d = pd.read_csv(f)
+    if c == "118": d = pd.concat([d, pd.read_csv(f"{R}/closed_loop_run3_case118_real.csv")]).drop_duplicates(["seed", "policy"])
+    s = d.pivot_table(index="seed", columns="policy", values="overload_MWh")
+    if HA not in s: out.append(f"\n## case{c} real: no HLM-A column"); continue
+    rows = []
+    for p, lab in CMP:
+        if p not in s: continue
+        x = (s[HA] - s[p]).dropna(); rows.append([lab, x.mean(), int((x < 0).sum()), int((x > 0).sum()), wilcoxon(x).pvalue if (x != 0).any() else 1.0])
+    ps = np.array([r[4] for r in rows]); o = np.argsort(ps); m = len(ps); holm = np.empty(m); run = 0
+    for k, i in enumerate(o): run = max(run, min(1, (m - k) * ps[i])); holm[i] = run
+    out.append(f"\n## case{c} real (n = {s[HA].notna().sum()}); HLM-A {s[HA].mean():.2f} MWh\n")
+    out.append("| HLM-A vs | Mean diff | Better/worse | p | Holm p |\n|---|---:|---:|---:|---:|")
+    for r, h in zip(rows, holm): out.append(f"| {r[0]} | {r[1]:.3f} | {r[2]}/{r[3]} | {r[4]:.2g} | {h:.2g} |")
   open(f"{R}/hlma_stats.md", "w").write("\n".join(out) + "\n"); print("\n".join(out))

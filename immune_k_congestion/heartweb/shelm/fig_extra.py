@@ -37,10 +37,12 @@ P = [("Reactive Immune-KS (1% margin)", "Paper 1: reactive", GRAY),
      ("Kalman point early dispatch (no learner, no alarm)", "Kalman early, no alarm", GRAY),
      ("Heart early dispatch", "Heart early (no learner)", ORANGE),
      ("SHELM early dispatch + memory", "Paper 2: full", BLUE),
+     ("HLM-A preventive + memory (learned from Immune-KS)", "HLM-A", "#1757ac"),
      ("Oracle (actual next hour)", "Oracle", AQUA)]
-fig, axs = plt.subplots(1, 3, figsize=(7.16, 2.2), sharey=True)
+fig, axs = plt.subplots(1, 3, figsize=(7.16, 2.4), sharey=True)
 for ax, (c, cname) in zip(axs, CASES):
-    d = pd.read_csv(f"{R}/closed_loop_run3_case{c}_real.csv")
+    fs = [f"{R}/closed_loop_run3_case{c}_agent_real.csv", f"{R}/closed_loop_run3_case{c}_real.csv"]
+    d = pd.concat([pd.read_csv(f) for f in fs if os.path.exists(f)]).dropna(subset=["overload_MWh"]).drop_duplicates(["seed", "policy"])
     s = d.pivot_table(index="seed", columns="policy", values="overload_MWh")
     base = s["Reactive Immune-KS (1% margin)"]
     for i, (p, lab, col) in enumerate(P):
