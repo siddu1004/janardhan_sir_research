@@ -11,4 +11,4 @@ Synthetic case57; last 7 days of seeds 400-409 (n = 10); redispatch offset ramps
 | Comparison (overload MWh) | Mean diff | Better / worse seeds | Wilcoxon p |
 |---|---:|---:|---:|
 
-Wall time 2812 s.
+Wall time 1 s.
