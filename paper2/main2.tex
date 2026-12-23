@@ -140,7 +140,7 @@ A remedy is applied only if the solver reports it feasible, or if it leaves less
 % =====================================================================
 \section{Data and Protocol}
 
-\emph{Synthetic data.} A simulator runs 35 days per seed at 15-min steps on IEEE 30, 57 and 118-bus data~\cite{zimmerman2011matpower,lincoln_pypower}. It includes per-bus daily and weekly rhythms, noise, heatwaves, demand spikes, short wind blips, generator trips and line outages, with an AC power flow at every step. Each line's rating is the 99th-percentile flow on a reference seed never used for training or testing, times $U(0.96,1.10)$. An episode is an overload lasting at least 30~min after at least 2~h without one.
+\emph{Synthetic data.} A simulator runs 35 days per seed at 15-min steps on IEEE 30, 57 and 118-bus data~\cite{zimmerman2011matpower,lincoln_pypower}. It includes daily and weekly load rhythms (one per area, which every bus of the area follows), bus-level noise, heatwaves, demand spikes, short wind blips, generator trips and line outages, with an AC power flow at every step. Each line's rating is the 99th-percentile flow on a reference seed never used for training or testing, times $U(0.96,1.10)$. An episode is an overload lasting at least 30~min after at least 2~h without one.
 
 \emph{Seeds.} Training uses seeds 200--219 and early stopping 220--224. Thresholds are set on calibration seeds 240--249, and prediction is tested on 400--429 ($n=30$ per system). The closed loop runs on 400--409 (Run~1) and 410--419 (Runs~2 and~3). Run~3 adds 20 fresh seeds, 450--469, for $n=30$ per system (Section~\ref{sec:early}). The severity head is tested on fresh seeds 430--439.
 
