@@ -57,7 +57,9 @@ POLICIES = {
     "Kalman point early dispatch (no learner, no alarm)": dict(kind="kalman", early=True, margin=M1, band=False),
 }
 # Run with shelm/generations.py (base paper's PSO in the same loop); not part of the Run 3 table.
-EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso")}
+EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso"),
+         # PROTOCOL_MPC_BASELINE.md: ramp-coupled multi-period redispatch (receding horizon), every step
+         "Multi-period MPC (ramp-coupled, Heart forecast)": dict(kind="mpc", margin=M1)}
 # HLM-A: the preventive gate learned from Immune-KS's own decisions (agent_gate.py).
 # 1) log: early dispatch at every step, recording per step the gate features and whether Immune-KS moved;
 # 2) gate: early dispatch only when the learned gate says Immune-KS would move (or a line is overloaded).
@@ -143,10 +145,18 @@ def run_seed(args):
     kal = LoadKalmanTracker(n_bus=Pd.shape[1]) if cfg and cfg.get("kind") == "kalman" else None
     gate = load_gate(case_name) if cfg and cfg.get("kind") == "gate" else None
     logF, logY, n_gate = [], [], 0
+    mpc = None
+    if cfg and cfg.get("kind") == "mpc":
+        from .mpc_baseline import MPC
+        mpc = MPC(case, coeffs, _flows)
+    ctrl_s, tmark = 0.0, None
     since, mprev, tprev = 16, 0, 0
     peak = np.quantile(Pd[:w0].sum(1), 0.95) if w0 > 0 else Pd.sum(1).max()
     err, kprev = 0.03 * Pd[0], None
     for t in range(T - 1):
+        if tmark is not None:
+            ctrl_s += time.perf_counter() - tmark
+            tmark = None
         fc.observe(t, Pd, Qd)
         if kal is not None:                     # paper 1: EMA of the one-step error, then Kalman update
             if kprev is not None:
@@ -172,6 +182,7 @@ def run_seed(args):
         d_cost += (gen_cost(pg_act, coeffs) - gen_cost(Ped[t], coeffs)) * 0.25
         if cfg is None:
             continue
+        tmark = time.perf_counter()           # controller time: everything from here to the next step
         f_ed = np.maximum(np.abs(sim["Pf"][t]), np.abs(sim["Pt"][t]))
         seen_l = ((f_ed - rating > 1e-6) | (ov > 1e-6)) & ~lo[t]
         prev = None if want is None else want + Ped[t]
@@ -196,6 +207,14 @@ def run_seed(args):
                              Pd[k], Qd[k], rr, lo[kt], go[kt], Ped[k])
                 offs.append(None if x is None else x - Ped[k])
             want = ready(offs)
+            continue
+        if cfg["kind"] == "mpc":
+            loads, refs = [], []
+            for h in range(1, H + 1):
+                pd_f = np.maximum(fc.predict(t, Pd, Qd, h), 0.0)
+                qd_f = pd_f * rq(t)
+                loads.append((pd_f, qd_f)); refs.append(ed_at(pd_f, qd_f, lo[t], go[t]))
+            want = mpc.decide(loads, refs, lo[t], go[t], delta, R, pmin, pmax, fixed)
             continue
         if cfg["kind"] == "kalman":
             offs = []
@@ -257,7 +276,8 @@ def run_seed(args):
     return dict(case=case_name, seed=seed, policy=policy, ramp=ramp, overload_MWh=over_E,
                 overload_line_steps=n_over, extra_cost=d_cost, presentations_per_day=act.calls / d,
                 ramp_MW_per_day=moved / d, memory_hits_per_day=mem.n["memory"] / d,
-                tolerance_per_day=mem.n["tolerance"] / d,
+                tolerance_per_day=mem.n["tolerance"] / d, controller_s_per_day=ctrl_s / d,
+                **({"mpc_lp_per_day": mpc.lp / d, "mpc_acpf_per_day": mpc.pf / d} if mpc is not None else {}),
                 targets_per_day=n_set / d, rejected_per_day=n_rej / d,
                 **({"gate_fires_per_day": n_gate / d} if cfg and cfg.get("kind") == "gate" else {}))
 
@@ -270,7 +290,7 @@ def run_cached(job):
     import json
     case_name, seed, policy, ramp = job
     os.makedirs(CACHE, exist_ok=True)
-    pre = "" if SCORES == "v3_scores" else SCORES + "_"
+    pre = CPRE + ("" if SCORES == "v3_scores" else SCORES + "_")
     fn = os.path.join(CACHE, f"{pre}{case_name}_{seed}_{ramp:g}_" + "".join(c if c.isalnum() else "_" for c in policy) + ".json")
     if os.path.exists(fn):
         return json.load(open(fn))
@@ -280,10 +300,11 @@ def run_cached(job):
 
 
 ONLY = tuple(x for x in os.environ.get("CL3_EXTRA", "").split(";") if x)   # EXTRA policies to add
+CPRE = os.environ.get("CL3_CACHE_PREFIX", "")   # separate cache (e.g. timed reruns)
 
 
 def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
-    pols = [p for p in POLICIES if p not in skip] + [p for p in AGENT if p in ONLY]
+    pols = [p for p in POLICIES if p not in skip] + [p for p in {**AGENT, **EXTRA} if p in ONLY]
     jobs = [(case_name, s, p, ramp) for s in seeds for p in pols]
     t0 = time.time()
     with Pool(procs) as pool:
