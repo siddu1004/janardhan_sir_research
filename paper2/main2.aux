@@ -26,13 +26,13 @@
 \citation{otomega2007mpc,almassalkhi2015mpc,lorca2015multi,gu2017lookahead}
 \citation{einstein1905}
 \citation{podlubny1999}
+\citation{dietterich1997mil}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}}{2}{figure.1}\protected@file@percent }
 \newlabel{fig:arch}{{1}{2}{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$}{figure.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {III}System}{2}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Heart: physics forecast}{2}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Lymph node: HLM}{2}{subsection.3.2}\protected@file@percent }
-\citation{dietterich1997mil}
 \citation{siddardh2026immuneks}
 \citation{friedman2001gbm}
 \citation{zimmerman2011matpower,lincoln_pypower}
@@ -85,17 +85,16 @@
 \newlabel{sec:hlmares}{{\mbox  {V-F}}{8}{HLM-A in the closed loop}{subsection.5.6}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}}{8}{figure.8}\protected@file@percent }
 \newlabel{fig:gate}{{8}{8}{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act}{figure.8}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}}{8}{figure.9}\protected@file@percent }
-\newlabel{fig:hlmaseeds}{{9}{8}{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text}{figure.9}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-G}}Real load profile}{8}{subsection.5.7}\protected@file@percent }
 \newlabel{sec:real}{{\mbox  {V-G}}{8}{Real load profile}{subsection.5.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}}{9}{figure.9}\protected@file@percent }
+\newlabel{fig:hlmaseeds}{{9}{9}{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text}{figure.9}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{9}{section.6}\protected@file@percent }
 \newlabel{sec:disc}{{VI}{9}{Discussion and Limitations}{section.6}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Real-load prediction (test seeds 500--509): recall of onsets on the right line against the false alarms per day actually reached, at the three alarm budgets 0.5, 1 and 2 (mean $\pm $ s.d. over seeds). Top row: thresholds set on synthetic data; bottom row: thresholds refitted on real-load seeds 510--519. Dotted line: the budget of one false alarm per day.}}{10}{figure.10}\protected@file@percent }
 \newlabel{fig:realpred}{{10}{10}{Real-load prediction (test seeds 500--509): recall of onsets on the right line against the false alarms per day actually reached, at the three alarm budgets 0.5, 1 and 2 (mean $\pm $ s.d. over seeds). Top row: thresholds set on synthetic data; bottom row: thresholds refitted on real-load seeds 510--519. Dotted line: the budget of one false alarm per day}{figure.10}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). HLM-A is the learned preventive gate of Section~\ref {sec:hlmares}; its 118-bus real-load run is still in progress.}}{10}{figure.11}\protected@file@percent }
 \newlabel{fig:realcl}{{11}{10}{Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). HLM-A is the learned preventive gate of Section~\ref {sec:hlmares}; its 118-bus real-load run is still in progress}{figure.11}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{10}{section.7}\protected@file@percent }
 \bibstyle{IEEEtran}
 \bibdata{refs}
 \bibcite{kumar2005survey}{1}
@@ -105,6 +104,8 @@
 \bibcite{dommel1968opf}{5}
 \bibcite{medicherla1981}{6}
 \bibcite{christie2000}{7}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{11}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{11}{section*.3}\protected@file@percent }
 \bibcite{janarthanan2020jes}{8}
 \bibcite{monticelli1987scopf}{9}
 \bibcite{capitanescu2011scopf}{10}
@@ -124,7 +125,6 @@
 \bibcite{cho2014gru}{24}
 \bibcite{kong2019lstm}{25}
 \bibcite{donnot2018screening}{26}
-\@writefile{toc}{\contentsline {section}{References}{11}{section*.3}\protected@file@percent }
 \bibcite{hong2016prob}{27}
 \bibcite{fawcett2006roc}{28}
 \bibcite{dietterich1997mil}{29}
