@@ -51,3 +51,28 @@ Timed reruns reproduced the stored Run 3 overload values on 118 of 120 runs exac
   Kalman point early dispatch is taken from the stored Run 3 results (same code, deterministic).
 - Smoke checks only: 118-bus, three decisions on training seed 200 (8 s per active step);
   57-bus, training seeds 200-201.
+
+## Test results, 57-bus (n = 30; `results/closed_loop_run3_case57_mpc.csv`, one machine)
+Mean overload MWh / 7 d (extra cost $/7 d; controller s/day): full controller 457.0 (10994; 38.6), Heart early
+457.96 (10874; 38.3), MPC 492.7 (29245; 17.3; 113 LPs, 3987 AC power flows per day), reactive 494.6 (11545; 9.4),
+Kalman point early 464.4 (11968; 74.8). Timed reruns reproduced all 120 stored values exactly.
+- M1 full controller vs MPC: significant in favour of the MPC by ranks: MPC lower on 18/30 seeds, median
+  difference 13.9 MWh, W+ 329 vs W- 136, p 0.047, Holm 0.047. The mean favours the full controller (-35.7 MWh)
+  because of seed 419, where the MPC leaves 3229 MWh against 1638 (all other policies 1638-1694); without
+  seed 419 the means are MPC 398.4, full 416.3.
+- M2 MPC < reactive: yes, 27/3 seeds, median -56.3, Holm 4.8e-5.
+- M3 MPC vs Kalman point early dispatch: MPC lower on 24/30 seeds (median -20.5, Holm 0.0021); mean +28.3
+  because of seed 419.
+- Controller time: full 38.6 vs MPC 17.3 s/day (MPC less on 30/30, p 1.9e-9).
+
+## Test results, 118-bus (n = 30; `results/closed_loop_run3_case118_mpc_w1..w5.csv`, five containers)
+MPC 73.04 MWh (387.1 s/day; 139 LPs, 30938 AC power flows per day); full controller, rerun on the same
+container and seed, 81.75 (130.4 s/day). Stored Run 3 values: full 81.08, reactive 116.40, Kalman point early 53.53.
+- M1 full vs MPC: not significant: MPC lower on 17/30, mean -8.7 MWh, p 0.23, Holm 0.23.
+- M2 MPC < reactive: yes, 28/2, Holm 1.8e-5.
+- M3 MPC vs Kalman point early dispatch: MPC worse on 27/30, +19.5 MWh, Holm 5.1e-4.
+- Controller time: full controller less on 30/30 (130 vs 387 s/day, p 1.9e-9).
+- Reproducibility: the rerun of the full controller on other containers matched the stored value exactly on
+  15/30 seeds; on the others it differs by floating-point effects amplified over the week (mean |diff| 1.0 MWh,
+  max 17.1, seed 464). Comparisons with the MPC use the same-container rerun.
+- Cost: not compared on the 118-bus system (ED reference ignores the network; Section "Limitations").
