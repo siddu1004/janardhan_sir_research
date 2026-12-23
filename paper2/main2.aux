@@ -80,15 +80,17 @@
 \newlabel{tab:gen}{{VI}{7}{Three generations in one closed loop (Run 3: ramp-limited redispatch, 1\% margin; seeds 410--419 and 450--469, $n=30$, 7 days): mean overload energy (MWh per week) and solver presentations per day. The paper-1 Kalman executor is run as published (uniform upward envelope) and with its point forecast only. Bottom: better/worse seeds and Wilcoxon $p$, Holm-corrected over all \holmM {} comparisons in the table. ``--'': not run}{table.6}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=30$ test seeds, 410--419 and 450--469; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM).}}{7}{figure.7}\protected@file@percent }
 \newlabel{fig:gen}{{7}{7}{Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=30$ test seeds, 410--419 and 450--469; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM)}{figure.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Multi-period MPC baseline (30-bus system)}{8}{subsection.5.6}\protected@file@percent }
-\newlabel{sec:mpc}{{\mbox  {V-F}}{8}{Multi-period MPC baseline (30-bus system)}{subsection.5.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-F}}Multi-period MPC baseline}{8}{subsection.5.6}\protected@file@percent }
+\newlabel{sec:mpc}{{\mbox  {V-F}}{8}{Multi-period MPC baseline}{subsection.5.6}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Ramp-coupled multi-period MPC against early dispatch (Run~3, $n=30$ per system): mean overload energy (MWh per week), MPC wins out of 30 seeds against the full Paper~2 controller, and controller time (s per simulated day).}}{8}{table.7}\protected@file@percent }
+\newlabel{tab:mpc}{{VII}{8}{Ramp-coupled multi-period MPC against early dispatch (Run~3, $n=30$ per system): mean overload energy (MWh per week), MPC wins out of 30 seeds against the full Paper~2 controller, and controller time (s per simulated day)}{table.7}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-G}}HLM-A in the closed loop}{8}{subsection.5.7}\protected@file@percent }
 \newlabel{sec:hlmares}{{\mbox  {V-G}}{8}{HLM-A in the closed loop}{subsection.5.7}{}}
 \citation{taylor2003demand}
-\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}}{9}{figure.8}\protected@file@percent }
-\newlabel{fig:gate}{{8}{9}{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act}{figure.8}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-H}}Real load profile}{9}{subsection.5.8}\protected@file@percent }
 \newlabel{sec:real}{{\mbox  {V-H}}{9}{Real load profile}{subsection.5.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}}{9}{figure.8}\protected@file@percent }
+\newlabel{fig:gate}{{8}{9}{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act}{figure.8}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}}{10}{figure.9}\protected@file@percent }
 \newlabel{fig:hlmaseeds}{{9}{10}{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text}{figure.9}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{10}{section.6}\protected@file@percent }
@@ -97,13 +99,14 @@
 \newlabel{fig:realpred}{{10}{11}{Real-load prediction (test seeds 500--509): recall of onsets on the right line against the false alarms per day actually reached, at the three alarm budgets 0.5, 1 and 2 (mean $\pm $ s.d. over seeds). Top row: thresholds set on synthetic data; bottom row: thresholds refitted on real-load seeds 510--519. Dotted line: the budget of one false alarm per day}{figure.10}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). HLM-A is the learned preventive gate of Section~\ref {sec:hlmares}.}}{11}{figure.11}\protected@file@percent }
 \newlabel{fig:realcl}{{11}{11}{Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). HLM-A is the learned preventive gate of Section~\ref {sec:hlmares}}{figure.11}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{11}{section.7}\protected@file@percent }
 \bibstyle{IEEEtran}
 \bibdata{refs}
 \bibcite{kumar2005survey}{1}
 \bibcite{talukdar2005}{2}
 \bibcite{siddardh2026immuneks}{3}
 \bibcite{einstein1905}{4}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{12}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{References}{12}{section*.3}\protected@file@percent }
 \bibcite{dommel1968opf}{5}
 \bibcite{medicherla1981}{6}
 \bibcite{christie2000}{7}
@@ -117,7 +120,6 @@
 \bibcite{dutta2008pso}{15}
 \bibcite{mcarthur2007mas}{16}
 \bibcite{varghese2025}{17}
-\@writefile{toc}{\contentsline {section}{References}{12}{section*.3}\protected@file@percent }
 \bibcite{socha2008acor}{18}
 \bibcite{decastro2002ais}{19}
 \bibcite{decastro2002clonalg}{20}
