@@ -58,13 +58,36 @@ POLICIES = {
 }
 # Run with shelm/generations.py (base paper's PSO in the same loop); not part of the Run 3 table.
 EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="pso")}
+# HLM-A: the preventive gate learned from Immune-KS's own decisions (agent_gate.py).
+# 1) log: early dispatch at every step, recording per step the gate features and whether Immune-KS moved;
+# 2) gate: early dispatch only when the learned gate says Immune-KS would move (or a line is overloaded).
+AGENT = {"Heart early dispatch, every step (agent log)": dict(kind="always", src="heart", early=True, memory=False,
+                                                              margin=M1, log=True),
+         "HLM-A preventive (learned from Immune-KS)": dict(kind="gate", src="heart", early=True, memory=False, margin=M1)}
+GATE_FEATS = ("shelm_margin", "heart_margin", "n_shelm", "n_heart", "overloaded", "offset_share", "holding",
+              "load_max")
+
+
+def gate_features(S_s, th_s, S_h, th_h, seen_l, delta, want, load, pmax_sum):
+    """System-level features the gate sees at a step: HLM and forecast alarm margins, the agent's own state
+    (offset in place, target held) and the worst loading now."""
+    return np.array([np.max(S_s - th_s), np.max(S_h - th_h), np.sum(S_s > th_s), np.sum(S_h > th_h),
+                     float(seen_l.any()), np.abs(delta).sum() / pmax_sum, float(want is not None), np.max(load)])
+
+
+def load_gate(case_name):
+    import json
+    p = os.path.join(cdir(case_name), "agent_gate.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
 MAIN = "SHELM early dispatch"
 SCORES = os.environ.get("SHELM_SCORES", "v3_scores")   # v3recal_scores: thresholds recalibrated on real load
 
 
 def run_seed(args):
     case_name, seed, policy, ramp = args
-    cfg = {**POLICIES, **EXTRA}[policy]
+    cfg = {**POLICIES, **EXTRA, **AGENT}[policy]
     case, coeffs, _ = grid_case(case_name)
     rating = ratings(case_name)
     sim = simulate(BodyConfig(seed=seed, days=DAYS, case=case_name), verbose=False)
@@ -112,6 +135,8 @@ def run_seed(args):
     over_E, n_over, d_cost, moved = 0.0, 0, 0.0, 0.0
     n_set, n_rej = 0, 0
     kal = LoadKalmanTracker(n_bus=Pd.shape[1]) if cfg and cfg.get("kind") == "kalman" else None
+    gate = load_gate(case_name) if cfg and cfg.get("kind") == "gate" else None
+    logF, logY, n_gate = [], [], 0
     err, kprev = 0.03 * Pd[0], None
     for t in range(T - 1):
         fc.observe(t, Pd, Qd)
@@ -176,13 +201,24 @@ def run_seed(args):
                 offs.append(None if x is None else x - ref)
             want = ready(offs)
             continue
+        fx = None
+        if cfg["kind"] in ("always", "gate"):
+            fx = gate_features(src["shelm"][0][t], src["shelm"][1], src["heart"][0][t], src["heart"][1], seen_l,
+                               delta, want, f_ed / rating, pmax.sum())
         if cfg["kind"] == "always":
             alarm_l = np.ones_like(seen_l)
+        elif cfg["kind"] == "gate":
+            z = (fx - np.array(gate["mu"])) / np.array(gate["sd"])
+            fire = float(z @ np.array(gate["w"]) + gate["b"]) > gate["thr"]
+            n_gate += fire
+            alarm_l = np.ones_like(seen_l) if (fire or seen_l.any()) else np.zeros_like(seen_l)
         else:
             S, th = src[cfg["src"]]
             alarm_l = (S[t] > th) | seen_l
         if not alarm_l.any():
             want = None
+            if cfg.get("log"):
+                logF.append(fx); logY.append(0.0)
             continue
         offs = []
         for h in (range(1, H + 1) if cfg["early"] else [1]):
@@ -198,12 +234,18 @@ def run_seed(args):
             n_set += x is not None
             n_rej += x is None
         want = ready(offs)
+        if cfg.get("log"):
+            logF.append(fx); logY.append(0.0 if want is None else float(np.abs(want).sum()))
+    if cfg and cfg.get("log"):
+        np.savez_compressed(os.path.join(cdir(case_name), f"agentlog_seed{seed}.npz"), F=np.array(logF),
+                            moved=np.array(logY), names=np.array(GATE_FEATS))
     d = WINDOW_DAYS
     return dict(case=case_name, seed=seed, policy=policy, ramp=ramp, overload_MWh=over_E,
                 overload_line_steps=n_over, extra_cost=d_cost, presentations_per_day=act.calls / d,
                 ramp_MW_per_day=moved / d, memory_hits_per_day=mem.n["memory"] / d,
                 tolerance_per_day=mem.n["tolerance"] / d,
-                targets_per_day=n_set / d, rejected_per_day=n_rej / d)
+                targets_per_day=n_set / d, rejected_per_day=n_rej / d,
+                **({"gate_fires_per_day": n_gate / d} if cfg and cfg.get("kind") == "gate" else {}))
 
 
 CACHE = os.path.join(RES, "run3_cache")
@@ -223,8 +265,11 @@ def run_cached(job):
     return r
 
 
+ONLY = tuple(x for x in os.environ.get("CL3_EXTRA", "").split(";") if x)   # EXTRA policies to add
+
+
 def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
-    pols = [p for p in POLICIES if p not in skip]
+    pols = [p for p in POLICIES if p not in skip] + [p for p in AGENT if p in ONLY]
     jobs = [(case_name, s, p, ramp) for s in seeds for p in pols]
     t0 = time.time()
     with Pool(procs) as pool:
@@ -232,7 +277,8 @@ def main(case_name, seeds, ramp, procs=4, tag="", skip=()):
     os.makedirs(RES, exist_ok=True)
     out = os.path.join(RES, f"closed_loop_run3_{case_name}{tag}")
     with open(out + ".csv", "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+        keys = list(dict.fromkeys(k for r in rows for k in r))
+        w = csv.DictWriter(fh, fieldnames=keys); w.writeheader(); w.writerows(rows)
     from scipy.stats import wilcoxon
     col = lambda p, k: np.array([r[k] for r in rows if r["policy"] == p], float)
     base = col("ED only", "overload_MWh").mean()
