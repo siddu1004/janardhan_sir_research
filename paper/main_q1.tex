@@ -900,7 +900,7 @@ This paper presented Immune-KS, a congestion manager modelled on the immune resp
 \section{Reproducibility Commands}
 \label{app:repro}
 
-All code, test cases, and benchmark scripts are in \texttt{immune\_k\_congestion/} of \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}. The commands below reproduce every table and figure; Table~\ref{tab:runtimes} gives their runtimes.
+All code, test cases, and benchmark scripts are in \texttt{immune\_k\_congestion/} of \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, commit \texttt{d9884382d810d97dabdaa871351c914143661ded}. The commands below reproduce every table and figure; Table~\ref{tab:runtimes} gives their runtimes.
 \begin{verbatim}
 pip install -r requirements.txt
 cd immune_k_congestion
@@ -1018,7 +1018,7 @@ Table~\ref{tab:tests} documents all 14 unit and integration tests implemented in
 \end{table}
 
 \section*{Data and Code Availability}
-All code, case data and result files are public at \url{https://github.com/siddu1004/janardhan_sir_research} (branch \texttt{paper-1}, commit \texttt{fae01ea61851e6e9c9195a522d8bf410fa20aef1}, which fixes the exact code and results of this version). The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
+All code, case data and result files are public at \url{https://github.com/siddu1004/janardhan_sir_research} (branch \texttt{paper-1}, commit \texttt{d9884382d810d97dabdaa871351c914143661ded}, which fixes the exact code and results of this version). The real load series is the England and Wales half-hourly demand of Taylor~\cite{taylor2003demand}, distributed with the \texttt{pmdarima} package. All other load trajectories and the wind series are synthetic.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies in the Writing Process}
 During this work the authors used generative AI tools: Anthropic's Claude, through the Claude chat interface and the Claude Code agent (version 2.1), and the coding assistants Google Antigravity and GitHub Copilot, all accessed in 2026. They were used to draft, write and debug experiment code (including \texttt{baseline\_acopf.py}, \texttt{ablation.py}, \texttt{q1\_extras.py} and \texttt{q1\_dynamic.py}), run the benchmark scripts, and draft and revise parts of the text. The authors reviewed and verified all code, results and text, and take full responsibility for the content of this paper.
