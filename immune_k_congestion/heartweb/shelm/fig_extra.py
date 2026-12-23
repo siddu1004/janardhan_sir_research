@@ -58,11 +58,12 @@ HA = "HLM-A preventive + memory (learned from Immune-KS)"
 Q = [("SHELM early dispatch + memory", "Paper 2: full"), ("SHELM early dispatch", "HLM early"),
      ("Heart early dispatch", "Heart early"), ("Kalman point early dispatch (no learner, no alarm)", "Kalman early"),
      ("Reactive Immune-KS (1% margin)", "Paper 1: reactive")]
+from heartweb.shelm.hlma_stats import load_case
 avail = []
 for c, cname in CASES:
-    fs = [f"{R}/closed_loop_run3_case{c}_agent_{r}.csv" for r in ("410-419", "450-469")]
-    if all(os.path.exists(f) for f in fs): avail.append((c, cname, pd.concat(map(pd.read_csv, fs))))
-fig, axs = plt.subplots(1, len(avail), figsize=(2.45 * len(avail), 2.3))
+    d = load_case(c)
+    if d is not None and HA in set(d.policy): avail.append((c, cname, d))
+fig, axs = plt.subplots(1, len(avail), figsize=(7.16 if len(avail) == 3 else 2.45 * len(avail), 2.3))
 axs = np.atleast_1d(axs)
 for ax, (c, cname, d) in zip(axs, avail):
     s = d.pivot_table(index="seed", columns="policy", values="overload_MWh")
