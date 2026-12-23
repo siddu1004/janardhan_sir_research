@@ -26,13 +26,13 @@
 \citation{otomega2007mpc,almassalkhi2015mpc,lorca2015multi,gu2017lookahead}
 \citation{einstein1905}
 \citation{podlubny1999}
-\citation{dietterich1997mil}
 \@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
 \@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}}{2}{figure.1}\protected@file@percent }
 \newlabel{fig:arch}{{1}{2}{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$}{figure.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {III}System}{2}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Heart: physics forecast}{2}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Lymph node: HLM}{2}{subsection.3.2}\protected@file@percent }
+\citation{dietterich1997mil}
 \citation{siddardh2026immuneks}
 \citation{friedman2001gbm}
 \citation{zimmerman2011matpower,lincoln_pypower}
@@ -59,18 +59,18 @@
 \newlabel{sec:v4}{{\mbox  {V-B}}{4}{HLM v4: adding gradient-boosted trees}{subsection.5.2}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}}{5}{table.2}\protected@file@percent }
 \newlabel{tab:v4}{{II}{5}{HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc)}{table.2}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429). Shares are pooled over all onsets (3297 on 30-bus), whereas Table~\ref {tab:pred} averages per seed, so ``primed in time'' differs slightly from the recall there.}}{5}{table.3}\protected@file@percent }
-\newlabel{tab:prime}{{III}{5}{Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429). Shares are pooled over all onsets (3297 on 30-bus), whereas Table~\ref {tab:pred} averages per seed, so ``primed in time'' differs slightly from the recall there}{table.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Priming the bone marrow}{5}{subsection.5.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Closed loop}{5}{subsection.5.4}\protected@file@percent }
 \newlabel{sec:cl}{{\mbox  {V-D}}{5}{Closed loop}{subsection.5.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429). Shares are pooled over all onsets (3297 on 30-bus), whereas Table~\ref {tab:pred} averages per seed, so ``primed in time'' differs slightly from the recall there.}}{5}{table.3}\protected@file@percent }
+\newlabel{tab:prime}{{III}{5}{Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429). Shares are pooled over all onsets (3297 on 30-bus), whereas Table~\ref {tab:pred} averages per seed, so ``primed in time'' differs slightly from the recall there}{table.3}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal).}}{5}{table.4}\protected@file@percent }
 \newlabel{tab:sev}{{IV}{5}{Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal)}{table.4}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}}{5}{figure.5}\protected@file@percent }
-\newlabel{fig:prime}{{5}{5}{Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95}{figure.5}{}}
 \citation{siddardh2026immuneks}
 \@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref {sec:disc}).}}{6}{table.5}\protected@file@percent }
 \newlabel{tab:cl}{{V}{6}{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref {sec:disc})}{table.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}}{6}{figure.5}\protected@file@percent }
+\newlabel{fig:prime}{{5}{6}{Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95}{figure.5}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom).}}{6}{figure.6}\protected@file@percent }
 \newlabel{fig:cl}{{6}{6}{Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom)}{figure.6}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Early dispatch under ramp limits, and three generations}{6}{subsection.5.5}\protected@file@percent }
@@ -85,10 +85,10 @@
 \newlabel{sec:hlmares}{{\mbox  {V-F}}{8}{HLM-A in the closed loop}{subsection.5.6}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}}{8}{figure.8}\protected@file@percent }
 \newlabel{fig:gate}{{8}{8}{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act}{figure.8}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-G}}Real load profile}{8}{subsection.5.7}\protected@file@percent }
-\newlabel{sec:real}{{\mbox  {V-G}}{8}{Real load profile}{subsection.5.7}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}}{9}{figure.9}\protected@file@percent }
 \newlabel{fig:hlmaseeds}{{9}{9}{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text}{figure.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-G}}Real load profile}{9}{subsection.5.7}\protected@file@percent }
+\newlabel{sec:real}{{\mbox  {V-G}}{9}{Real load profile}{subsection.5.7}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{10}{section.6}\protected@file@percent }
 \newlabel{sec:disc}{{VI}{10}{Discussion and Limitations}{section.6}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{10}{section.7}\protected@file@percent }
@@ -131,6 +131,7 @@
 \bibcite{podlubny1999}{31}
 \bibcite{otomega2007mpc}{32}
 \bibcite{almassalkhi2015mpc}{33}
+\@writefile{toc}{\contentsline {section}{References}{12}{section*.3}\protected@file@percent }
 \bibcite{lorca2015multi}{34}
 \bibcite{gu2017lookahead}{35}
 \bibcite{zimmerman2011matpower}{36}
@@ -138,5 +139,4 @@
 \bibcite{wilcoxon1945}{38}
 \bibcite{holm1979}{39}
 \bibcite{taylor2003demand}{40}
-\@writefile{toc}{\contentsline {section}{References}{12}{section*.3}\protected@file@percent }
-\gdef \@abspage@last{12}
+\gdef \@abspage@last{13}
