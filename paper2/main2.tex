@@ -129,6 +129,9 @@ Each alarm forms an antigen: the lines at risk, outages and trips, and a 2\% loa
 \end{itemize}
 Only feasible cures are stored.
 
+\subsection{HLM-A: learning from the agents}\label{sec:hlma}
+HLM learns from load data which line will congest. What early dispatch needs is different: whether Immune-KS, if asked now, would move generators. HLM-A learns that from the agents themselves. On training seeds we run early dispatch with dendritic memory at \emph{every} step and log, per step, what the agents bring (whether a line is overloaded, the redispatch offset already in place, and whether dendritic memory answered the last solve from memory or by tolerance) together with the load data (HLM and Heart alarm margins and counts, the worst loading now, system load and its 1-h trend, time of day). The label is the agents' own decision: Immune-KS moved the offset by more than 1~MW. A logistic gate on these 13 standardized features is fitted on 15 training seeds, and its threshold is set on five calibration seeds to keep 95\% of Immune-KS's moves. In the closed loop, Immune-KS is asked (early dispatch over 15--60~min, with dendritic memory) only when the gate fires or a line is overloaded. The training and calibration seeds (400--409, 420--429) carry out-of-sample HLM scores and are disjoint from every test seed. A flag for ``target held'' was left out because it is almost always on under the every-step logging policy and would not transfer to the gated policy.
+
 \subsection{Intensity dimmer}
 The gate decides whether to act. The intensity $I=(s-\theta_\ell)/(1-\theta_\ell)$ of the strongest alarm decides how much: the dispatch applied is $\mathrm{ED}+\alpha(I)(\mathrm{remedy}-\mathrm{ED})$ with $\alpha=0.5+0.5I$. A congestion already seen counts as $I=1$.
 
