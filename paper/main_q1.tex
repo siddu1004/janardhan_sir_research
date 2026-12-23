@@ -198,63 +198,8 @@ Immune-KS couples a fast physics-exact congestion core (Stages~0--8) with a fore
 
 \begin{figure*}[!t]
 \centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[
-    node distance=0.55cm and 0.65cm,
-    box/.style={rectangle, rounded corners=3pt, draw=black!80, fill=blue!5, align=center, font=\footnotesize, minimum height=0.68cm, inner sep=4pt},
-    gate/.style={rectangle, rounded corners=3pt, draw=teal!80!black, fill=teal!8, align=center, font=\footnotesize\bfseries, minimum height=0.68cm, inner sep=4pt},
-    ai/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!8, align=center, font=\footnotesize, minimum height=0.68cm, inner sep=4pt},
-    mem/.style={cylinder, shape border rotate=90, aspect=0.22, draw=gray!80, fill=gray!10, align=center, font=\footnotesize, minimum height=0.72cm, inner sep=4pt},
-    arr/.style={-{Stealth[length=2mm]}, thick}
-]
-% Panel (a): Core Immune-KS stages
-\node[font=\footnotesize\bfseries, anchor=west] at (-0.4, 2.25) {(a) Immune-KS Core Optimization \& Healing Pipeline};
-\node[box] (mac) at (0.8, 1.4) {1. Macrophage\\(AC PF, $>$100\% / $\ge$85\%)};
-\node[box, right=0.5cm of mac] (mem) {2. CD4 Memory\\($\cos \ge 0.995$)};
-\node[box, right=0.5cm of mem] (dc) {3--4. Dendritic + Neutrophil\\(AC Jacobian + HiGHS LP / QP)};
-\node[gate, right=0.55cm of dc] (thy) {5. Thymus Gate\\(Full AC-NR Check)};
-\node[box, right=0.55cm of thy] (heal) {8. Tissue Healing\\($m_\ell = m_{\max} d_\ell$, 3 rds)};
-
-\node[box, below=0.6cm of dc, fill=purple!6, draw=purple!70] (swarm) {6. B-Cell Swarm\\(ACOR+DE+BLX, Queen Ant)};
-\node[box, right=0.55cm of swarm, fill=red!6, draw=red!70] (cd8) {7. CD8 Isolator\\(Min PF Load Shed)};
-
-\draw[arr] (mac) -- (mem);
-\draw[arr] (mem) -- (dc);
-\draw[arr] (dc) -- (thy);
-\draw[arr] (thy) -- (heal);
-\draw[arr] (dc.south) -- node[right, font=\scriptsize]{Non-smooth / Inf.} (swarm.north);
-\draw[arr] (swarm.east) -- (cd8.west);
-\draw[arr] (cd8.north) -- (thy.south east);
-\draw[arr] (swarm.north east) -- (thy.south west);
-
-% Divider
-\draw[dashed, gray] (-0.4, -0.35) -- (16.9, -0.35);
-
-% Panel (b): Anticipatory Executor (Stage 9)
-\node[font=\footnotesize\bfseries, anchor=west] at (-0.4, -0.65) {(b) Stage 9: Forecast-Driven Anticipatory Executor \& Non-Blocking Anomaly Adapter};
-
-\node[box] (sense) at (0.6, -1.6) {Sense Load\\($P_d^t, Q_d^t$, Outages)};
-\node[box, right=0.5cm of sense] (kal) {Kalman Forecast\\($\hat{P}_d^{t+h}$ + EMA Band)};
-\node[gate, right=0.55cm of kal, text width=3.5cm] (act) {Decision Rule\\PREEMPTIVE\_HEAL / CURE\_NOW};
-\node[gate, right=0.55cm of act] (thy2) {Thymus Gate\\(Feasible Now?)};
-\node[mem, right=0.55cm of thy2] (db) {SQLite\\Memory};
-
-\node[ai, below=0.65cm of kal] (anom) {Anomaly Detector\\(Jump, Spike, Topo, Distress)};
-\node[ai, right=0.65cm of anom] (adap) {Rule Adapter (Final)\\(Optional Non-Blocking LLM)};
-\node[ai, right=0.65cm of adap] (homeo) {Homeostasis\\(Decay after 3 Calm Steps)};
-
-\draw[arr] (sense) -- (kal);
-\draw[arr] (kal) -- (act);
-\draw[arr] (act) -- (thy2);
-\draw[arr] (thy2) -- (db);
-\draw[arr] (sense.south) |- (anom.west);
-\draw[arr] (anom) -- (adap);
-\draw[arr] (adap) -- (homeo);
-\draw[arr] (homeo.north) |- node[pos=0.25, right, font=\scriptsize]{Next Step ($t+1$)} (kal.south east);
-
-\end{tikzpicture}%
-}
-\caption{Two-level Immune-KS architecture: (a) deterministic physics-exact congestion cure and selective tissue-damage healing (Stages~0--8); (b) real-time closed-loop anticipatory executor combining Kalman load-ramp forecasting, error-band envelope protection, and non-blocking anomaly adaptation with homeostatic reset. The optional \texttt{HOLD} decision is off by default and not shown.}
+\includegraphics[width=\textwidth]{immune_ks_flowchart.pdf}
+\caption{Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt{HOLD} branch (dashed) is off by default.}
 \label{fig:architecture}
 \end{figure*}
 
