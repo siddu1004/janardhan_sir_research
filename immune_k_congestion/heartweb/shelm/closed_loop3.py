@@ -61,18 +61,24 @@ EXTRA = {"PSO reactive (1% margin)": dict(kind="reactive", margin=M1, solver="ps
 # HLM-A: the preventive gate learned from Immune-KS's own decisions (agent_gate.py).
 # 1) log: early dispatch at every step, recording per step the gate features and whether Immune-KS moved;
 # 2) gate: early dispatch only when the learned gate says Immune-KS would move (or a line is overloaded).
-AGENT = {"Heart early dispatch, every step (agent log)": dict(kind="always", src="heart", early=True, memory=False,
-                                                              margin=M1, log=True),
-         "HLM-A preventive (learned from Immune-KS)": dict(kind="gate", src="heart", early=True, memory=False, margin=M1)}
-GATE_FEATS = ("shelm_margin", "heart_margin", "n_shelm", "n_heart", "overloaded", "offset_share", "holding",
-              "load_max")
+LOGP = "Early dispatch + memory, every step (agent log)"
+GATEP = "HLM-A preventive + memory (learned from Immune-KS)"
+AGENT = {LOGP: dict(kind="always", src="heart", early=True, memory=True, margin=M1, log=True),
+         GATEP: dict(kind="gate", src="heart", early=True, memory=True, margin=M1)}
+GATE_FEATS = (  # load data and HLM (trained on load data)
+              "shelm_margin", "heart_margin", "n_shelm", "n_heart", "load_max", "sys_load", "load_trend_1h",
+              "tod_sin", "tod_cos",
+              # what the dendritic agents bring: Immune-KS's own state and its memory's last answer
+              # (a "target held" flag is ~1 under the every-step logging policy, so it is left out: off-policy)
+              "overloaded", "offset_share", "memory_hit", "tolerance_hit")
 
 
-def gate_features(S_s, th_s, S_h, th_h, seen_l, delta, want, load, pmax_sum):
-    """System-level features the gate sees at a step: HLM and forecast alarm margins, the agent's own state
-    (offset in place, target held) and the worst loading now."""
-    return np.array([np.max(S_s - th_s), np.max(S_h - th_h), np.sum(S_s > th_s), np.sum(S_h > th_h),
-                     float(seen_l.any()), np.abs(delta).sum() / pmax_sum, float(want is not None), np.max(load)])
+def gate_features(S_s, th_s, S_h, th_h, seen_l, delta, want, load, pmax_sum, sys_load, trend, t, since, mhit, thit):
+    """System-level features the gate sees at a step (all causal)."""
+    ang = 2 * np.pi * (t % STEPS_PER_DAY) / STEPS_PER_DAY
+    return np.array([np.max(S_s - th_s), np.max(S_h - th_h), np.sum(S_s > th_s), np.sum(S_h > th_h), np.max(load),
+                     sys_load, trend, np.sin(ang), np.cos(ang),
+                     float(seen_l.any()), np.abs(delta).sum() / pmax_sum, mhit, thit])
 
 
 def load_gate(case_name):
@@ -137,6 +143,8 @@ def run_seed(args):
     kal = LoadKalmanTracker(n_bus=Pd.shape[1]) if cfg and cfg.get("kind") == "kalman" else None
     gate = load_gate(case_name) if cfg and cfg.get("kind") == "gate" else None
     logF, logY, n_gate = [], [], 0
+    since, mprev, tprev = 16, 0, 0
+    peak = np.quantile(Pd[:w0].sum(1), 0.95) if w0 > 0 else Pd.sum(1).max()
     err, kprev = 0.03 * Pd[0], None
     for t in range(T - 1):
         fc.observe(t, Pd, Qd)
@@ -203,8 +211,14 @@ def run_seed(args):
             continue
         fx = None
         if cfg["kind"] in ("always", "gate"):
+            since = 0 if want is not None else since + 1
+            mh, th_ = mem.n["memory"] - mprev, mem.n["tolerance"] - tprev
+            mprev, tprev = mem.n["memory"], mem.n["tolerance"]
+            sl = Pd[t].sum()
             fx = gate_features(src["shelm"][0][t], src["shelm"][1], src["heart"][0][t], src["heart"][1], seen_l,
-                               delta, want, f_ed / rating, pmax.sum())
+                               delta, want, f_ed / rating, pmax.sum(), sl / peak,
+                               (fc.predict(t, Pd, Qd, H).sum() - sl) / max(sl, 1e-9), t, since,
+                               float(mh > 0), float(th_ > 0))
         if cfg["kind"] == "always":
             alarm_l = np.ones_like(seen_l)
         elif cfg["kind"] == "gate":
