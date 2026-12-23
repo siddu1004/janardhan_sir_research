@@ -12,7 +12,7 @@ ST = {
  "dec":   F + "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#fff2cc;strokeColor=#b8860b;spacing=0;spacingLeft=26;spacingRight=26;spacingTop=12;spacingBottom=12;",
  "decopt":F + "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#ffffff;strokeColor=#888888;dashed=1;fontColor=#555555;spacing=0;spacingLeft=26;spacingRight=26;spacingTop=12;spacingBottom=12;",
  "procopt":F + "rounded=0;spacing=6;fillColor=#ffffff;strokeColor=#888888;dashed=1;fontColor=#555555;",
- "store": F + "shape=cylinder;boundedLbl=1;backgroundOutline=1;size=8;fillColor=#eeeeee;strokeColor=#555555;",
+ "store": F + "shape=cylinder;boundedLbl=1;backgroundOutline=1;size=10;spacingTop=12;fillColor=#eeeeee;strokeColor=#555555;",
  "conn":  F + "shape=ellipse;perimeter=ellipsePerimeter;fillColor=#ffffff;strokeColor=#333333;fontStyle=1;",
  "title": "text;fontColor=#000000;fillColor=none;strokeColor=none;fontFamily=Times New Roman;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;html=1;",
  "note":  "text;fillColor=none;strokeColor=none;fontFamily=Times New Roman;fontSize=13;fontStyle=2;align=left;verticalAlign=middle;html=1;fontColor=#555555;",
@@ -50,7 +50,7 @@ L = lambda c: X0 + c * CW            # left edge
 
 # ---------------- (a) core cure, Stages 0-8 ----------------
 text("title", X0, 0, "(a) Immune-KS core: congestion cure and healing (Stages 0–8), called once per dispatch request")
-y1, y15, y2, y3 = 90, 200, 310, 424
+y1, y15, y2, y3 = 90, 200, 310, 446
 s  = node("term", 0, y1, "<b>Start</b><br>load <i>P<sub>d</sub></i>, <i>Q<sub>d</sub></i>,<br>outages, setpoint")
 p0 = node("proc", 1, y1, "<b>Stage 0</b><br>AC power flow at<br>current setpoint")
 d0 = node("dec",  2, y1, "All limits<br>met?")
@@ -63,8 +63,8 @@ ca = node("conn", 5, y15 - 4, "A")
 p3 = node("proc", 6, y1, "<b>Stage 3</b><br>exact sensitivities<br>from NR Jacobian")
 p4 = node("proc", 6, y2, "<b>Stage 4</b><br>HiGHS LP, then<br>trust-region QP")
 d3 = node("dec",  5, y2, "<b>Stage 5</b><br>full AC check<br>passes?")
-p8 = node("proc", 4, y2, "<b>Stage 8</b><br><i>m<sub>ℓ</sub></i> = <i>m</i><sub>max</sub><i>d<sub>ℓ</sub></i>; re-solve<br>for up to 3 rounds", h=74)
-st = node("store",3, y2, "Store verified cure", h=56)
+st = node("store",4, y2, "Store cure<br>(no shedding)", h=74)
+p8 = node("proc", 3, y2, "<b>Stage 8</b><br>margins <i>m<sub>ℓ</sub></i> = <i>m</i><sub>max</sub><i>d<sub>ℓ</sub></i><br>fast re-solve, ≤3 rounds,<br>backoff ×1, ×0.5, ×0.25", h=92)
 e1 = node("term", 2, y2, "<b>End</b><br>return dispatch")
 p6 = node("proc", 5, y3, "<b>Stage 6</b><br>swarm search<br>(ACO<sub>R</sub>, DE, BLX)")
 ca2= node("conn", 6, y3, "A")
@@ -75,13 +75,13 @@ edge(d1, d2, "No"); edge(d1, wm, "Yes", v=True)
 edge(wm, p4, pts=[(cx(6) - 40, y15 + 22)], ex=1, ey=0.92, nx=0.19, ny=0)
 edge(d2, p3, "No"); edge(d2, ca, "Yes", v=True)
 edge(ca2, p6)
-edge(p3, p4); edge(p4, d3); edge(d3, p8, "Yes"); edge(d3, p6, "No", v=True)
-edge(p8, st); edge(st, e1)
-edge(p6, d4); edge(d4, p8, "Yes", v=True); edge(d4, p7, "No")
-edge(p7, p8, "verified", pts=[(cx(3), y3 - 52), (cx(4) - 34, y3 - 52)], ex=0.5, ey=0, nx=0.23, ny=1)
+edge(p3, p4); edge(p4, d3); edge(d3, st, "Yes"); edge(d3, p6, "No", v=True)
+edge(st, p8); edge(p8, e1)
+edge(p6, d4); edge(d4, st, "Yes", v=True); edge(d4, p7, "No")
+edge(p7, p8, "shed: not stored", ex=0.5, ey=0, nx=0.5, ny=1)
 
 # ---------------- (b) per-step executor, Stage 9 ----------------
-Y = 512
+Y = 534
 text("line", 0, 0, "")
 cells.pop()
 i = nid(); cells.append(f'<mxCell id="{i}" style="{ST["line"]}" edge="1" parent="1"><mxGeometry relative="1" as="geometry">'

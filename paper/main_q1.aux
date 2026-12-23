@@ -112,8 +112,8 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}Tissue-Damage Healing (Stage 8)}{5}{subsection.5.2}\protected@file@percent }
 \newlabel{subsec:healing}{{\mbox  {V-B}}{5}{Tissue-Damage Healing (Stage 8)}{subsection.5.2}{}}
 \citation{kalman1960}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt  {HOLD} branch (dashed) is off by default.}}{6}{figure.1}\protected@file@percent }
-\newlabel{fig:architecture}{{1}{6}{Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt {HOLD} branch (dashed) is off by default}{figure.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. Only cures that need no load shedding are stored. Stage~8 re-solves on the fast path only (no swarm, no shedding) and keeps the unhealed cure if no backed-off margin can be met without shedding. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt  {HOLD} branch (dashed) is off by default.}}{6}{figure.1}\protected@file@percent }
+\newlabel{fig:architecture}{{1}{6}{Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. Only cures that need no load shedding are stored. Stage~8 re-solves on the fast path only (no swarm, no shedding) and keeps the unhealed cure if no backed-off margin can be met without shedding. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt {HOLD} branch (dashed) is off by default}{figure.1}{}}
 \newlabel{eq:stress}{{13}{6}{Tissue-Damage Healing (Stage 8)}{equation.5.13}{}}
 \newlabel{eq:fragility}{{14}{6}{Tissue-Damage Healing (Stage 8)}{equation.5.14}{}}
 \newlabel{eq:history}{{15}{6}{Tissue-Damage Healing (Stage 8)}{equation.5.15}{}}
@@ -139,36 +139,36 @@
 \citation{varghese2025}
 \citation{varghese2025}
 \citation{varghese2025}
+\citation{varghese2025}
+\citation{varghese2025}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VI-E}}Verification and Fairness Controls}{8}{subsection.6.5}\protected@file@percent }
 \newlabel{subsec:verification}{{\mbox  {VI-E}}{8}{Verification and Fairness Controls}{subsection.6.5}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Base-case IEEE 30-bus AC Newton-Raphson power-flow verification matching Varghese et al.~\cite  {varghese2025} (Fig.~3a): branch loading before re-dispatch (top/left) showing line~15 (12--13) congested at 37.00~MW (ATC = $-7.00$~MW).}}{8}{figure.2}\protected@file@percent }
-\newlabel{fig:fig3}{{2}{8}{Base-case IEEE 30-bus AC Newton-Raphson power-flow verification matching Varghese et al.~\cite {varghese2025} (Fig.~3a): branch loading before re-dispatch (top/left) showing line~15 (12--13) congested at 37.00~MW (ATC = $-7.00$~MW)}{figure.2}{}}
-\citation{varghese2025}
-\citation{varghese2025}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Results}{8}{section.7}\protected@file@percent }
+\newlabel{sec:results}{{VII}{8}{Results}{section.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Case 1: IEEE 30-Bus Base Paper Head-to-Head}{8}{subsection.7.1}\protected@file@percent }
+\newlabel{subsec:res_case1}{{\mbox  {VII-A}}{8}{Case 1: IEEE 30-Bus Base Paper Head-to-Head}{subsection.7.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Base-case IEEE 30-bus AC Newton-Raphson power-flow verification matching Varghese et al.~\cite  {varghese2025} (Fig.~3a): branch loading before re-dispatch (top/left) showing line~15 (12--13) congested at 37.00~MW (ATC = $-7.00$~MW).}}{9}{figure.2}\protected@file@percent }
+\newlabel{fig:fig3}{{2}{9}{Base-case IEEE 30-bus AC Newton-Raphson power-flow verification matching Varghese et al.~\cite {varghese2025} (Fig.~3a): branch loading before re-dispatch (top/left) showing line~15 (12--13) congested at 37.00~MW (ATC = $-7.00$~MW)}{figure.2}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Case 1 (IEEE 30-Bus, 30 Seeds): Static Re-Dispatch Comparison (Median Times From the Clean Serial Benchmark; Published-PSO Rows Share the PSO Algorithm and Are Not Re-Timed)}}{9}{table.5}\protected@file@percent }
 \newlabel{tab:case1_static}{{V}{9}{Case 1 (IEEE 30-Bus, 30 Seeds): Static Re-Dispatch Comparison (Median Times From the Clean Serial Benchmark; Published-PSO Rows Share the PSO Algorithm and Are Not Re-Timed)}{table.5}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Case 1 Seed-0 Dispatch (MW) and Line-15 Metrics Under True AC Physics}}{9}{table.6}\protected@file@percent }
 \newlabel{tab:case1_seed0}{{VI}{9}{Case 1 Seed-0 Dispatch (MW) and Line-15 Metrics Under True AC Physics}{table.6}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {VII}{\ignorespaces Case 1 Varying Load (10 Seeds Each; PSO 150 Iterations, Both 10/10 Feasible). Gap Is Relative to AC-OPF (Fixed V); PSO Times Are From Parallel Runs and Indicative Only}}{9}{table.7}\protected@file@percent }
 \newlabel{tab:case1_load}{{VII}{9}{Case 1 Varying Load (10 Seeds Each; PSO 150 Iterations, Both 10/10 Feasible). Gap Is Relative to AC-OPF (Fixed V); PSO Times Are From Parallel Runs and Indicative Only}{table.7}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {VII}Results}{9}{section.7}\protected@file@percent }
-\newlabel{sec:results}{{VII}{9}{Results}{section.7}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-A}}Case 1: IEEE 30-Bus Base Paper Head-to-Head}{9}{subsection.7.1}\protected@file@percent }
-\newlabel{subsec:res_case1}{{\mbox  {VII-A}}{9}{Case 1: IEEE 30-Bus Base Paper Head-to-Head}{subsection.7.1}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {VIII}{\ignorespaces Case 2 (IEEE 57-Bus, 140~MW Limit, 10 Seeds): Static Re-Dispatch}}{9}{table.8}\protected@file@percent }
 \newlabel{tab:case2_static}{{VIII}{9}{Case 2 (IEEE 57-Bus, 140~MW Limit, 10 Seeds): Static Re-Dispatch}{table.8}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {IX}{\ignorespaces Case 2 Varying Load (3 Seeds for 0.95$\times $/1.05$\times $; 10 Seeds for 1.00$\times $). Times From the Load-Sweep Run, PSO in Parallel Processes; Clean Serial Times Are in Table~\ref {tab:case2_static}}}{9}{table.9}\protected@file@percent }
 \newlabel{tab:case2_load}{{IX}{9}{Case 2 Varying Load (3 Seeds for 0.95$\times $/1.05$\times $; 10 Seeds for 1.00$\times $). Times From the Load-Sweep Run, PSO in Parallel Processes; Clean Serial Times Are in Table~\ref {tab:case2_static}}{table.9}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-B}}Case 2: IEEE 57-Bus Multi-Line Congestion}{9}{subsection.7.2}\protected@file@percent }
 \newlabel{subsec:res_case2}{{\mbox  {VII-B}}{9}{Case 2: IEEE 57-Bus Multi-Line Congestion}{subsection.7.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Tissue-Damage Healing}{9}{subsection.7.3}\protected@file@percent }
-\newlabel{subsec:res_healing}{{\mbox  {VII-C}}{9}{Tissue-Damage Healing}{subsection.7.3}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Case 1 (IEEE 30-bus, 30 seeds) comparison against Varghese et al.~\cite  {varghese2025}: (a) bidirectional line flows $\max (|P_f|, |P_t|)$ before vs.\ after Immune-KS relative to the 30~MW limit; (b) generation cost over 30 seeds comparing paper claimed objective, true AC check of paper PSO, corrected PSO, and Immune-KS with feasibility counts; (c) computational effort in AC load flows and wall-clock time (log scale).}}{10}{figure.3}\protected@file@percent }
 \newlabel{fig:paper_headtohead}{{3}{10}{Case 1 (IEEE 30-bus, 30 seeds) comparison against Varghese et al.~\cite {varghese2025}: (a) bidirectional line flows $\max (|P_f|, |P_t|)$ before vs.\ after Immune-KS relative to the 30~MW limit; (b) generation cost over 30 seeds comparing paper claimed objective, true AC check of paper PSO, corrected PSO, and Immune-KS with feasibility counts; (c) computational effort in AC load flows and wall-clock time (log scale)}{figure.3}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Case 2 (IEEE 57-bus, 140~MW uniform limit, 10 seeds): (a) line flows before vs.\ after Immune-KS showing simultaneous relief of lines 8--9 (127\%) and 1--15 (106\%); (b) wall-clock solve time (log scale) annotated with cost, feasibility counts, and AC load flows.}}{10}{figure.4}\protected@file@percent }
 \newlabel{fig:case2}{{4}{10}{Case 2 (IEEE 57-bus, 140~MW uniform limit, 10 seeds): (a) line flows before vs.\ after Immune-KS showing simultaneous relief of lines 8--9 (127\%) and 1--15 (106\%); (b) wall-clock solve time (log scale) annotated with cost, feasibility counts, and AC load flows}{figure.4}{}}
 \@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Resilience to subsequent +5\% and +10\% load growth versus extra dispatch cost for targeted tissue-damage healing and uniform line-margin tightening.}}{10}{figure.5}\protected@file@percent }
 \newlabel{fig:healing}{{5}{10}{Resilience to subsequent +5\% and +10\% load growth versus extra dispatch cost for targeted tissue-damage healing and uniform line-margin tightening}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-C}}Tissue-Damage Healing}{10}{subsection.7.3}\protected@file@percent }
+\newlabel{subsec:res_healing}{{\mbox  {VII-C}}{10}{Tissue-Damage Healing}{subsection.7.3}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {X}{\ignorespaces Tissue-Damage Healing vs.\ Uniform Safety Margins on IEEE 30-Bus (Case 1)}}{10}{table.10}\protected@file@percent }
 \newlabel{tab:healing}{{X}{10}{Tissue-Damage Healing vs.\ Uniform Safety Margins on IEEE 30-Bus (Case 1)}{table.10}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VII-D}}Dynamic Multi-Seed Anticipatory Study}{10}{subsection.7.4}\protected@file@percent }
@@ -216,6 +216,7 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-A}}Why Exact Sensitivities Beat Random Search}{16}{subsection.8.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-B}}What Drives Dynamic Performance}{16}{subsection.8.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-C}}The Economic Cost of Foresight}{16}{subsection.8.3}\protected@file@percent }
+\newlabel{subsec:cost}{{\mbox  {VIII-C}}{16}{The Economic Cost of Foresight}{subsection.8.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {VIII-D}}Why the Deterministic Rule Adapter Outperforms the LLM Ablation}{16}{subsection.8.4}\protected@file@percent }
 \newlabel{subsec:llm}{{\mbox  {VIII-D}}{16}{Why the Deterministic Rule Adapter Outperforms the LLM Ablation}{subsection.8.4}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {IX}Limitations and Future Work}{16}{section.9}\protected@file@percent }
@@ -228,12 +229,12 @@
 \citation{taylor2003demand}
 \@writefile{lot}{\contentsline {table}{\numberline {XIX}{\ignorespaces Runtimes of the Reproduction Commands (Re-Run on a Fresh Copy of the Code, 4-Core Linux Cloud Container, Python 3.13; Every Re-Run Command Exited With Code 0)}}{18}{table.19}\protected@file@percent }
 \newlabel{tab:runtimes}{{XIX}{18}{Runtimes of the Reproduction Commands (Re-Run on a Fresh Copy of the Code, 4-Core Linux Cloud Container, Python 3.13; Every Re-Run Command Exited With Code 0)}{table.19}{}}
-\@writefile{toc}{\contentsline {section}{Appendix\nobreakspace  B: Key Framework Parameters}{18}{section*.2}\protected@file@percent }
-\newlabel{app:params}{{B}{18}{\appendixname \nobreakspace \thesectiondis \\* Key Framework Parameters}{section*.2}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {XX}{\ignorespaces Default Immune-KS Hyperparameters}}{18}{table.20}\protected@file@percent }
 \newlabel{tab:params}{{XX}{18}{Default Immune-KS Hyperparameters}{table.20}{}}
 \@writefile{lot}{\contentsline {table}{\numberline {XXI}{\ignorespaces Automated Unit and Integration Verification Matrix (\texttt  {test\_immune\_k\_suite.py}, 14/14 Pass)}}{18}{table.21}\protected@file@percent }
 \newlabel{tab:tests}{{XXI}{18}{Automated Unit and Integration Verification Matrix (\texttt {test\_immune\_k\_suite.py}, 14/14 Pass)}{table.21}{}}
+\@writefile{toc}{\contentsline {section}{Appendix\nobreakspace  B: Key Framework Parameters}{18}{section*.2}\protected@file@percent }
+\newlabel{app:params}{{B}{18}{\appendixname \nobreakspace \thesectiondis \\* Key Framework Parameters}{section*.2}{}}
 \@writefile{toc}{\contentsline {section}{Appendix\nobreakspace  C: Automated Verification Suite Summary}{18}{section*.3}\protected@file@percent }
 \newlabel{app:tests}{{C}{18}{\appendixname \nobreakspace \thesectiondis \\* Automated Verification Suite Summary}{section*.3}{}}
 \bibstyle{IEEEtran}
@@ -274,9 +275,9 @@
 \bibcite{huang2023lfm}{34}
 \bibcite{majumder2024llm}{35}
 \bibcite{derrac2011tutorial}{36}
+\@writefile{toc}{\contentsline {section}{References}{19}{section*.6}\protected@file@percent }
 \bibcite{wilcoxon1945}{37}
 \bibcite{lincoln_pypower}{38}
 \bibcite{taylor2003demand}{39}
 \bibcite{siddardh2026hlm}{40}
-\@writefile{toc}{\contentsline {section}{References}{19}{section*.6}\protected@file@percent }
 \gdef \@abspage@last{20}

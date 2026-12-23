@@ -194,12 +194,12 @@ where $V_{\min}$--$V_{\max}$ is 0.94--1.06~pu on the IEEE 30-bus case and 0.93--
 \section{The Immune-KS Framework}
 \label{sec:method}
 
-Immune-KS couples a fast physics-exact congestion core (Stages~0--8) with a forecast-driven real-time anticipatory loop (Stage~9). Fig.~\ref{fig:architecture} illustrates the per-step anticipatory workflow and internal core stages, and Table~\ref{tab:biology_map} maps each stage name to its mathematical component. The analogy only names the stages.
+Immune-KS couples a fast physics-exact congestion core (Stages~0--8) with a forecast-driven real-time anticipatory loop (Stage~9). Fig.~\ref{fig:architecture} gives the flowchart of the core (a) and of the executor (b), and Table~\ref{tab:biology_map} maps each stage name to its mathematical component. The analogy only names the stages.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{immune_ks_flowchart.pdf}
-\caption{Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt{HOLD} branch (dashed) is off by default.}
+\caption{Immune-KS as a flowchart. (a) The congestion core, Stages~0--8, called once per dispatch request: terminators mark start and end, rectangles are processing steps, diamonds are decisions, the cylinder is the memory store, and connector~A joins the non-smooth branch to the swarm. Only cures that need no load shedding are stored. Stage~8 re-solves on the fast path only (no swarm, no shedding) and keeps the unhealed cure if no backed-off margin can be met without shedding. (b) The Stage~9 executor run at every dispatch step; purple blocks call the core of panel~(a). The optional \texttt{HOLD} branch (dashed) is off by default.}
 \label{fig:architecture}
 \end{figure*}
 
@@ -857,7 +857,7 @@ Immune-KS does not optimize generator voltage set-points. Letting the AC-OPF als
 \subsection{What Drives Dynamic Performance}
 Reactive Immune-KS has about the same forward overload as reactive PSO (22.06~MW against 21.24~MW), even though it is about 40 times faster per step. Speed alone does not help: a dispatch optimized for the current load leaves the congested lines at exactly 100\%, so they overload as soon as the load rises. The ablation (Table~\ref{tab:ablation_dyn}) and the forecast-equipped PSO (Table~\ref{tab:forecast_pso}) show that the gain comes mainly from looking ahead: giving PSO the same forecast removes about half of its overload, and a PSO with forecast and a uniform margin is statistically indistinguishable from Immune-KS in overload. The contribution of Immune-KS in the dynamic setting is that it delivers this foresight at a step time of about 31~ms, roughly 20 times faster than the forecast PSO and about 7 times faster than a forecast-equipped SLP (Section~\ref{sec:q1extra}), with stress-weighted margins that move generators less than a uniform margin.
 
-\subsection{The Economic Cost of Foresight}
+\subsection{The Economic Cost of Foresight}\label{subsec:cost}
 Looking ahead has a price. The mean generation cost rises from \$833.07/hr for reactive Immune-KS to \$848.14/hr for the full executor, an increase of 1.8\%. For this, about 80\% of the overload between steps disappears, and the number of overloaded steps falls from 8.2 to 1.8 out of 14. A uniform 5\% margin buys a little more protection (3.04~MW) for another \$8.15/hr. Operators who prefer a different balance can change the margin budget $m_{\max}$ and the band multiplier $\sigma$.
 
 \emph{Relation to the companion paper.} The companion study~\cite{siddardh2026hlm} runs the same Kalman executor in a different loop: 15-min steps over a week, redispatch limited by generator ramp rates (0.5\%/min), a 1\% rating margin, a do-no-harm acceptance rule, and overload counted as energy over the week. Under those conditions the executor with the upward envelope used here had \emph{more} overload than reactive Immune-KS on the 30- and 57-bus systems, and with a point forecast it tied reactive Immune-KS. The 80\% reduction above therefore holds for the conditions of this test (a 15-step trajectory with a scripted ramp and spike, and units that reach any set-point within a step); it should not be read as a gain that survives generator ramp limits, where acting early on a good forecast matters more than the envelope.
@@ -884,6 +884,7 @@ The study has the following limitations:
     \item \emph{Post-hoc default:} The final method's no-hold default was adopted after the first ablation showed that holding raised overload. Both settings are reported, but the default was not fixed in advance.
     \item \emph{Power-flow count accounting:} Reported AC load-flow counts exclude the lightweight LP (HiGHS) and linearized QP solves inside Immune-KS; wall-clock time from the clean serial benchmark is the proper end-to-end speed metric.
     \item \emph{Cost of foresight and detector false positives:} Preemptive healing adds about 2\% fuel cost over reactive dispatch, and the simple threshold anomaly detector can raise false reverse \texttt{LOAD\_JUMP} events while the Kalman ramp estimate settles after a step jump.
+    \item \emph{Ramp limits:} The 80\% cut in forward overload assumes that units reach any set-point within one step. In the companion study's ramp-limited week (0.5\%/min, 15-min steps) the same executor had more overload than reactive Immune-KS on the 30- and 57-bus systems with the upward envelope, and only tied it with a point forecast (Section~\ref{subsec:cost}).
     \item \emph{LLM non-benefit:} The LLM adapter gave $p = 0.44$ against rules in a 10-seed run under the earlier configuration and is excluded from the core controller.
 \end{enumerate}
 
