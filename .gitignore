@@ -29,3 +29,5 @@ scratch/
 # IDE settings
 .vscode/
 .idea/
+immune_k_congestion/heartweb/shelm/cache/
+immune_k_congestion/heartweb/results/run3_cache/
