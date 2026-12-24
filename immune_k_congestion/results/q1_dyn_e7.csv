@@ -1,0 +1,901 @@
+tag,system,seed,profile,method,outage,fwd_over,cost,shed,ms
+default,30,100,synthetic,Immune-KS full,20,0.0,814.12,0.0,48.7
+default,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,26.4
+default,30,101,synthetic,Immune-KS full,30,7.846,838.26,0.0,32.7
+default,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,13.7
+default,30,102,synthetic,Immune-KS full,19,1.4657,826.8,0.0,34.4
+default,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,33.7
+default,30,103,synthetic,Immune-KS full,13,0.1152,815.13,0.0,47.3
+default,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,25.7
+default,30,104,synthetic,Immune-KS full,17,0.0,823.55,0.0,106.4
+default,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,22.1
+default,30,105,synthetic,Immune-KS full,35,0.0,812.29,0.0,80.7
+default,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,16.4
+default,30,106,synthetic,Immune-KS full,13,0.0,820.78,0.0,28.8
+default,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,14.7
+default,30,107,synthetic,Immune-KS full,29,5.5569,826.55,0.0,37.5
+default,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,16.8
+default,30,108,synthetic,Immune-KS full,29,4.4828,827.64,0.0,40.9
+default,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,16.6
+default,30,109,synthetic,Immune-KS full,0,38.9708,839.13,0.0,62.1
+default,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,16.7
+default,30,110,synthetic,Immune-KS full,11,1.4932,833.51,0.0,34.1
+default,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,39.5
+default,30,111,synthetic,Immune-KS full,30,3.4671,828.09,0.0,33.9
+default,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,19.8
+default,30,112,synthetic,Immune-KS full,29,3.1764,825.17,0.0,66.7
+default,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,15.5
+default,30,113,synthetic,Immune-KS full,22,0.1668,817.92,0.0,72.8
+default,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,35.2
+default,30,114,synthetic,Immune-KS full,22,0.0,823.64,0.0,43.3
+default,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,38.8
+default,30,115,synthetic,Immune-KS full,1,4.8204,826.9,0.0,70.7
+default,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,30.2
+default,30,116,synthetic,Immune-KS full,26,0.0,817.44,0.0,34.1
+default,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,15.0
+default,30,117,synthetic,Immune-KS full,11,1.2445,825.77,0.0,68.9
+default,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,15.0
+default,30,118,synthetic,Immune-KS full,27,6.9898,820.43,0.0,46.5
+default,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,32.1
+default,30,119,synthetic,Immune-KS full,10,4.3752,846.13,0.0,34.1
+default,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,25.9
+default,30,120,synthetic,Immune-KS full,30,3.3478,824.14,0.0,30.3
+default,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,13.8
+default,30,121,synthetic,Immune-KS full,17,1.7737,836.72,0.0,58.4
+default,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,16.5
+default,30,122,synthetic,Immune-KS full,32,0.2652,819.23,0.0,40.2
+default,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,28.9
+default,30,123,synthetic,Immune-KS full,10,0.0,814.49,0.0,78.3
+default,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,21.8
+default,30,124,synthetic,Immune-KS full,13,2.1225,836.86,0.0,48.5
+default,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,19.8
+default,30,125,synthetic,Immune-KS full,40,0.0,822.49,0.0,37.3
+default,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,35.0
+default,30,126,synthetic,Immune-KS full,18,2.569,837.93,0.0,65.5
+default,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,19.3
+default,30,127,synthetic,Immune-KS full,40,0.0,822.34,0.0,69.3
+default,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,30.1
+default,30,128,synthetic,Immune-KS full,30,0.0,830.77,0.0,32.3
+default,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,18.8
+default,30,129,synthetic,Immune-KS full,0,42.4197,826.04,0.0,33.8
+default,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,29.4
+margin=0.02,30,100,synthetic,Immune-KS full,20,0.0,814.09,0.0,62.4
+margin=0.02,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,23.4
+margin=0.02,30,101,synthetic,Immune-KS full,30,7.846,838.04,0.0,50.5
+margin=0.02,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,16.3
+margin=0.02,30,102,synthetic,Immune-KS full,19,1.4657,826.59,0.0,71.3
+margin=0.02,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,13.8
+margin=0.02,30,103,synthetic,Immune-KS full,13,0.1152,815.1,0.0,29.5
+margin=0.02,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,14.9
+margin=0.02,30,104,synthetic,Immune-KS full,17,0.0,823.53,0.0,42.3
+margin=0.02,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,18.0
+margin=0.02,30,105,synthetic,Immune-KS full,35,0.0,812.26,0.0,44.7
+margin=0.02,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,17.2
+margin=0.02,30,106,synthetic,Immune-KS full,13,0.0896,820.75,0.0,36.3
+margin=0.02,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.9
+margin=0.02,30,107,synthetic,Immune-KS full,29,5.5569,826.44,0.0,62.6
+margin=0.02,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,14.6
+margin=0.02,30,108,synthetic,Immune-KS full,29,4.4828,827.47,0.0,29.9
+margin=0.02,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.4
+margin=0.02,30,109,synthetic,Immune-KS full,0,39.0812,838.94,0.0,49.0
+margin=0.02,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,15.7
+margin=0.02,30,110,synthetic,Immune-KS full,11,1.4932,833.31,0.0,63.6
+margin=0.02,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,14.9
+margin=0.02,30,111,synthetic,Immune-KS full,30,3.4671,828.06,0.0,40.5
+margin=0.02,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.7
+margin=0.02,30,112,synthetic,Immune-KS full,29,3.2397,824.91,0.0,33.7
+margin=0.02,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,14.1
+margin=0.02,30,113,synthetic,Immune-KS full,22,0.3283,817.9,0.0,29.8
+margin=0.02,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.7
+margin=0.02,30,114,synthetic,Immune-KS full,22,0.0,823.57,0.0,27.6
+margin=0.02,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,14.5
+margin=0.02,30,115,synthetic,Immune-KS full,1,4.8204,826.87,0.0,29.3
+margin=0.02,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,14.3
+margin=0.02,30,116,synthetic,Immune-KS full,26,0.0,817.36,0.0,30.3
+margin=0.02,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,14.9
+margin=0.02,30,117,synthetic,Immune-KS full,11,1.2445,825.61,0.0,28.3
+margin=0.02,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,14.2
+margin=0.02,30,118,synthetic,Immune-KS full,27,6.9898,820.4,0.0,33.2
+margin=0.02,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,15.9
+margin=0.02,30,119,synthetic,Immune-KS full,10,4.4886,845.92,0.0,27.4
+margin=0.02,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.4
+margin=0.02,30,120,synthetic,Immune-KS full,30,3.3478,824.11,0.0,31.8
+margin=0.02,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,16.5
+margin=0.02,30,121,synthetic,Immune-KS full,17,1.7737,836.54,0.0,28.7
+margin=0.02,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.9
+margin=0.02,30,122,synthetic,Immune-KS full,32,0.2652,819.2,0.0,32.4
+margin=0.02,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,17.1
+margin=0.02,30,123,synthetic,Immune-KS full,10,0.0,814.46,0.0,28.6
+margin=0.02,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.9
+margin=0.02,30,124,synthetic,Immune-KS full,13,1.9961,836.63,0.0,35.4
+margin=0.02,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,17.0
+margin=0.02,30,125,synthetic,Immune-KS full,40,0.0,822.43,0.0,28.5
+margin=0.02,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,14.8
+margin=0.02,30,126,synthetic,Immune-KS full,18,2.569,837.76,0.0,28.3
+margin=0.02,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,15.3
+margin=0.02,30,127,synthetic,Immune-KS full,40,0.0,822.31,0.0,32.7
+margin=0.02,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.2
+margin=0.02,30,128,synthetic,Immune-KS full,30,0.0,830.71,0.0,26.9
+margin=0.02,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,15.0
+margin=0.02,30,129,synthetic,Immune-KS full,0,42.4197,826.01,0.0,30.2
+margin=0.02,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.7
+margin=0.1,30,100,synthetic,Immune-KS full,20,0.0,814.34,0.0,30.0
+margin=0.1,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,14.4
+margin=0.1,30,101,synthetic,Immune-KS full,30,7.8657,838.8,0.0,26.9
+margin=0.1,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,14.6
+margin=0.1,30,102,synthetic,Immune-KS full,19,1.466,827.32,0.0,32.9
+margin=0.1,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,13.9
+margin=0.1,30,103,synthetic,Immune-KS full,13,0.1152,815.2,0.0,29.2
+margin=0.1,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.7
+margin=0.1,30,104,synthetic,Immune-KS full,17,0.0,823.68,0.0,32.0
+margin=0.1,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,14.9
+margin=0.1,30,105,synthetic,Immune-KS full,35,0.0,812.33,0.0,43.0
+margin=0.1,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,14.0
+margin=0.1,30,106,synthetic,Immune-KS full,13,0.0,820.87,0.0,31.2
+margin=0.1,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.8
+margin=0.1,30,107,synthetic,Immune-KS full,29,5.8181,826.92,0.0,40.5
+margin=0.1,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,17.0
+margin=0.1,30,108,synthetic,Immune-KS full,29,4.664,828.1,0.0,27.1
+margin=0.1,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,16.2
+margin=0.1,30,109,synthetic,Immune-KS full,0,39.1828,839.61,0.0,36.1
+margin=0.1,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,18.0
+margin=0.1,30,110,synthetic,Immune-KS full,11,1.4932,834.02,0.0,38.9
+margin=0.1,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,18.5
+margin=0.1,30,111,synthetic,Immune-KS full,30,3.8571,828.31,0.0,43.7
+margin=0.1,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,16.6
+margin=0.1,30,112,synthetic,Immune-KS full,29,3.3349,825.77,0.0,32.1
+margin=0.1,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,16.0
+margin=0.1,30,113,synthetic,Immune-KS full,22,0.1668,818.13,0.0,32.6
+margin=0.1,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,15.9
+margin=0.1,30,114,synthetic,Immune-KS full,22,0.0,823.97,0.0,29.7
+margin=0.1,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,13.9
+margin=0.1,30,115,synthetic,Immune-KS full,1,4.8204,826.95,0.0,34.3
+margin=0.1,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,16.9
+margin=0.1,30,116,synthetic,Immune-KS full,26,0.134,817.75,0.0,30.6
+margin=0.1,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,18.9
+margin=0.1,30,117,synthetic,Immune-KS full,11,1.3699,826.22,0.0,31.8
+margin=0.1,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,15.8
+margin=0.1,30,118,synthetic,Immune-KS full,27,6.9898,820.54,0.0,44.8
+margin=0.1,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,15.8
+margin=0.1,30,119,synthetic,Immune-KS full,10,4.8295,846.65,0.0,33.8
+margin=0.1,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,17.3
+margin=0.1,30,120,synthetic,Immune-KS full,30,3.3478,824.28,0.0,29.9
+margin=0.1,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,15.4
+margin=0.1,30,121,synthetic,Immune-KS full,17,1.785,837.21,0.0,33.4
+margin=0.1,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,14.7
+margin=0.1,30,122,synthetic,Immune-KS full,32,0.3523,819.41,0.0,32.7
+margin=0.1,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.1
+margin=0.1,30,123,synthetic,Immune-KS full,10,0.0,814.57,0.0,35.4
+margin=0.1,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,16.8
+margin=0.1,30,124,synthetic,Immune-KS full,13,2.5843,837.44,0.0,41.1
+margin=0.1,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,16.5
+margin=0.1,30,125,synthetic,Immune-KS full,40,0.0,822.81,0.0,31.3
+margin=0.1,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,15.7
+margin=0.1,30,126,synthetic,Immune-KS full,18,2.6191,838.41,0.0,36.0
+margin=0.1,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,17.7
+margin=0.1,30,127,synthetic,Immune-KS full,40,0.0,822.51,0.0,30.0
+margin=0.1,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,15.4
+margin=0.1,30,128,synthetic,Immune-KS full,30,0.0,831.06,0.0,25.9
+margin=0.1,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,13.8
+margin=0.1,30,129,synthetic,Immune-KS full,0,42.4197,826.08,0.0,30.7
+margin=0.1,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,14.5
+sigma=0.5,30,100,synthetic,Immune-KS full,20,0.3579,813.86,0.0,29.6
+sigma=0.5,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,13.9
+sigma=0.5,30,101,synthetic,Immune-KS full,30,9.2613,837.85,0.0,28.5
+sigma=0.5,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,15.3
+sigma=0.5,30,102,synthetic,Immune-KS full,19,3.0835,826.37,0.0,31.1
+sigma=0.5,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,16.9
+sigma=0.5,30,103,synthetic,Immune-KS full,13,0.8826,814.86,0.0,29.7
+sigma=0.5,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,14.7
+sigma=0.5,30,104,synthetic,Immune-KS full,17,0.1672,823.3,0.0,41.4
+sigma=0.5,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,14.0
+sigma=0.5,30,105,synthetic,Immune-KS full,35,0.0,812.01,0.0,41.8
+sigma=0.5,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,16.6
+sigma=0.5,30,106,synthetic,Immune-KS full,13,0.0,820.52,0.0,25.4
+sigma=0.5,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,15.6
+sigma=0.5,30,107,synthetic,Immune-KS full,29,6.9176,826.22,0.0,32.6
+sigma=0.5,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,16.2
+sigma=0.5,30,108,synthetic,Immune-KS full,29,5.7992,827.29,0.0,33.4
+sigma=0.5,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,17.1
+sigma=0.5,30,109,synthetic,Immune-KS full,0,40.4495,838.74,0.0,30.3
+sigma=0.5,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,16.5
+sigma=0.5,30,110,synthetic,Immune-KS full,11,3.0562,833.1,0.0,29.8
+sigma=0.5,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,14.8
+sigma=0.5,30,111,synthetic,Immune-KS full,30,4.8947,827.81,0.0,32.5
+sigma=0.5,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,15.7
+sigma=0.5,30,112,synthetic,Immune-KS full,29,4.6821,824.73,0.0,30.5
+sigma=0.5,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,15.0
+sigma=0.5,30,113,synthetic,Immune-KS full,22,1.2918,817.65,0.0,29.5
+sigma=0.5,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,14.1
+sigma=0.5,30,114,synthetic,Immune-KS full,22,1.0492,823.29,0.0,30.6
+sigma=0.5,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,16.8
+sigma=0.5,30,115,synthetic,Immune-KS full,1,5.4454,826.61,0.0,30.8
+sigma=0.5,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,16.1
+sigma=0.5,30,116,synthetic,Immune-KS full,26,1.3579,817.09,0.0,31.9
+sigma=0.5,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,15.7
+sigma=0.5,30,117,synthetic,Immune-KS full,11,2.7842,825.39,0.0,35.8
+sigma=0.5,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,14.4
+sigma=0.5,30,118,synthetic,Immune-KS full,27,6.9898,820.15,0.0,33.1
+sigma=0.5,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,17.3
+sigma=0.5,30,119,synthetic,Immune-KS full,10,5.8961,845.7,0.0,28.4
+sigma=0.5,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.3
+sigma=0.5,30,120,synthetic,Immune-KS full,30,3.3478,823.87,0.0,32.1
+sigma=0.5,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,17.0
+sigma=0.5,30,121,synthetic,Immune-KS full,17,3.5011,836.27,0.0,27.0
+sigma=0.5,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.3
+sigma=0.5,30,122,synthetic,Immune-KS full,32,1.7188,818.95,0.0,31.0
+sigma=0.5,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.2
+sigma=0.5,30,123,synthetic,Immune-KS full,10,0.0,814.19,0.0,27.1
+sigma=0.5,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.2
+sigma=0.5,30,124,synthetic,Immune-KS full,13,3.3605,836.46,0.0,34.9
+sigma=0.5,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,15.7
+sigma=0.5,30,125,synthetic,Immune-KS full,40,0.6456,822.15,0.0,27.7
+sigma=0.5,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,13.6
+sigma=0.5,30,126,synthetic,Immune-KS full,18,4.0112,837.55,0.0,29.0
+sigma=0.5,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,13.9
+sigma=0.5,30,127,synthetic,Immune-KS full,40,0.4548,822.07,0.0,27.2
+sigma=0.5,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,13.9
+sigma=0.5,30,128,synthetic,Immune-KS full,30,0.7105,830.48,0.0,22.5
+sigma=0.5,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,13.2
+sigma=0.5,30,129,synthetic,Immune-KS full,0,42.4197,825.79,0.0,24.8
+sigma=0.5,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.1
+sigma=2.0,30,100,synthetic,Immune-KS full,20,0.0,815.07,0.0,28.4
+sigma=2.0,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,13.9
+sigma=2.0,30,101,synthetic,Immune-KS full,30,5.4792,839.47,0.0,26.2
+sigma=2.0,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,13.9
+sigma=2.0,30,102,synthetic,Immune-KS full,19,0.0191,828.05,0.0,35.9
+sigma=2.0,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,13.3
+sigma=2.0,30,103,synthetic,Immune-KS full,13,0.1152,815.94,0.0,35.4
+sigma=2.0,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.4
+sigma=2.0,30,104,synthetic,Immune-KS full,17,0.0,824.38,0.0,30.6
+sigma=2.0,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,19.3
+sigma=2.0,30,105,synthetic,Immune-KS full,35,0.0,813.15,0.0,38.1
+sigma=2.0,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,14.2
+sigma=2.0,30,106,synthetic,Immune-KS full,13,0.0,821.6,0.0,21.9
+sigma=2.0,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.4
+sigma=2.0,30,107,synthetic,Immune-KS full,29,3.5861,827.59,0.0,27.5
+sigma=2.0,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,14.7
+sigma=2.0,30,108,synthetic,Immune-KS full,29,1.889,828.69,0.0,26.9
+sigma=2.0,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.9
+sigma=2.0,30,109,synthetic,Immune-KS full,0,37.9724,840.26,0.0,35.0
+sigma=2.0,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,13.2
+sigma=2.0,30,110,synthetic,Immune-KS full,11,0.0,834.75,0.0,27.9
+sigma=2.0,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,13.7
+sigma=2.0,30,111,synthetic,Immune-KS full,30,2.1721,829.07,0.0,26.4
+sigma=2.0,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,14.1
+sigma=2.0,30,112,synthetic,Immune-KS full,29,1.2089,826.44,0.0,29.2
+sigma=2.0,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,14.0
+sigma=2.0,30,113,synthetic,Immune-KS full,22,0.1668,818.91,0.0,27.7
+sigma=2.0,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.7
+sigma=2.0,30,114,synthetic,Immune-KS full,22,0.0,824.81,0.0,32.5
+sigma=2.0,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,15.6
+sigma=2.0,30,115,synthetic,Immune-KS full,1,4.8204,827.81,0.0,28.8
+sigma=2.0,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,13.9
+sigma=2.0,30,116,synthetic,Immune-KS full,26,0.0,818.56,0.0,35.5
+sigma=2.0,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.9
+sigma=2.0,30,117,synthetic,Immune-KS full,11,0.0,826.95,0.0,28.3
+sigma=2.0,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.7
+sigma=2.0,30,118,synthetic,Immune-KS full,27,6.9898,821.35,0.0,34.3
+sigma=2.0,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,15.8
+sigma=2.0,30,119,synthetic,Immune-KS full,10,1.9853,847.36,0.0,28.5
+sigma=2.0,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.5
+sigma=2.0,30,120,synthetic,Immune-KS full,30,3.4842,825.02,0.0,28.0
+sigma=2.0,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,14.2
+sigma=2.0,30,121,synthetic,Immune-KS full,17,0.1899,838.06,0.0,26.8
+sigma=2.0,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.6
+sigma=2.0,30,122,synthetic,Immune-KS full,32,0.0,820.18,0.0,29.9
+sigma=2.0,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,14.5
+sigma=2.0,30,123,synthetic,Immune-KS full,10,0.0,815.4,0.0,27.3
+sigma=2.0,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.0
+sigma=2.0,30,124,synthetic,Immune-KS full,13,0.0,837.99,0.0,32.3
+sigma=2.0,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,16.0
+sigma=2.0,30,125,synthetic,Immune-KS full,40,0.0,823.63,0.0,28.1
+sigma=2.0,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,13.7
+sigma=2.0,30,126,synthetic,Immune-KS full,18,0.2735,839.07,0.0,29.4
+sigma=2.0,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,16.1
+sigma=2.0,30,127,synthetic,Immune-KS full,40,0.0,823.25,0.0,26.1
+sigma=2.0,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.4
+sigma=2.0,30,128,synthetic,Immune-KS full,30,0.0,831.73,0.0,29.1
+sigma=2.0,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,17.1
+sigma=2.0,30,129,synthetic,Immune-KS full,0,42.4197,826.8,0.0,32.4
+sigma=2.0,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.5
+horizon=2,30,100,synthetic,Immune-KS full,20,0.0,817.38,0.0,36.6
+horizon=2,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,16.8
+horizon=2,30,101,synthetic,Immune-KS full,30,6.3786,844.41,0.0,29.7
+horizon=2,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,14.4
+horizon=2,30,102,synthetic,Immune-KS full,19,0.0,827.95,0.0,62.6
+horizon=2,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,17.1
+horizon=2,30,103,synthetic,Immune-KS full,13,0.1934,820.67,0.0,29.9
+horizon=2,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.6
+horizon=2,30,104,synthetic,Immune-KS full,17,0.0,826.84,0.0,38.0
+horizon=2,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,16.4
+horizon=2,30,105,synthetic,Immune-KS full,35,0.0,815.16,0.0,33.6
+horizon=2,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,14.9
+horizon=2,30,106,synthetic,Immune-KS full,13,0.0,825.56,0.0,29.3
+horizon=2,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,15.5
+horizon=2,30,107,synthetic,Immune-KS full,29,5.0517,830.51,0.0,31.5
+horizon=2,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,16.2
+horizon=2,30,108,synthetic,Immune-KS full,29,4.3669,834.89,0.0,30.4
+horizon=2,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.2
+horizon=2,30,109,synthetic,Immune-KS full,0,37.973,844.21,0.0,27.4
+horizon=2,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,14.4
+horizon=2,30,110,synthetic,Immune-KS full,11,0.0,839.32,0.0,30.5
+horizon=2,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,16.5
+horizon=2,30,111,synthetic,Immune-KS full,30,5.6563,830.19,0.0,32.9
+horizon=2,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,14.0
+horizon=2,30,112,synthetic,Immune-KS full,29,1.8599,831.5,0.0,37.5
+horizon=2,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,14.4
+horizon=2,30,113,synthetic,Immune-KS full,22,0.0,818.03,0.0,28.5
+horizon=2,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.7
+horizon=2,30,114,synthetic,Immune-KS full,22,0.0,829.58,0.0,28.6
+horizon=2,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,13.3
+horizon=2,30,115,synthetic,Immune-KS full,1,2.9386,833.69,0.0,30.2
+horizon=2,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,14.0
+horizon=2,30,116,synthetic,Immune-KS full,26,0.0,823.62,0.0,27.6
+horizon=2,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,13.6
+horizon=2,30,117,synthetic,Immune-KS full,11,0.0,828.75,0.0,45.5
+horizon=2,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,14.8
+horizon=2,30,118,synthetic,Immune-KS full,27,6.9898,824.09,0.0,29.3
+horizon=2,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,13.1
+horizon=2,30,119,synthetic,Immune-KS full,10,3.7489,856.83,0.0,31.3
+horizon=2,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,13.2
+horizon=2,30,120,synthetic,Immune-KS full,30,2.7797,830.74,0.0,26.2
+horizon=2,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,13.1
+horizon=2,30,121,synthetic,Immune-KS full,17,0.3225,842.43,0.0,29.6
+horizon=2,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.7
+horizon=2,30,122,synthetic,Immune-KS full,32,0.0,820.75,0.0,29.8
+horizon=2,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,13.8
+horizon=2,30,123,synthetic,Immune-KS full,10,0.0,819.42,0.0,27.0
+horizon=2,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.1
+horizon=2,30,124,synthetic,Immune-KS full,13,0.5259,836.57,0.0,45.8
+horizon=2,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,13.0
+horizon=2,30,125,synthetic,Immune-KS full,40,0.0,829.02,0.0,32.2
+horizon=2,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,15.9
+horizon=2,30,126,synthetic,Immune-KS full,18,1.2351,842.71,0.0,29.4
+horizon=2,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,13.9
+horizon=2,30,127,synthetic,Immune-KS full,40,0.0,827.7,0.0,29.8
+horizon=2,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.5
+horizon=2,30,128,synthetic,Immune-KS full,30,0.0,836.97,0.0,26.3
+horizon=2,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,13.3
+horizon=2,30,129,synthetic,Immune-KS full,0,42.3534,825.82,0.0,26.5
+horizon=2,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,14.2
+horizon=3,30,100,synthetic,Immune-KS full,20,0.0,816.87,0.0,54.6
+horizon=3,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,15.1
+horizon=3,30,101,synthetic,Immune-KS full,30,5.4792,841.23,0.0,33.2
+horizon=3,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,15.1
+horizon=3,30,102,synthetic,Immune-KS full,19,0.0219,830.58,0.0,55.3
+horizon=3,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,14.4
+horizon=3,30,103,synthetic,Immune-KS full,13,0.2698,822.32,0.0,32.3
+horizon=3,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,14.3
+horizon=3,30,104,synthetic,Immune-KS full,17,0.0,827.18,0.0,59.2
+horizon=3,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,16.3
+horizon=3,30,105,synthetic,Immune-KS full,35,0.0,815.79,0.0,54.1
+horizon=3,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,13.6
+horizon=3,30,106,synthetic,Immune-KS full,13,0.0,829.44,0.0,26.4
+horizon=3,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.2
+horizon=3,30,107,synthetic,Immune-KS full,29,0.4691,826.93,0.0,49.3
+horizon=3,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,13.9
+horizon=3,30,108,synthetic,Immune-KS full,29,1.1485,829.59,0.0,48.7
+horizon=3,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.5
+horizon=3,30,109,synthetic,Immune-KS full,0,37.974,844.72,0.0,25.2
+horizon=3,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,13.4
+horizon=3,30,110,synthetic,Immune-KS full,11,0.0,831.79,0.0,50.6
+horizon=3,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,13.8
+horizon=3,30,111,synthetic,Immune-KS full,30,5.2612,830.34,0.0,54.3
+horizon=3,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.7
+horizon=3,30,112,synthetic,Immune-KS full,29,1.209,831.41,0.0,47.8
+horizon=3,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,13.8
+horizon=3,30,113,synthetic,Immune-KS full,22,0.0,817.89,0.0,57.8
+horizon=3,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.5
+horizon=3,30,114,synthetic,Immune-KS full,22,0.0,826.47,0.0,51.3
+horizon=3,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,13.7
+horizon=3,30,115,synthetic,Immune-KS full,1,2.9262,839.98,0.0,28.8
+horizon=3,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,13.7
+horizon=3,30,116,synthetic,Immune-KS full,26,0.0,820.57,0.0,34.4
+horizon=3,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,17.4
+horizon=3,30,117,synthetic,Immune-KS full,11,0.0,827.56,0.0,51.8
+horizon=3,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.7
+horizon=3,30,118,synthetic,Immune-KS full,27,7.0275,824.78,0.0,63.2
+horizon=3,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,16.1
+horizon=3,30,119,synthetic,Immune-KS full,10,2.8458,849.9,0.0,30.4
+horizon=3,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,13.9
+horizon=3,30,120,synthetic,Immune-KS full,30,2.0231,827.64,0.0,33.9
+horizon=3,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,16.7
+horizon=3,30,121,synthetic,Immune-KS full,17,0.9224,829.28,0.0,73.3
+horizon=3,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,14.5
+horizon=3,30,122,synthetic,Immune-KS full,32,0.0,821.87,0.0,68.8
+horizon=3,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.1
+horizon=3,30,123,synthetic,Immune-KS full,10,0.0,822.33,0.0,29.6
+horizon=3,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,15.5
+horizon=3,30,124,synthetic,Immune-KS full,13,0.0,834.55,0.0,69.6
+horizon=3,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,14.0
+horizon=3,30,125,synthetic,Immune-KS full,40,0.0,827.57,0.0,30.3
+horizon=3,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,14.0
+horizon=3,30,126,synthetic,Immune-KS full,18,0.4629,842.41,0.0,30.8
+horizon=3,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,13.5
+horizon=3,30,127,synthetic,Immune-KS full,40,0.0,829.33,0.0,32.2
+horizon=3,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,14.8
+horizon=3,30,128,synthetic,Immune-KS full,30,0.0,834.7,0.0,28.4
+horizon=3,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,13.7
+horizon=3,30,129,synthetic,Immune-KS full,0,42.3534,832.09,0.0,30.0
+horizon=3,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,15.0
+Kalman Q x0.5,30,100,synthetic,Immune-KS full,20,0.0,814.22,0.0,29.4
+Kalman Q x0.5,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,13.2
+Kalman Q x0.5,30,101,synthetic,Immune-KS full,30,7.935,839.81,0.0,25.9
+Kalman Q x0.5,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,13.6
+Kalman Q x0.5,30,102,synthetic,Immune-KS full,19,1.5545,826.9,0.0,31.8
+Kalman Q x0.5,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,14.6
+Kalman Q x0.5,30,103,synthetic,Immune-KS full,13,0.0295,814.1,0.0,27.0
+Kalman Q x0.5,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.1
+Kalman Q x0.5,30,104,synthetic,Immune-KS full,17,0.0,823.62,0.0,31.1
+Kalman Q x0.5,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,14.7
+Kalman Q x0.5,30,105,synthetic,Immune-KS full,35,0.0,812.38,0.0,30.1
+Kalman Q x0.5,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,15.5
+Kalman Q x0.5,30,106,synthetic,Immune-KS full,13,0.0,820.6,0.0,22.8
+Kalman Q x0.5,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.9
+Kalman Q x0.5,30,107,synthetic,Immune-KS full,29,5.348,826.12,0.0,28.0
+Kalman Q x0.5,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,14.1
+Kalman Q x0.5,30,108,synthetic,Immune-KS full,29,4.3428,827.7,0.0,26.5
+Kalman Q x0.5,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.8
+Kalman Q x0.5,30,109,synthetic,Immune-KS full,0,39.2068,838.83,0.0,27.3
+Kalman Q x0.5,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,14.1
+Kalman Q x0.5,30,110,synthetic,Immune-KS full,11,1.7839,833.07,0.0,27.3
+Kalman Q x0.5,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,13.7
+Kalman Q x0.5,30,111,synthetic,Immune-KS full,30,3.5283,828.94,0.0,29.4
+Kalman Q x0.5,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,15.0
+Kalman Q x0.5,30,112,synthetic,Immune-KS full,29,3.1992,825.29,0.0,30.9
+Kalman Q x0.5,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,13.7
+Kalman Q x0.5,30,113,synthetic,Immune-KS full,22,0.1249,817.75,0.0,29.1
+Kalman Q x0.5,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.5
+Kalman Q x0.5,30,114,synthetic,Immune-KS full,22,0.0,823.66,0.0,29.7
+Kalman Q x0.5,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,14.4
+Kalman Q x0.5,30,115,synthetic,Immune-KS full,1,5.7812,826.34,0.0,28.3
+Kalman Q x0.5,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,14.0
+Kalman Q x0.5,30,116,synthetic,Immune-KS full,26,0.0,817.27,0.0,32.8
+Kalman Q x0.5,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,17.2
+Kalman Q x0.5,30,117,synthetic,Immune-KS full,11,1.4375,825.6,0.0,31.3
+Kalman Q x0.5,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.8
+Kalman Q x0.5,30,118,synthetic,Immune-KS full,27,6.9898,820.61,0.0,35.2
+Kalman Q x0.5,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,14.9
+Kalman Q x0.5,30,119,synthetic,Immune-KS full,10,4.3336,845.19,0.0,27.1
+Kalman Q x0.5,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,15.5
+Kalman Q x0.5,30,120,synthetic,Immune-KS full,30,3.2076,824.02,0.0,28.7
+Kalman Q x0.5,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,15.7
+Kalman Q x0.5,30,121,synthetic,Immune-KS full,17,1.8888,836.27,0.0,34.3
+Kalman Q x0.5,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,17.0
+Kalman Q x0.5,30,122,synthetic,Immune-KS full,32,0.3045,818.69,0.0,36.0
+Kalman Q x0.5,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.5
+Kalman Q x0.5,30,123,synthetic,Immune-KS full,10,0.0,814.43,0.0,31.3
+Kalman Q x0.5,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,16.6
+Kalman Q x0.5,30,124,synthetic,Immune-KS full,13,2.3157,836.94,0.0,34.2
+Kalman Q x0.5,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,17.5
+Kalman Q x0.5,30,125,synthetic,Immune-KS full,40,0.0,822.31,0.0,33.6
+Kalman Q x0.5,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,17.6
+Kalman Q x0.5,30,126,synthetic,Immune-KS full,18,2.5821,837.88,0.0,35.7
+Kalman Q x0.5,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,16.7
+Kalman Q x0.5,30,127,synthetic,Immune-KS full,40,0.0,822.26,0.0,27.0
+Kalman Q x0.5,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,15.2
+Kalman Q x0.5,30,128,synthetic,Immune-KS full,30,0.0561,830.39,0.0,28.6
+Kalman Q x0.5,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,15.0
+Kalman Q x0.5,30,129,synthetic,Immune-KS full,0,42.4956,825.86,0.0,26.2
+Kalman Q x0.5,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.5
+Kalman Q x2.0,30,100,synthetic,Immune-KS full,20,0.0,814.07,0.0,34.2
+Kalman Q x2.0,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,13.7
+Kalman Q x2.0,30,101,synthetic,Immune-KS full,30,7.7436,834.15,0.0,28.9
+Kalman Q x2.0,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,14.3
+Kalman Q x2.0,30,102,synthetic,Immune-KS full,19,1.3861,826.76,0.0,31.1
+Kalman Q x2.0,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,16.2
+Kalman Q x2.0,30,103,synthetic,Immune-KS full,13,0.1271,815.26,0.0,29.9
+Kalman Q x2.0,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.5
+Kalman Q x2.0,30,104,synthetic,Immune-KS full,17,0.0,823.42,0.0,32.8
+Kalman Q x2.0,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,15.0
+Kalman Q x2.0,30,105,synthetic,Immune-KS full,35,0.0,812.29,0.0,41.7
+Kalman Q x2.0,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,18.4
+Kalman Q x2.0,30,106,synthetic,Immune-KS full,13,0.0,820.06,0.0,25.8
+Kalman Q x2.0,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,14.8
+Kalman Q x2.0,30,107,synthetic,Immune-KS full,29,3.7767,826.11,0.0,31.2
+Kalman Q x2.0,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,15.0
+Kalman Q x2.0,30,108,synthetic,Immune-KS full,29,4.6236,827.67,0.0,30.2
+Kalman Q x2.0,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,16.5
+Kalman Q x2.0,30,109,synthetic,Immune-KS full,0,38.7835,839.67,0.0,24.6
+Kalman Q x2.0,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,12.9
+Kalman Q x2.0,30,110,synthetic,Immune-KS full,11,1.2383,831.89,0.0,34.2
+Kalman Q x2.0,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,16.0
+Kalman Q x2.0,30,111,synthetic,Immune-KS full,30,3.3357,828.16,0.0,27.9
+Kalman Q x2.0,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.6
+Kalman Q x2.0,30,112,synthetic,Immune-KS full,29,3.1556,825.16,0.0,34.0
+Kalman Q x2.0,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,16.2
+Kalman Q x2.0,30,113,synthetic,Immune-KS full,22,0.2066,818.12,0.0,28.2
+Kalman Q x2.0,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.4
+Kalman Q x2.0,30,114,synthetic,Immune-KS full,22,0.0,823.74,0.0,31.3
+Kalman Q x2.0,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,15.8
+Kalman Q x2.0,30,115,synthetic,Immune-KS full,1,4.02,827.44,0.0,29.8
+Kalman Q x2.0,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,13.5
+Kalman Q x2.0,30,116,synthetic,Immune-KS full,26,0.0,817.18,0.0,29.8
+Kalman Q x2.0,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.3
+Kalman Q x2.0,30,117,synthetic,Immune-KS full,11,1.0749,825.85,0.0,26.4
+Kalman Q x2.0,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.2
+Kalman Q x2.0,30,118,synthetic,Immune-KS full,27,6.9898,820.34,0.0,29.1
+Kalman Q x2.0,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,13.9
+Kalman Q x2.0,30,119,synthetic,Immune-KS full,10,4.5205,845.13,0.0,31.8
+Kalman Q x2.0,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,15.9
+Kalman Q x2.0,30,120,synthetic,Immune-KS full,30,3.4781,823.3,0.0,37.3
+Kalman Q x2.0,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,18.1
+Kalman Q x2.0,30,121,synthetic,Immune-KS full,17,1.5722,837.47,0.0,29.9
+Kalman Q x2.0,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,16.5
+Kalman Q x2.0,30,122,synthetic,Immune-KS full,32,0.2193,819.21,0.0,26.4
+Kalman Q x2.0,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,13.5
+Kalman Q x2.0,30,123,synthetic,Immune-KS full,10,0.0,814.63,0.0,35.2
+Kalman Q x2.0,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,16.1
+Kalman Q x2.0,30,124,synthetic,Immune-KS full,13,1.9655,835.16,0.0,30.1
+Kalman Q x2.0,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,13.6
+Kalman Q x2.0,30,125,synthetic,Immune-KS full,40,0.0,822.97,0.0,30.8
+Kalman Q x2.0,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,16.3
+Kalman Q x2.0,30,126,synthetic,Immune-KS full,18,2.5766,838.06,0.0,27.6
+Kalman Q x2.0,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,14.0
+Kalman Q x2.0,30,127,synthetic,Immune-KS full,40,0.0,822.38,0.0,29.4
+Kalman Q x2.0,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,15.2
+Kalman Q x2.0,30,128,synthetic,Immune-KS full,30,0.0,831.2,0.0,23.9
+Kalman Q x2.0,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,13.5
+Kalman Q x2.0,30,129,synthetic,Immune-KS full,0,42.5231,826.21,0.0,25.6
+Kalman Q x2.0,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,14.0
+Kalman R=0.1,30,100,synthetic,Immune-KS full,20,0.0,814.09,0.0,31.9
+Kalman R=0.1,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,16.4
+Kalman R=0.1,30,101,synthetic,Immune-KS full,30,7.7317,834.16,0.0,29.8
+Kalman R=0.1,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,13.7
+Kalman R=0.1,30,102,synthetic,Immune-KS full,19,1.3777,826.76,0.0,33.4
+Kalman R=0.1,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,15.5
+Kalman R=0.1,30,103,synthetic,Immune-KS full,13,0.1281,815.28,0.0,28.6
+Kalman R=0.1,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,13.9
+Kalman R=0.1,30,104,synthetic,Immune-KS full,17,0.0,823.43,0.0,34.9
+Kalman R=0.1,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,13.7
+Kalman R=0.1,30,105,synthetic,Immune-KS full,35,0.0,812.31,0.0,36.4
+Kalman R=0.1,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,13.5
+Kalman R=0.1,30,106,synthetic,Immune-KS full,13,0.0,820.08,0.0,24.8
+Kalman R=0.1,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.6
+Kalman R=0.1,30,107,synthetic,Immune-KS full,29,3.7806,826.13,0.0,26.6
+Kalman R=0.1,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,14.1
+Kalman R=0.1,30,108,synthetic,Immune-KS full,29,4.6251,827.67,0.0,29.0
+Kalman R=0.1,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.9
+Kalman R=0.1,30,109,synthetic,Immune-KS full,0,38.767,839.69,0.0,25.9
+Kalman R=0.1,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,13.3
+Kalman R=0.1,30,110,synthetic,Immune-KS full,11,1.2152,831.93,0.0,29.9
+Kalman R=0.1,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,13.8
+Kalman R=0.1,30,111,synthetic,Immune-KS full,30,3.3156,828.18,0.0,25.9
+Kalman R=0.1,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.7
+Kalman R=0.1,30,112,synthetic,Immune-KS full,29,3.1314,825.17,0.0,31.4
+Kalman R=0.1,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,13.6
+Kalman R=0.1,30,113,synthetic,Immune-KS full,22,0.2095,818.15,0.0,29.3
+Kalman R=0.1,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.8
+Kalman R=0.1,30,114,synthetic,Immune-KS full,22,0.0,823.76,0.0,27.6
+Kalman R=0.1,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,14.7
+Kalman R=0.1,30,115,synthetic,Immune-KS full,1,3.9592,827.48,0.0,31.5
+Kalman R=0.1,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,15.0
+Kalman R=0.1,30,116,synthetic,Immune-KS full,26,0.0,817.2,0.0,29.0
+Kalman R=0.1,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.4
+Kalman R=0.1,30,117,synthetic,Immune-KS full,11,1.0526,825.88,0.0,27.2
+Kalman R=0.1,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.8
+Kalman R=0.1,30,118,synthetic,Immune-KS full,27,6.9898,820.35,0.0,39.5
+Kalman R=0.1,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,15.6
+Kalman R=0.1,30,119,synthetic,Immune-KS full,10,4.511,845.14,0.0,27.5
+Kalman R=0.1,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.0
+Kalman R=0.1,30,120,synthetic,Immune-KS full,30,3.4678,823.34,0.0,26.4
+Kalman R=0.1,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,13.3
+Kalman R=0.1,30,121,synthetic,Immune-KS full,17,1.5512,837.51,0.0,27.1
+Kalman R=0.1,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.7
+Kalman R=0.1,30,122,synthetic,Immune-KS full,32,0.2086,819.22,0.0,34.1
+Kalman R=0.1,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,18.4
+Kalman R=0.1,30,123,synthetic,Immune-KS full,10,0.0,814.65,0.0,29.3
+Kalman R=0.1,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.3
+Kalman R=0.1,30,124,synthetic,Immune-KS full,13,1.9459,835.18,0.0,29.7
+Kalman R=0.1,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,14.4
+Kalman R=0.1,30,125,synthetic,Immune-KS full,40,0.0,823.02,0.0,28.7
+Kalman R=0.1,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,13.8
+Kalman R=0.1,30,126,synthetic,Immune-KS full,18,2.5648,838.08,0.0,44.2
+Kalman R=0.1,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,13.8
+Kalman R=0.1,30,127,synthetic,Immune-KS full,40,0.0,822.4,0.0,31.4
+Kalman R=0.1,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,15.4
+Kalman R=0.1,30,128,synthetic,Immune-KS full,30,0.0,831.21,0.0,34.5
+Kalman R=0.1,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,19.8
+Kalman R=0.1,30,129,synthetic,Immune-KS full,0,42.5223,826.25,0.0,24.7
+Kalman R=0.1,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.5
+Kalman R=0.4,30,100,synthetic,Immune-KS full,20,0.0,814.19,0.0,29.7
+Kalman R=0.4,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,13.8
+Kalman R=0.4,30,101,synthetic,Immune-KS full,30,7.9476,839.78,0.0,27.0
+Kalman R=0.4,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,13.2
+Kalman R=0.4,30,102,synthetic,Immune-KS full,19,1.5722,826.88,0.0,29.6
+Kalman R=0.4,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,15.9
+Kalman R=0.4,30,103,synthetic,Immune-KS full,13,0.0278,814.07,0.0,28.6
+Kalman R=0.4,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,14.2
+Kalman R=0.4,30,104,synthetic,Immune-KS full,17,0.0,823.59,0.0,33.7
+Kalman R=0.4,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,14.0
+Kalman R=0.4,30,105,synthetic,Immune-KS full,35,0.0,812.35,0.0,29.1
+Kalman R=0.4,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,15.3
+Kalman R=0.4,30,106,synthetic,Immune-KS full,13,0.0,820.54,0.0,21.9
+Kalman R=0.4,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.2
+Kalman R=0.4,30,107,synthetic,Immune-KS full,29,5.3567,826.06,0.0,27.8
+Kalman R=0.4,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,13.6
+Kalman R=0.4,30,108,synthetic,Immune-KS full,29,4.3439,827.69,0.0,29.6
+Kalman R=0.4,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,16.5
+Kalman R=0.4,30,109,synthetic,Immune-KS full,0,39.2259,838.79,0.0,25.8
+Kalman R=0.4,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,13.7
+Kalman R=0.4,30,110,synthetic,Immune-KS full,11,1.8059,833.01,0.0,31.3
+Kalman R=0.4,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,15.8
+Kalman R=0.4,30,111,synthetic,Immune-KS full,30,3.5512,828.92,0.0,27.3
+Kalman R=0.4,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.4
+Kalman R=0.4,30,112,synthetic,Immune-KS full,29,3.228,825.26,0.0,32.1
+Kalman R=0.4,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,16.0
+Kalman R=0.4,30,113,synthetic,Immune-KS full,22,0.1219,817.71,0.0,28.8
+Kalman R=0.4,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.7
+Kalman R=0.4,30,114,synthetic,Immune-KS full,22,0.0,823.62,0.0,30.7
+Kalman R=0.4,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,15.4
+Kalman R=0.4,30,115,synthetic,Immune-KS full,1,5.9014,826.27,0.0,28.5
+Kalman R=0.4,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,13.3
+Kalman R=0.4,30,116,synthetic,Immune-KS full,26,0.0,817.22,0.0,30.0
+Kalman R=0.4,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.5
+Kalman R=0.4,30,117,synthetic,Immune-KS full,11,1.467,825.55,0.0,26.5
+Kalman R=0.4,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,13.2
+Kalman R=0.4,30,118,synthetic,Immune-KS full,27,6.9898,820.59,0.0,34.7
+Kalman R=0.4,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,15.7
+Kalman R=0.4,30,119,synthetic,Immune-KS full,10,4.3363,845.15,0.0,28.8
+Kalman R=0.4,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,14.2
+Kalman R=0.4,30,120,synthetic,Immune-KS full,30,3.2103,823.97,0.0,29.4
+Kalman R=0.4,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,15.2
+Kalman R=0.4,30,121,synthetic,Immune-KS full,17,1.9196,838.75,0.0,26.4
+Kalman R=0.4,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.3
+Kalman R=0.4,30,122,synthetic,Immune-KS full,32,0.3195,818.65,0.0,31.9
+Kalman R=0.4,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.3
+Kalman R=0.4,30,123,synthetic,Immune-KS full,10,0.0,814.39,0.0,29.6
+Kalman R=0.4,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,17.7
+Kalman R=0.4,30,124,synthetic,Immune-KS full,13,2.3345,836.92,0.0,32.6
+Kalman R=0.4,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,16.7
+Kalman R=0.4,30,125,synthetic,Immune-KS full,40,0.0,822.21,0.0,32.2
+Kalman R=0.4,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,15.7
+Kalman R=0.4,30,126,synthetic,Immune-KS full,18,2.6002,837.83,0.0,28.4
+Kalman R=0.4,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,14.4
+Kalman R=0.4,30,127,synthetic,Immune-KS full,40,0.0,822.23,0.0,33.2
+Kalman R=0.4,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.3
+Kalman R=0.4,30,128,synthetic,Immune-KS full,30,0.0619,830.37,0.0,26.9
+Kalman R=0.4,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,14.9
+Kalman R=0.4,30,129,synthetic,Immune-KS full,0,42.5003,825.76,0.0,28.4
+Kalman R=0.4,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,13.9
+noise=0.075,30,100,synthetic,Immune-KS full,20,0.0,813.82,0.0,29.1
+noise=0.075,30,100,synthetic,Immune-KS reactive,20,3.6414,811.03,0.0,13.3
+noise=0.075,30,101,synthetic,Immune-KS full,30,8.3128,837.14,0.0,26.3
+noise=0.075,30,101,synthetic,Immune-KS reactive,30,14.6622,826.88,0.0,13.8
+noise=0.075,30,102,synthetic,Immune-KS full,19,2.5566,826.95,0.0,32.8
+noise=0.075,30,102,synthetic,Immune-KS reactive,19,8.1322,822.52,0.0,15.2
+noise=0.075,30,103,synthetic,Immune-KS full,13,0.0,813.0,0.0,26.8
+noise=0.075,30,103,synthetic,Immune-KS reactive,13,4.0445,809.37,0.0,13.2
+noise=0.075,30,104,synthetic,Immune-KS full,17,0.0,812.99,0.0,31.5
+noise=0.075,30,104,synthetic,Immune-KS reactive,17,3.3948,812.2,0.0,15.3
+noise=0.075,30,105,synthetic,Immune-KS full,20,0.0,812.76,0.0,35.5
+noise=0.075,30,105,synthetic,Immune-KS reactive,20,3.3667,809.76,0.0,13.7
+noise=0.075,30,106,synthetic,Immune-KS full,13,0.0,819.17,0.0,26.3
+noise=0.075,30,106,synthetic,Immune-KS reactive,13,4.5453,809.27,0.0,14.6
+noise=0.075,30,107,synthetic,Immune-KS full,29,5.0416,825.52,0.0,27.6
+noise=0.075,30,107,synthetic,Immune-KS reactive,29,8.9254,819.23,0.0,14.6
+noise=0.075,30,108,synthetic,Immune-KS full,29,4.4067,827.18,0.0,28.1
+noise=0.075,30,108,synthetic,Immune-KS reactive,29,7.7858,821.42,0.0,15.2
+noise=0.075,30,109,synthetic,Immune-KS full,0,42.0915,837.19,0.0,24.2
+noise=0.075,30,109,synthetic,Immune-KS reactive,0,56.6134,822.92,0.0,13.0
+noise=0.075,30,110,synthetic,Immune-KS full,11,2.1877,831.55,0.0,29.2
+noise=0.075,30,110,synthetic,Immune-KS reactive,11,8.155,822.6,0.0,14.7
+noise=0.075,30,111,synthetic,Immune-KS full,30,3.8421,829.03,0.0,27.0
+noise=0.075,30,111,synthetic,Immune-KS reactive,30,12.3768,821.85,0.0,14.9
+noise=0.075,30,112,synthetic,Immune-KS full,29,4.0713,824.2,0.0,31.4
+noise=0.075,30,112,synthetic,Immune-KS reactive,29,8.2823,820.27,0.0,15.1
+noise=0.075,30,113,synthetic,Immune-KS full,22,0.0,816.76,0.0,28.2
+noise=0.075,30,113,synthetic,Immune-KS reactive,22,4.7067,811.23,0.0,14.2
+noise=0.075,30,114,synthetic,Immune-KS full,22,0.4153,822.18,0.0,29.2
+noise=0.075,30,114,synthetic,Immune-KS reactive,22,5.1225,817.48,0.0,14.7
+noise=0.075,30,115,synthetic,Immune-KS full,1,8.9015,832.01,0.0,29.7
+noise=0.075,30,115,synthetic,Immune-KS reactive,1,54.7981,814.76,0.0,15.2
+noise=0.075,30,116,synthetic,Immune-KS full,26,0.2168,816.13,0.0,28.6
+noise=0.075,30,116,synthetic,Immune-KS reactive,26,4.5889,812.15,0.0,14.9
+noise=0.075,30,117,synthetic,Immune-KS full,11,1.8474,824.61,0.0,26.7
+noise=0.075,30,117,synthetic,Immune-KS reactive,11,7.2918,819.06,0.0,13.4
+noise=0.075,30,118,synthetic,Immune-KS full,27,7.0382,819.39,0.0,29.3
+noise=0.075,30,118,synthetic,Immune-KS reactive,27,12.8846,815.76,0.0,15.5
+noise=0.075,30,119,synthetic,Immune-KS full,10,4.9074,844.72,0.0,26.1
+noise=0.075,30,119,synthetic,Immune-KS reactive,10,11.8204,829.4,0.0,13.8
+noise=0.075,30,120,synthetic,Immune-KS full,30,3.3632,823.1,0.0,33.7
+noise=0.075,30,120,synthetic,Immune-KS reactive,30,9.8923,815.86,0.0,15.4
+noise=0.075,30,121,synthetic,Immune-KS full,17,2.5889,838.74,0.0,26.9
+noise=0.075,30,121,synthetic,Immune-KS reactive,17,10.9768,824.58,0.0,13.5
+noise=0.075,30,122,synthetic,Immune-KS full,32,0.7142,817.76,0.0,34.2
+noise=0.075,30,122,synthetic,Immune-KS reactive,32,4.8193,812.87,0.0,16.0
+noise=0.075,30,123,synthetic,Immune-KS full,10,0.0,813.91,0.0,26.2
+noise=0.075,30,123,synthetic,Immune-KS reactive,10,3.8577,809.91,0.0,14.1
+noise=0.075,30,124,synthetic,Immune-KS full,13,3.1423,835.6,0.0,37.8
+noise=0.075,30,124,synthetic,Immune-KS reactive,13,10.1861,828.49,0.0,17.8
+noise=0.075,30,125,synthetic,Immune-KS full,40,0.128,820.9,0.0,28.2
+noise=0.075,30,125,synthetic,Immune-KS reactive,40,10.3137,814.12,0.0,13.3
+noise=0.075,30,126,synthetic,Immune-KS full,18,3.201,837.83,0.0,33.5
+noise=0.075,30,126,synthetic,Immune-KS reactive,18,9.1355,827.25,0.0,16.2
+noise=0.075,30,127,synthetic,Immune-KS full,40,0.2463,821.79,0.0,27.0
+noise=0.075,30,127,synthetic,Immune-KS reactive,40,10.0933,814.31,0.0,14.2
+noise=0.075,30,128,synthetic,Immune-KS full,30,1.0447,828.66,0.0,30.3
+noise=0.075,30,128,synthetic,Immune-KS reactive,30,10.7986,819.03,0.0,16.9
+noise=0.075,30,129,synthetic,Immune-KS full,0,42.6814,822.75,0.0,24.5
+noise=0.075,30,129,synthetic,Immune-KS reactive,0,48.3128,809.01,0.0,13.1
+noise=0.3,30,100,synthetic,Immune-KS full,20,0.0,815.07,0.0,39.3
+noise=0.3,30,100,synthetic,Immune-KS reactive,20,3.7536,811.06,0.0,13.4
+noise=0.3,30,101,synthetic,Immune-KS full,30,8.2241,831.86,0.0,50.0
+noise=0.3,30,101,synthetic,Immune-KS reactive,30,15.3753,826.61,0.0,16.8
+noise=0.3,30,102,synthetic,Immune-KS full,19,0.1834,830.07,0.0,35.1
+noise=0.3,30,102,synthetic,Immune-KS reactive,19,10.3017,820.7,0.0,15.4
+noise=0.3,30,103,synthetic,Immune-KS full,13,0.774,818.33,0.0,26.9
+noise=0.3,30,103,synthetic,Immune-KS reactive,13,7.1236,810.55,0.0,13.3
+noise=0.3,30,104,synthetic,Immune-KS full,14,7.1879,816.66,0.0,52.1
+noise=0.3,30,104,synthetic,Immune-KS reactive,14,13.5464,811.7,0.0,13.3
+noise=0.3,30,105,synthetic,Immune-KS full,35,0.0,814.17,0.0,35.1
+noise=0.3,30,105,synthetic,Immune-KS reactive,35,3.0427,810.26,0.0,14.8
+noise=0.3,30,106,synthetic,Immune-KS full,13,0.7124,816.51,0.0,26.7
+noise=0.3,30,106,synthetic,Immune-KS reactive,13,4.6532,809.07,0.0,14.0
+noise=0.3,30,107,synthetic,Immune-KS full,29,5.6157,829.13,0.0,41.2
+noise=0.3,30,107,synthetic,Immune-KS reactive,29,11.0161,819.21,0.0,20.0
+noise=0.3,30,108,synthetic,Immune-KS full,29,5.3804,829.54,0.0,26.7
+noise=0.3,30,108,synthetic,Immune-KS reactive,29,9.5794,821.62,0.0,13.4
+noise=0.3,30,109,synthetic,Immune-KS full,0,35.6986,827.89,0.0,44.9
+noise=0.3,30,109,synthetic,Immune-KS reactive,0,51.664,822.41,0.0,14.0
+noise=0.3,30,110,synthetic,Immune-KS full,11,0.0394,835.75,0.0,43.2
+noise=0.3,30,110,synthetic,Immune-KS reactive,11,9.0788,822.71,0.0,20.1
+noise=0.3,30,111,synthetic,Immune-KS full,30,5.3931,831.51,0.0,34.9
+noise=0.3,30,111,synthetic,Immune-KS reactive,30,12.7245,822.86,0.0,17.2
+noise=0.3,30,112,synthetic,Immune-KS full,29,1.12,827.92,0.0,41.4
+noise=0.3,30,112,synthetic,Immune-KS reactive,29,9.2173,821.15,0.0,20.0
+noise=0.3,30,113,synthetic,Immune-KS full,22,2.0341,820.49,0.0,37.6
+noise=0.3,30,113,synthetic,Immune-KS reactive,22,6.769,811.76,0.0,13.2
+noise=0.3,30,114,synthetic,Immune-KS full,22,0.4685,827.73,0.0,32.2
+noise=0.3,30,114,synthetic,Immune-KS reactive,22,5.0741,818.65,0.0,16.5
+noise=0.3,30,115,synthetic,Immune-KS full,1,4.3092,831.15,0.0,29.5
+noise=0.3,30,115,synthetic,Immune-KS reactive,1,54.8164,813.82,0.0,13.6
+noise=0.3,30,116,synthetic,Immune-KS full,26,0.0,822.84,0.0,29.3
+noise=0.3,30,116,synthetic,Immune-KS reactive,26,6.5739,811.61,0.0,15.1
+noise=0.3,30,117,synthetic,Immune-KS full,11,0.0,830.84,0.0,27.2
+noise=0.3,30,117,synthetic,Immune-KS reactive,11,9.4368,819.6,0.0,13.5
+noise=0.3,30,118,synthetic,Immune-KS full,27,6.9174,823.47,0.0,34.1
+noise=0.3,30,118,synthetic,Immune-KS reactive,27,11.9425,817.1,0.0,13.8
+noise=0.3,30,119,synthetic,Immune-KS full,10,3.1306,850.75,0.0,33.6
+noise=0.3,30,119,synthetic,Immune-KS reactive,10,13.5127,829.17,0.0,14.2
+noise=0.3,30,120,synthetic,Immune-KS full,30,2.0892,829.38,0.0,40.7
+noise=0.3,30,120,synthetic,Immune-KS reactive,30,11.4642,815.32,0.0,14.1
+noise=0.3,30,121,synthetic,Immune-KS full,17,0.8387,842.07,0.0,30.9
+noise=0.3,30,121,synthetic,Immune-KS reactive,17,12.3249,825.0,0.0,13.8
+noise=0.3,30,122,synthetic,Immune-KS full,32,0.0,818.84,0.0,32.1
+noise=0.3,30,122,synthetic,Immune-KS reactive,32,6.0119,812.86,0.0,13.9
+noise=0.3,30,123,synthetic,Immune-KS full,10,0.0,816.9,0.0,28.8
+noise=0.3,30,123,synthetic,Immune-KS reactive,10,3.8079,809.05,0.0,14.2
+noise=0.3,30,124,synthetic,Immune-KS full,13,0.2419,838.14,0.0,32.8
+noise=0.3,30,124,synthetic,Immune-KS reactive,13,9.4292,831.62,0.0,15.5
+noise=0.3,30,125,synthetic,Immune-KS full,40,0.3962,828.4,0.0,28.6
+noise=0.3,30,125,synthetic,Immune-KS reactive,40,11.1552,814.76,0.0,13.5
+noise=0.3,30,126,synthetic,Immune-KS full,18,0.2639,839.15,0.0,31.7
+noise=0.3,30,126,synthetic,Immune-KS reactive,18,10.6165,829.23,0.0,14.6
+noise=0.3,30,127,synthetic,Immune-KS full,40,0.0,825.98,0.0,29.6
+noise=0.3,30,127,synthetic,Immune-KS reactive,40,9.7461,815.23,0.0,14.3
+noise=0.3,30,128,synthetic,Immune-KS full,30,0.2579,830.31,0.0,30.6
+noise=0.3,30,128,synthetic,Immune-KS reactive,30,10.0678,819.65,0.0,18.7
+noise=0.3,30,129,synthetic,Immune-KS full,0,0.3383,825.81,0.0,30.4
+noise=0.3,30,129,synthetic,Immune-KS reactive,0,49.741,810.73,0.0,12.9
+cosine gate=0.99,30,100,synthetic,Immune-KS full,20,0.0,815.56,0.0,37.5
+cosine gate=0.99,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,18.0
+cosine gate=0.99,30,101,synthetic,Immune-KS full,30,7.846,838.26,0.0,33.6
+cosine gate=0.99,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,17.9
+cosine gate=0.99,30,102,synthetic,Immune-KS full,19,1.4657,826.8,0.0,40.0
+cosine gate=0.99,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,20.2
+cosine gate=0.99,30,103,synthetic,Immune-KS full,13,0.1152,815.13,0.0,34.1
+cosine gate=0.99,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,15.7
+cosine gate=0.99,30,104,synthetic,Immune-KS full,17,0.0,823.43,0.0,41.8
+cosine gate=0.99,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,13.3
+cosine gate=0.99,30,105,synthetic,Immune-KS full,35,0.0,812.29,0.0,43.9
+cosine gate=0.99,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,16.6
+cosine gate=0.99,30,106,synthetic,Immune-KS full,13,0.0,816.64,0.0,25.8
+cosine gate=0.99,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,13.3
+cosine gate=0.99,30,107,synthetic,Immune-KS full,29,5.5569,826.55,0.0,31.0
+cosine gate=0.99,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,15.8
+cosine gate=0.99,30,108,synthetic,Immune-KS full,29,4.4828,827.64,0.0,26.5
+cosine gate=0.99,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.8
+cosine gate=0.99,30,109,synthetic,Immune-KS full,0,38.9708,839.13,0.0,30.2
+cosine gate=0.99,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,13.8
+cosine gate=0.99,30,110,synthetic,Immune-KS full,11,1.4932,833.51,0.0,35.8
+cosine gate=0.99,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,13.7
+cosine gate=0.99,30,111,synthetic,Immune-KS full,30,6.5562,827.11,0.0,26.1
+cosine gate=0.99,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,13.2
+cosine gate=0.99,30,112,synthetic,Immune-KS full,29,3.1765,825.17,0.0,35.8
+cosine gate=0.99,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,13.9
+cosine gate=0.99,30,113,synthetic,Immune-KS full,22,0.1668,817.92,0.0,28.0
+cosine gate=0.99,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,13.9
+cosine gate=0.99,30,114,synthetic,Immune-KS full,22,0.0,823.64,0.0,26.7
+cosine gate=0.99,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,13.9
+cosine gate=0.99,30,115,synthetic,Immune-KS full,1,2.2061,835.22,0.0,30.6
+cosine gate=0.99,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,16.4
+cosine gate=0.99,30,116,synthetic,Immune-KS full,26,0.0,817.44,0.0,26.3
+cosine gate=0.99,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,13.1
+cosine gate=0.99,30,117,synthetic,Immune-KS full,11,1.2445,825.77,0.0,32.7
+cosine gate=0.99,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,16.3
+cosine gate=0.99,30,118,synthetic,Immune-KS full,27,6.9898,820.43,0.0,28.7
+cosine gate=0.99,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,13.9
+cosine gate=0.99,30,119,synthetic,Immune-KS full,10,4.3768,849.89,0.0,30.3
+cosine gate=0.99,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,16.9
+cosine gate=0.99,30,120,synthetic,Immune-KS full,30,3.3478,824.14,0.0,26.8
+cosine gate=0.99,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,13.5
+cosine gate=0.99,30,121,synthetic,Immune-KS full,17,1.7737,836.72,0.0,26.8
+cosine gate=0.99,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,14.0
+cosine gate=0.99,30,122,synthetic,Immune-KS full,32,0.2652,819.23,0.0,31.8
+cosine gate=0.99,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,16.3
+cosine gate=0.99,30,123,synthetic,Immune-KS full,10,0.0,814.49,0.0,28.7
+cosine gate=0.99,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,16.1
+cosine gate=0.99,30,124,synthetic,Immune-KS full,13,2.1225,836.86,0.0,33.3
+cosine gate=0.99,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,16.7
+cosine gate=0.99,30,125,synthetic,Immune-KS full,40,0.0,822.49,0.0,28.2
+cosine gate=0.99,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,14.9
+cosine gate=0.99,30,126,synthetic,Immune-KS full,18,2.569,837.93,0.0,31.9
+cosine gate=0.99,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,16.2
+cosine gate=0.99,30,127,synthetic,Immune-KS full,40,0.0,822.34,0.0,28.8
+cosine gate=0.99,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,14.5
+cosine gate=0.99,30,128,synthetic,Immune-KS full,30,0.0,827.75,0.0,29.4
+cosine gate=0.99,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,16.6
+cosine gate=0.99,30,129,synthetic,Immune-KS full,0,42.7434,817.06,0.0,37.0
+cosine gate=0.99,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,14.1
+cosine gate=0.999,30,100,synthetic,Immune-KS full,20,0.0,814.12,0.0,47.0
+cosine gate=0.999,30,100,synthetic,Immune-KS reactive,20,3.6644,811.04,0.0,15.6
+cosine gate=0.999,30,101,synthetic,Immune-KS full,30,7.846,838.26,0.0,27.6
+cosine gate=0.999,30,101,synthetic,Immune-KS reactive,30,14.8995,826.79,0.0,14.0
+cosine gate=0.999,30,102,synthetic,Immune-KS full,19,1.4657,826.8,0.0,35.8
+cosine gate=0.999,30,102,synthetic,Immune-KS reactive,19,8.8552,821.91,0.0,17.1
+cosine gate=0.999,30,103,synthetic,Immune-KS full,13,0.1152,815.13,0.0,31.7
+cosine gate=0.999,30,103,synthetic,Immune-KS reactive,13,4.9977,809.76,0.0,14.7
+cosine gate=0.999,30,104,synthetic,Immune-KS full,17,0.0,823.55,0.0,35.1
+cosine gate=0.999,30,104,synthetic,Immune-KS reactive,17,3.4289,820.71,0.0,14.8
+cosine gate=0.999,30,105,synthetic,Immune-KS full,35,0.0,812.29,0.0,54.7
+cosine gate=0.999,30,105,synthetic,Immune-KS reactive,35,3.1087,809.99,0.0,15.7
+cosine gate=0.999,30,106,synthetic,Immune-KS full,13,0.0,820.78,0.0,24.4
+cosine gate=0.999,30,106,synthetic,Immune-KS reactive,13,4.3709,809.2,0.0,14.8
+cosine gate=0.999,30,107,synthetic,Immune-KS full,29,5.5569,826.55,0.0,30.7
+cosine gate=0.999,30,107,synthetic,Immune-KS reactive,29,9.6454,819.22,0.0,14.7
+cosine gate=0.999,30,108,synthetic,Immune-KS full,29,4.4828,827.64,0.0,27.1
+cosine gate=0.999,30,108,synthetic,Immune-KS reactive,29,8.2879,821.49,0.0,13.2
+cosine gate=0.999,30,109,synthetic,Immune-KS full,0,38.9708,839.13,0.0,26.5
+cosine gate=0.999,30,109,synthetic,Immune-KS reactive,0,54.7965,822.75,0.0,14.1
+cosine gate=0.999,30,110,synthetic,Immune-KS full,11,1.4932,833.51,0.0,37.6
+cosine gate=0.999,30,110,synthetic,Immune-KS reactive,11,8.3862,822.63,0.0,16.4
+cosine gate=0.999,30,111,synthetic,Immune-KS full,30,3.4671,828.09,0.0,30.8
+cosine gate=0.999,30,111,synthetic,Immune-KS reactive,30,12.1291,822.18,0.0,15.5
+cosine gate=0.999,30,112,synthetic,Immune-KS full,29,3.1764,825.17,0.0,34.1
+cosine gate=0.999,30,112,synthetic,Immune-KS reactive,29,8.594,820.56,0.0,14.3
+cosine gate=0.999,30,113,synthetic,Immune-KS full,22,0.1668,817.92,0.0,33.0
+cosine gate=0.999,30,113,synthetic,Immune-KS reactive,22,5.2969,811.41,0.0,16.8
+cosine gate=0.999,30,114,synthetic,Immune-KS full,22,0.0,823.64,0.0,32.9
+cosine gate=0.999,30,114,synthetic,Immune-KS reactive,22,4.9548,817.87,0.0,15.8
+cosine gate=0.999,30,115,synthetic,Immune-KS full,1,4.8204,826.9,0.0,31.4
+cosine gate=0.999,30,115,synthetic,Immune-KS reactive,1,54.5716,814.44,0.0,14.7
+cosine gate=0.999,30,116,synthetic,Immune-KS full,26,0.0,817.44,0.0,31.4
+cosine gate=0.999,30,116,synthetic,Immune-KS reactive,26,5.2301,811.97,0.0,16.4
+cosine gate=0.999,30,117,synthetic,Immune-KS full,11,1.2445,825.77,0.0,32.3
+cosine gate=0.999,30,117,synthetic,Immune-KS reactive,11,8.0066,819.24,0.0,15.2
+cosine gate=0.999,30,118,synthetic,Immune-KS full,27,6.9898,820.43,0.0,34.0
+cosine gate=0.999,30,118,synthetic,Immune-KS reactive,27,12.5507,816.2,0.0,16.4
+cosine gate=0.999,30,119,synthetic,Immune-KS full,10,4.3752,846.13,0.0,34.3
+cosine gate=0.999,30,119,synthetic,Immune-KS reactive,10,12.3743,829.31,0.0,17.3
+cosine gate=0.999,30,120,synthetic,Immune-KS full,30,3.3478,824.14,0.0,30.4
+cosine gate=0.999,30,120,synthetic,Immune-KS reactive,30,10.3193,815.68,0.0,14.2
+cosine gate=0.999,30,121,synthetic,Immune-KS full,17,1.7737,836.72,0.0,27.1
+cosine gate=0.999,30,121,synthetic,Immune-KS reactive,17,11.3372,824.72,0.0,13.2
+cosine gate=0.999,30,122,synthetic,Immune-KS full,32,0.2652,819.23,0.0,29.4
+cosine gate=0.999,30,122,synthetic,Immune-KS reactive,32,5.2105,812.86,0.0,14.6
+cosine gate=0.999,30,123,synthetic,Immune-KS full,10,0.0,814.49,0.0,27.1
+cosine gate=0.999,30,123,synthetic,Immune-KS reactive,10,3.8387,809.62,0.0,14.1
+cosine gate=0.999,30,124,synthetic,Immune-KS full,13,2.1225,836.86,0.0,30.4
+cosine gate=0.999,30,124,synthetic,Immune-KS reactive,13,9.916,829.53,0.0,15.1
+cosine gate=0.999,30,125,synthetic,Immune-KS full,40,0.0,822.49,0.0,26.7
+cosine gate=0.999,30,125,synthetic,Immune-KS reactive,40,10.5352,814.33,0.0,13.1
+cosine gate=0.999,30,126,synthetic,Immune-KS full,18,2.569,837.93,0.0,28.2
+cosine gate=0.999,30,126,synthetic,Immune-KS reactive,18,9.099,827.91,0.0,14.3
+cosine gate=0.999,30,127,synthetic,Immune-KS full,40,0.0,822.34,0.0,29.6
+cosine gate=0.999,30,127,synthetic,Immune-KS reactive,40,9.7691,814.61,0.0,16.3
+cosine gate=0.999,30,128,synthetic,Immune-KS full,30,0.0,830.77,0.0,26.2
+cosine gate=0.999,30,128,synthetic,Immune-KS reactive,30,10.4705,819.23,0.0,15.1
+cosine gate=0.999,30,129,synthetic,Immune-KS full,0,42.4197,826.04,0.0,29.5
+cosine gate=0.999,30,129,synthetic,Immune-KS reactive,0,48.6779,809.58,0.0,15.3

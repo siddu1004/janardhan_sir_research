@@ -1,0 +1,4 @@
+system,limit,ik_feasible,ik_cost,ik_flows,ik_ms,slp_feasible,slp_cost,slp_flows,slp_ms,gap_pct
+30-bus,30.0,10,806.46,5.0,14.0,True,806.47,374,291.1,0.0008
+57-bus,140.0,10,42023.28,13.0,66.3,True,42023.15,471,1674.3,-0.0003
+118-bus,409.09,10,130175.94,8.0,246.9,True,130145.54,11774,122556.4,-0.0234

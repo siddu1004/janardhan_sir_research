@@ -1,0 +1,175 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{seqsplit}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\sloppy
+
+\begin{center}
+{\Large\bfseries Response to Review}\\[4pt]
+\textbf{Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management}\\[4pt]
+Vanguri Satya Sai Siddardh
+\end{center}
+
+Thank you, sir, for the careful review. Every point is answered below. Page, table and figure numbers refer to the revised manuscript sent with this note. All changes come from the existing result files; no costs, feasibility counts or load-flow counts changed.
+
+\section*{D. Fifth review (HLM paper)}
+
+\subsection*{D.1 Oracle presentation count}
+\emph{Change:} the 95.9 per day in Table V is the Run 2 oracle. In Run 3 the oracle needed 383 presentations per day on all three systems. Section V-E now reads: ``\ldots so the full Paper~2 controller needs 133 presentations per day on the 57-bus system and 160 on the 118-bus system, against 31 and 42 for a reactive controller and 383 for the Run~3 oracle (the 95.9 in Table V is the Run~2 oracle).'' The 57-bus figure is also corrected from ``about 134'' to the measured 132.7.
+
+\subsection*{D.2 Novelty claim}
+\emph{Change:} Section II now reads ``Taken together, to our knowledge no prior work couples a learned congestion predictor to an immune-inspired redispatcher that starts ramping before the overload.'' No other ``first'' or ``no prior work'' claim remains in the paper.
+
+\section*{C. Fourth review}
+
+\subsection*{C.1 Flow counts at 57-bus $1.05\times$ (Paper 1)}
+\emph{Change:} Section VII-B now adds: ``For the same reason the load-flow counts differ: 142 in Table IX is the mean over 3 seeds and 148 in Table XIII the mean over 10 seeds.''
+
+\subsection*{C.2 Model names in the AI declaration}
+Will be added at submission if the journal asks.
+
+\subsection*{C.3 Follow-up HLM paper (all six points)}
+\begin{enumerate}
+\item \emph{C3 both failing and not interpreted.} C3 is no longer scored on any system. The 118-bus sentence ``C3 fails'' is removed, the 57-bus sentence now reads ``C1, C1b, C2 and C4 hold'', and the text says C3 is reported as pre-declared but not scored as met or failed, because cost against the network-blind ED is not a fair measure.
+\item \emph{Dimmer without supported benefit.} Stated plainly: with and without the dimmer, overload and presentations are the same on all three systems (Table V); the cost it was meant to lower cannot be judged; it is kept because it does no harm and is not claimed as a contribution. The introduction now says it showed no measurable benefit.
+\item \emph{Heart-driven row.} Table VI now has ``Immune-KS + Heart (no learner), early dispatch'' (30.6, 523, 73.8~MWh) and a comparison row ``HLM vs Heart, early dispatch'' (6/4, $p=0.85$; 9/1, $p=0.084$; 5/5, $p=0.77$), recomputed from the per-seed results. The text cites the table.
+\item \emph{Two $p$-values.} They are two different comparisons on the 118-bus system, both 8 of 10 seeds: early dispatch alone against reactive Immune-KS ($p=0.049$, the pre-declared test) and early dispatch with dendritic memory, i.e.\ Paper 2 in Table VI ($p=0.014$). The limitations now name both explicitly.
+\item \emph{Run 3 reuses Run 2's seeds.} Now stated in three places: the seeds paragraph (Section IV), the Run 3 description (``on the Run 2 seeds 410--419, which were therefore not fresh'') and the limitations. The claims that protocols were committed ``before their test seeds were run'' (abstract and Statistics) now say ``before the runs they govern''.
+\item \emph{Declaration.} Now the same text as Paper 1's.
+\end{enumerate}
+Also fixed while checking: Tables I, III, IV and VI and Eq.~(1) no longer run past the column edge.
+
+\section*{B. Third review}
+
+\subsection*{B.1 ``3.9\% above'' in Section VIII-A}
+\emph{Change:} corrected to ``Immune-KS (\$46,628.38/hr in that script) is 4.1\% above the free-voltage cost'' ($46{,}628.38/44{,}812.48 = 1.0405$). Limitation 4 keeps the other direction, ``3.9\% cheaper than Immune-KS''. The fixed-to-free-voltage saving stays 2.6\%.
+
+\subsection*{B.2 Reproduction claims}
+\emph{Change:} both statements are now limited to what was re-run. Section VI-E item 4 (now ``Determinism and re-run check'') says that nine of the eleven commands were re-run on a fresh copy of the code and all finished with exit code 0, and that the dynamic ablation and the 118/300-bus run were not re-run in that check. The Table XV caption now says ``every re-run command exited with code 0'', and both footnotes start with ``Not re-run''. The footnote also states that the re-runs used commit \texttt{70ffc20}, which differs from the cited commit only by the \texttt{fig6} command.
+
+\subsection*{B.3 Table number in A.7}
+\emph{Change:} corrected to Table XI (the forecast-equipped PSO study, p.~11). All other table, figure, section and page references in this letter were re-checked against the compiled manuscript.
+
+\subsection*{B.4 Model names in the AI declaration}
+Left as it is for now, as optional. If the journal asks, the exact model versions will be added at submission.
+
+\section*{A. Second review (10 December 2026)}
+
+Every point from your second review is answered here. The earlier answers follow in Sections 1--3 and still hold, except that the AI statement in 1.3 is extended (A.5) and the code commit in 1.4 is updated (A.4).
+
+\subsection*{A.1 Timing mismatch between Table XIII and Tables V, VIII, IX}
+\emph{Cause:} the run, not the method. The ablation script and the timing script call the same solver with the same settings; the ablation adds no audit or extra instrumentation inside the timed call. We re-ran both back to back on one idle machine (a 4-core Linux cloud container):
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Full method, median & 30-bus & 57-bus \\
+\midrule
+Ablation run (\texttt{ablation.py static}) & 18.3~ms & 64.2~ms \\
+Timing run (\texttt{ablation.py timing}) & 25.0~ms & 90.8~ms \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two procedures agree, and costs, feasibility and load-flow counts were identical to the paper. The 49.8 and 162.6~ms in Table XIII therefore reflect the machine conditions of the original ablation run. \emph{Change:} the caption of Table XIII now points to the text, and a new paragraph before the ablation findings (p.~10) gives this explanation and the re-run numbers, says only ratios within Table XIII should be read, and notes that the 99~ms in Table IX comes from the load-sweep run with PSO seeds in parallel processes.
+
+\subsection*{A.2 Free-voltage percentage}
+\emph{Change:} one basis, free-voltage against fixed-voltage AC-OPF, everywhere. Section VIII-A now reads ``\ldots by 2.6\% in the 57-bus $1.05\times$ case (\$46,010.85 to \$44,812.48/hr)'' and adds that Immune-KS (\$46,628.38/hr in that script) is 4.1\% above the free-voltage cost. Limitation 4 now says a free-voltage AC-OPF is 0.2--2.6\% cheaper than the fixed-voltage one, and 3.9\% cheaper than Immune-KS in that case. The 4.1\% no longer appears.
+
+\subsection*{A.3 Leftover ``hold'' in gap 5}
+\emph{Change:} Section II-I gap 5 now reads ``\ldots into a heal-ahead or cure-now decision (Stage 9); an optional hold decision is off by default.''
+
+\subsection*{A.4 Table XV and the command list}
+\emph{Change:} Table XV is rebuilt to list exactly the commands in Appendix A, in the same order; \texttt{run\_his\_aco\_ga\_study.py} and \texttt{llm\_router.py --probe} are removed. Nine of the eleven commands were re-run on a fresh copy of the code (commit \texttt{70ffc20}, 4-core Linux cloud container, Python 3.13), and all nine finished with exit code 0: \texttt{baseline\_acopf.py} 56~s, \texttt{ablation.py static} 178~s, \texttt{ablation.py timing} 455~s, \texttt{dynamic\_study.py 30} 688~s, \texttt{paper\_headtohead.py} 359~s, and so on. The other two are marked in the table as \emph{not re-run}: \texttt{ablation.py dynamic 30} ($\approx$20~min, estimated from the serial per-step times) and the 118/300-bus run ($\approx$85~min, the sum of the recorded solve times of the original run). Because Fig.~6 now has its own command, Appendix A cites the new code commit \texttt{\seqsplit{4493610797e30c6974aedad9e9fe0fa1312486a9}} (branch \texttt{paper-1}); no result changed.
+
+\subsection*{A.5 AI declaration}
+\emph{Change:} it now names Anthropic's Claude through both the chat interface and the Claude Code agent (version 2.1), and Google Antigravity and GitHub Copilot, all accessed in 2026, and says they helped draft, write and debug experiment code (including \texttt{baseline\_acopf.py} and \texttt{ablation.py}), run the benchmarks, and draft and revise text. The authors' responsibility sentence is unchanged.
+
+\subsection*{A.6 Response letter line wrap}
+\emph{Change:} the commit hash in 1.4 now breaks across lines instead of running into the margin.
+
+\subsection*{A.7 Fig.~6(b)}
+\emph{Change:} Fig.~6 is redrawn. Panel (b) now plots the clean serial median step times (30.7~ms full method, 13.9~ms reactive Immune-KS, 598.5--621.0~ms for the PSO variants), the same values as Table XI and the text; the overloads are unchanged (4.24, 22.06, 21.24, 10.02 and 5.30~MW). A new command, \texttt{python ablation.py fig6}, redraws it from the saved per-seed results and the timing run, and is added to the command list. The caption is updated.
+
+\subsection*{A.8 Follow-up HLM (SHELM) paper}
+\begin{itemize}
+\item \emph{Negative extra cost against ED on 118-bus:} removed. The Run 2 table now reports overload and solver presentations only. A paragraph explains that the reference ED ignores the network and its losses, so cost against it is not a fair measure (on 118-bus every redispatched schedule, the oracle included, came out cheaper than ED); the pre-declared cost criterion C3 is still reported, but no conclusion is drawn from it. The Run 3 table never had cost. The limitations already state that generation cost is not compared.
+\item \emph{Reference [3]:} in the attached follow-up PDF it gives the exact current title of this manuscript, ``Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management'', with both authors, the same as on the copy you reviewed. An older build of the follow-up paper is replaced by the attached one.
+\item \emph{Also added}, as for this paper: the repository, branch \texttt{paper-2} and code commit, and the same AI-use declaration.
+\end{itemize}
+
+\section*{1. Items still open in the previous version}
+
+\subsection*{1.1 Kalman noise values $Q$ and $R$}
+Immune-KS and the forecast-equipped PSO build the same filter (\texttt{LoadKalmanTracker} in \texttt{predictive\_cortex.py}) with the same default settings, so the noise values are identical for both:
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+State & per-bus (level, ramp), constant-velocity model \\
+Transition $F$ & $\begin{bmatrix}1 & \Delta t\\ 0 & 0.98\end{bmatrix}$, $\Delta t = 1$ step \\
+Process noise $Q$ & $\mathrm{diag}(0.10,\ 1.20)$ \\
+Measurement noise $R$ & $0.20$ \\
+Initial covariance $P_0$ & $\mathrm{diag}(1.0,\ 2.5)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Change:} these values are now stated in Section VII-D, where the forecast-equipped PSO is introduced, and added to the hyperparameter table (Table XVI, p.~14).
+
+\subsection*{1.2 Static ablation timings (Table XIII)}
+\emph{Change:} Table XIII (p.~12) now has mean and median time columns. The times come from the single-thread serial ablation run; the caption says so and points to Tables V and VIII for the headline latencies. For example, at 57-bus $1.05\times$ the full method takes 454.45 / 403.63~ms (mean / median), and without the fallback 36.92 / 37.70~ms with 0/10 feasible.
+
+\subsection*{1.3 AI-use statement}
+\emph{Change:} a ``Declaration of Generative AI Use'' is added before the references (p.~14). It states that AI coding assistants (Claude Code, Antigravity, GitHub Copilot) were used to help write and debug code, run the benchmark scripts and draft and edit text, and that the authors verified all code, results and text and take full responsibility.
+
+\subsection*{1.4 Repository and commit}
+\emph{Change:} Appendix A (p.~14) no longer says ``on main''. It now gives the repository \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-1}, and the code commit \texttt{\seqsplit{4493610797e30c6974aedad9e9fe0fa1312486a9}}. The branch \texttt{paper-1} holds the complete Immune-KS code, results and manuscript.
+
+\subsection*{1.5 Immune naming in the figures}
+We keep the immune naming. It is consistent with the follow-up paper, which uses the same organ terms (lymph node, bone marrow, dendritic memory); its learner is now called HLM, the Harmonious Learning Model. Fig.~1 is updated as described in 2.2.
+
+\section*{2. New problems in the previous version}
+
+\subsection*{2.1 Fig.~3(c) did not match Table V}
+\emph{Change:} Fig.~3 (p.~9) is regenerated. Panel (c) now plots the median times from the clean serial benchmark, \textbf{861.8~ms} for corrected PSO and \textbf{13.9~ms} for Immune-KS, the same values as Table V. The bar is now labelled ``Corrected PSO''.
+
+\textbf{Fig.~4 checked.} It contains only post-audit values (\$86,049 / \$42,030 / \$42,023; feasible 0/10, 10/10, 10/10); \$42,015.73 does not appear. For consistency its timing panel (b) was also redrawn from the clean serial benchmark: \textbf{4283~ms} for PSO and \textbf{57.6~ms} for Immune-KS, as in Table VIII.
+
+\subsection*{2.2 Fig.~1 still showed HOLD}
+\emph{Change:} the decision box in Fig.~1 (p.~5) now reads ``PREEMPTIVE\_HEAL / CURE\_NOW''. The caption adds that the optional HOLD decision is off by default and not shown.
+
+\subsection*{2.3 Stage 5 wording}
+\emph{Change:} ``converge to the exact AC optimum in 4--5 load flows'' is replaced by ``Smooth cases need 5--13 load flows in total and land within 0.006\% of the fixed-voltage AC-OPF (0.002\% on the 57-bus case).''
+
+\subsection*{2.4 Stage 7 unit}
+\emph{Change:} ``$1500\,\mathrm{MW}^{-1}$'' is replaced by ``\$1500/MWh''.
+
+\subsection*{2.5 ``Deterministic'' claims}
+\emph{Change:} the claim is now limited to smooth cases everywhere it appears.
+\begin{itemize}
+\item Section VI-E, item 4: zero cost spread and identical reproduction are claimed only on the smooth static benchmarks where the fast path succeeds. Where the stochastic swarm fallback runs (57-bus $1.05\times$, valve-point and POZ cases), results vary with the seed, e.g.\ a standard deviation of \$153.74/hr at 57-bus $1.05\times$.
+\item Appendix A: ``On smooth cases all Immune-KS costs, feasibility rates and AC load-flow counts reproduce identically; cases that use the stochastic swarm fallback, the wall-clock durations and the LLM ablation responses vary across runs.''
+\item Abstract: ``a congestion manager with a deterministic fast path''. Contribution 2: ``A deterministic re-dispatch core with a stochastic fallback''.
+\end{itemize}
+
+\subsection*{2.6 ``Four-layer'' with five items}
+\emph{Change:} Section VI-E now says ``five-layer verification protocol''.
+
+\subsection*{2.7 LLM result in the abstract}
+\emph{Change:} the abstract now says the language-model advisor ``was also tested in an earlier configuration and gave no benefit ($p = 0.44$)''.
+
+\section*{3. Items already resolved}
+The explanation of the three 57-bus $1.05\times$ cost figures and the language-model wording in Sections VII-D and VIII-D are unchanged from the previous version.
+
+\end{document}

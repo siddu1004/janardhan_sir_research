@@ -1,0 +1,5 @@
+    \item \emph{The method family is not new:} A tuned sequential LP reaches the same static cost or up to 0.04\% less on the 30- to 118-bus systems and 0.05--0.17\% less on the 300-bus system, and in the hard 57-bus 1.05$\times$ case it is 0.57\% cheaper; Immune-KS saves power flows, not cost. In the dynamic study a forecast-equipped SLP with a uniform 5\% margin has a slightly lower mean overload, and the difference is not significant after Holm correction (Section~\ref{sec:q1extra}).
+    \item \emph{118-bus dynamics:} The 118-bus closed loop shows no significant gain over reactive re-dispatch in our scenario set, which rarely overloads.
+    \item \emph{Scale:} The Python implementation takes 26~s per solve on a 1354-bus system; larger cases need a sparse solver.
+    \item \emph{Seed dependence in the hard case:} The 57-bus 1.05$\times$ cost depends on the stochastic swarm: \$46,586.49 $\pm$ 130.05/hr over seeds 100--129, against \$46,569.66/hr on the 10 design seeds.
+    \item \emph{The 300-bus case is relaxed:} its voltage band is widened and Q-limits are off; the SLP comparison on it (Section~\ref{sec:q1extra}) uses the same relaxation.

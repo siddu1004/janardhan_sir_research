@@ -1,0 +1,91 @@
+tag,system,seed,profile,method,outage,fwd_over,cost,shed,ms
+30-bus real+wind,30,100,real,Immune-KS full,14,0.7659,724.41,0.0,42.7
+30-bus real+wind,30,100,real,Immune-KS reactive,14,0.9846,723.1,0.0,15.0
+30-bus real+wind,30,100,real,SLP + forecast,14,0.0,728.52,0.0,187.5
+30-bus real+wind,30,101,real,Immune-KS full,18,2.5705,798.45,0.0,33.2
+30-bus real+wind,30,101,real,Immune-KS reactive,18,4.439,794.6,0.0,15.3
+30-bus real+wind,30,101,real,SLP + forecast,18,2.5962,796.02,0.0,233.0
+30-bus real+wind,30,102,real,Immune-KS full,17,0.3157,801.94,0.0,73.1
+30-bus real+wind,30,102,real,Immune-KS reactive,17,3.0438,789.98,0.0,17.7
+30-bus real+wind,30,102,real,SLP + forecast,17,2.3212,793.61,0.0,312.4
+30-bus real+wind,30,103,real,Immune-KS full,40,8.6459,812.72,0.0,30.1
+30-bus real+wind,30,103,real,Immune-KS reactive,40,12.6934,793.87,0.0,14.3
+30-bus real+wind,30,103,real,SLP + forecast,40,9.8624,808.78,0.0,244.5
+30-bus real+wind,30,104,real,Immune-KS full,31,1.2878,731.98,0.0,30.3
+30-bus real+wind,30,104,real,Immune-KS reactive,31,3.5112,729.62,0.0,15.3
+30-bus real+wind,30,104,real,SLP + forecast,31,3.4311,730.27,0.0,292.0
+30-bus real+wind,30,105,real,Immune-KS full,21,0.0,816.38,0.0,36.0
+30-bus real+wind,30,105,real,Immune-KS reactive,21,0.0,801.3,0.0,16.1
+30-bus real+wind,30,105,real,SLP + forecast,21,0.0032,804.76,0.0,202.3
+30-bus real+wind,30,106,real,Immune-KS full,30,5.4775,770.46,0.0,34.4
+30-bus real+wind,30,106,real,Immune-KS reactive,30,6.8354,763.79,0.0,14.3
+30-bus real+wind,30,106,real,SLP + forecast,30,6.8699,764.22,0.0,362.1
+30-bus real+wind,30,107,real,Immune-KS full,32,0.0,817.66,0.0,53.1
+30-bus real+wind,30,107,real,Immune-KS reactive,32,5.0124,799.28,0.0,25.6
+30-bus real+wind,30,107,real,SLP + forecast,32,0.7823,803.07,0.0,265.7
+30-bus real+wind,30,108,real,Immune-KS full,11,1.547,792.89,0.0,52.0
+30-bus real+wind,30,108,real,Immune-KS reactive,11,7.6374,779.84,0.0,15.9
+30-bus real+wind,30,108,real,SLP + forecast,11,3.8651,801.87,0.0,258.2
+30-bus real+wind,30,109,real,Immune-KS full,27,7.709,776.8,0.0,38.4
+30-bus real+wind,30,109,real,Immune-KS reactive,27,8.4764,772.51,0.0,17.0
+30-bus real+wind,30,109,real,SLP + forecast,27,8.098,773.47,0.0,390.1
+30-bus real+wind,30,110,real,Immune-KS full,0,14.6784,825.78,0.0,31.6
+30-bus real+wind,30,110,real,Immune-KS reactive,0,39.3094,814.74,0.0,20.4
+30-bus real+wind,30,110,real,SLP + forecast,0,20.4067,818.78,0.0,273.1
+30-bus real+wind,30,111,real,Immune-KS full,13,0.0,822.27,0.0,38.6
+30-bus real+wind,30,111,real,Immune-KS reactive,13,3.2351,803.68,0.0,16.9
+30-bus real+wind,30,111,real,SLP + forecast,13,2.8675,811.19,0.0,223.7
+30-bus real+wind,30,112,real,Immune-KS full,10,0.887,741.88,0.0,35.3
+30-bus real+wind,30,112,real,Immune-KS reactive,10,1.1613,732.63,0.0,17.1
+30-bus real+wind,30,112,real,SLP + forecast,10,0.7231,736.3,0.0,210.2
+30-bus real+wind,30,113,real,Immune-KS full,10,0.0,803.01,0.0,35.5
+30-bus real+wind,30,113,real,Immune-KS reactive,10,2.1715,798.77,0.0,15.3
+30-bus real+wind,30,113,real,SLP + forecast,10,0.4059,799.2,0.0,243.1
+30-bus real+wind,30,114,real,Immune-KS full,10,0.2648,798.15,0.0,39.9
+30-bus real+wind,30,114,real,Immune-KS reactive,10,8.9996,789.5,0.0,14.0
+30-bus real+wind,30,114,real,SLP + forecast,10,0.7275,806.2,0.0,186.7
+30-bus real+wind,30,115,real,Immune-KS full,16,0.5309,815.51,0.0,43.0
+30-bus real+wind,30,115,real,Immune-KS reactive,16,0.7674,813.09,0.0,20.9
+30-bus real+wind,30,115,real,SLP + forecast,16,0.2852,785.28,0.0,171.5
+30-bus real+wind,30,116,real,Immune-KS full,1,5.7819,774.49,0.0,67.1
+30-bus real+wind,30,116,real,Immune-KS reactive,1,34.9444,770.84,0.0,14.5
+30-bus real+wind,30,116,real,SLP + forecast,1,5.1255,780.21,0.0,153.6
+30-bus real+wind,30,117,real,Immune-KS full,27,9.0767,779.39,0.0,34.4
+30-bus real+wind,30,117,real,Immune-KS reactive,27,19.4686,774.58,0.0,13.9
+30-bus real+wind,30,117,real,SLP + forecast,27,19.8635,775.57,0.0,222.0
+30-bus real+wind,30,118,real,Immune-KS full,14,2.4891,795.34,0.0,34.0
+30-bus real+wind,30,118,real,Immune-KS reactive,14,9.4333,785.03,0.0,17.5
+30-bus real+wind,30,118,real,SLP + forecast,14,9.2272,787.41,0.0,288.3
+30-bus real+wind,30,119,real,Immune-KS full,31,5.0307,791.14,0.0,34.7
+30-bus real+wind,30,119,real,Immune-KS reactive,31,9.0566,781.83,0.0,16.1
+30-bus real+wind,30,119,real,SLP + forecast,31,8.5544,784.83,0.0,303.2
+30-bus real+wind,30,120,real,Immune-KS full,22,0.0454,754.99,0.0,38.1
+30-bus real+wind,30,120,real,Immune-KS reactive,22,1.5831,751.0,0.0,17.1
+30-bus real+wind,30,120,real,SLP + forecast,22,1.1261,751.84,0.0,444.0
+30-bus real+wind,30,121,real,Immune-KS full,11,0.6798,783.05,0.0,34.4
+30-bus real+wind,30,121,real,Immune-KS reactive,11,3.8297,776.38,0.0,15.5
+30-bus real+wind,30,121,real,SLP + forecast,11,1.0654,779.94,0.0,244.5
+30-bus real+wind,30,122,real,Immune-KS full,30,8.7766,755.54,0.0,48.9
+30-bus real+wind,30,122,real,Immune-KS reactive,30,11.566,752.04,0.0,16.0
+30-bus real+wind,30,122,real,SLP + forecast,30,6.7832,756.17,0.0,344.2
+30-bus real+wind,30,123,real,Immune-KS full,26,0.0,753.39,0.0,53.7
+30-bus real+wind,30,123,real,Immune-KS reactive,26,0.0,750.43,0.0,16.4
+30-bus real+wind,30,123,real,SLP + forecast,26,0.0,756.44,0.0,174.1
+30-bus real+wind,30,124,real,Immune-KS full,20,6.421,832.84,0.0,31.8
+30-bus real+wind,30,124,real,Immune-KS reactive,20,12.5543,822.69,0.0,15.4
+30-bus real+wind,30,124,real,SLP + forecast,20,8.9986,827.63,0.0,495.7
+30-bus real+wind,30,125,real,Immune-KS full,7,4.7811,812.16,0.0,43.7
+30-bus real+wind,30,125,real,Immune-KS reactive,7,4.9871,807.65,0.0,16.4
+30-bus real+wind,30,125,real,SLP + forecast,7,4.5748,813.2,0.0,453.4
+30-bus real+wind,30,126,real,Immune-KS full,32,0.0,761.06,0.0,52.3
+30-bus real+wind,30,126,real,Immune-KS reactive,32,0.0218,757.49,0.0,24.8
+30-bus real+wind,30,126,real,SLP + forecast,32,0.2408,759.69,0.0,312.8
+30-bus real+wind,30,127,real,Immune-KS full,11,0.0,843.94,0.0,29.0
+30-bus real+wind,30,127,real,Immune-KS reactive,11,3.919,832.11,0.0,13.6
+30-bus real+wind,30,127,real,SLP + forecast,11,1.2924,833.64,0.0,312.1
+30-bus real+wind,30,128,real,Immune-KS full,10,0.4029,747.88,0.0,38.6
+30-bus real+wind,30,128,real,Immune-KS reactive,10,1.3542,743.11,0.0,20.7
+30-bus real+wind,30,128,real,SLP + forecast,10,1.2279,743.71,0.0,353.9
+30-bus real+wind,30,129,real,Immune-KS full,13,2.9962,807.34,0.0,31.6
+30-bus real+wind,30,129,real,Immune-KS reactive,13,6.0576,788.63,0.0,14.0
+30-bus real+wind,30,129,real,SLP + forecast,13,3.3523,793.66,0.0,282.7

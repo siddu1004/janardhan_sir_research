@@ -1,0 +1,3 @@
+tag,method,n,fwd_over_mean,cost_mean,shed,ms_median,ref_better,p_vs_ref
+118-bus real,Immune-KS full,10,2.099,133875.9,0.0,437.0,0/10,
+118-bus real,Immune-KS reactive,10,2.355,133050.01,0.0,187.9,1/10,1
