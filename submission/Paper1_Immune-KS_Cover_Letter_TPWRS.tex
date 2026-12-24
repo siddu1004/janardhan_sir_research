@@ -1,0 +1,21 @@
+\documentclass[11pt]{letter}
+\usepackage[margin=1in]{geometry}
+\usepackage{url}
+\signature{Sai Siddardh V.~S. and N.~Janarthanan\\Corresponding author: N.~Janarthanan, Assistant Professor (Sr.~Gr.)\\Department of Electrical and Electronics Engineering\\Amrita School of Engineering, Coimbatore, Amrita Vishwa Vidyapeetham, India\\E-mail: n\_janarthanan@cb.amrita.edu}
+\begin{document}
+\begin{letter}{The Editor-in-Chief\\IEEE Transactions on Power Systems}
+\opening{Dear Editor,}
+
+We submit ``Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management'' for consideration as a research article in \emph{IEEE Transactions on Power Systems}. It addresses real-time congestion management and redispatch, which falls within the journal's scope of power system operation.
+
+\textbf{What is new relative to the base paper.} Varghese et al.\ (2025) report congestion relief by a multi-agent PSO. Under full AC physics, their dispatches cost \$818.36/hr rather than \$639.87/hr, and 13 of 30 violate a limit, because the slack generator is not billed and only sending-end flows are checked. Our method comes within 0.17\% of an AC-OPF with the same fixed voltages in 5--13 power flows. A PSO with corrected physics needs 1301 flows.
+
+\textbf{What we do and do not claim.} We present an audited and verified implementation of sensitivity-based re-dispatch, not a new method family. A tuned classical sequential LP reaches the same static cost or slightly less (up to 0.023\% at nominal load), and is 0.57\% cheaper in the hardest 57-bus case; our implementation needs tens to thousands of times fewer power flows. In closed-loop tests on real hourly demand data, forecasting, not the optimiser, gives most of the gain, and that gain was measured with generators that are not ramp-limited: a forecast-equipped SLP with a uniform margin reaches a slightly lower mean overload, and the difference is not significant after Holm correction. Immune-KS's dynamic advantage is a step about 7 times shorter. The paper adds an N-1 sweep over 307 branch outages from the cured dispatch (Immune-KS restores 82 of the 100 violating outages, 40 of them with minimal load shedding, against 43 for the SLP), real-load and wind scenarios, a sensitivity grid, three severity levels, and fresh seeds for every new test.
+
+\textbf{Relation to our companion work.} A companion manuscript studies early dispatch with this solver under generator ramp limits. It reports different quantities (overload energy per week under ramp-limited redispatch, and solver presentations per day) and reuses none of the tables or figures in this paper.
+
+\textbf{Data, code and AI use.} All code, protocols and result files are public at \url{https://github.com/siddu1004/janardhan_sir_research}, with the exact commit cited in the manuscript. The use of generative AI tools is declared in the manuscript. The manuscript is not under consideration elsewhere.
+
+\closing{Sincerely,}
+\end{letter}
+\end{document}

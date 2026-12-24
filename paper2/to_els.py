@@ -1,6 +1,7 @@
 """Convert an IEEEtran journal paper to Elsevier elsarticle single-column (preprint, 12pt, line numbers)."""
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
+JOURNAL = sys.argv[3] if len(sys.argv) > 3 else "Electric Power Systems Research"
 s = open(src).read()
 def one(a, b):
     global s
@@ -8,7 +9,7 @@ def one(a, b):
     s = s.replace(a, b)
 one(r"\documentclass[journal]{IEEEtran}", r"\documentclass[preprint,12pt]{elsarticle}" + "\n" + r"\usepackage{lineno}" + "\n" + r"\usepackage{mathptmx}")
 s = s.replace(r"\usepackage{cite}" + "\n", "")
-s = s.replace(r"\usepackage[hidelinks]{hyperref}", r"\usepackage[hidelinks]{hyperref}" + "\n" + r"\journal{Electric Power Systems Research}")
+s = s.replace(r"\usepackage[hidelinks]{hyperref}", r"\usepackage[hidelinks]{hyperref}" + "\n" + r"\journal{" + JOURNAL.replace("&", r"\&") + "}")
 # front matter
 i = s.index(r"\title{"); j = s.index(r"\end{IEEEkeywords}") + len(r"\end{IEEEkeywords}")
 front = s[i:j]
