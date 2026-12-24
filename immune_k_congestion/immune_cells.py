@@ -238,11 +238,14 @@ class NeutrophilCell:
         x_cur: np.ndarray,
         guard_margin: float = 0.0002,
         trust_radius_frac: float = 0.80,
+        v_guard: Optional[float] = None,
     ) -> Tuple[np.ndarray, bool]:
         """
         Zero-NR-eval Jacobian Surrogate Quadratic Program (K-Cell Kinetic Step):
         Minimizes exact quadratic fuel cost over linearized AC-NR constraints in ~1.5 ms,
         capturing full curvature a_i * Pg_i^2 without vertex oscillation.
+        `v_guard` (pu) adds linearized |V| band rows (dVm/dPg) for buses within 0.03 pu of a limit;
+        None (default) keeps the original line + slack constraint set.
         """
         n_c = len(x_cur)
         lb_g = gate.pmin[gate.ctrl_pos] - x_cur
@@ -268,6 +271,15 @@ class NeutrophilCell:
         else:
             A_list.append(sens["S_sf"]); b_list.append(rates - fl["Sf"])
             A_list.append(sens["S_st"]); b_list.append(rates - fl["St"])
+        if v_guard is not None and "dVm_dPg" in sens:
+            vm0 = cur_ver.pf_res["Vm"]
+            J_v = sens["dVm_dPg"]
+            lo = np.where(vm0 < gate.vmin + 0.03)[0]
+            hi = np.where(vm0 > gate.vmax - 0.03)[0]
+            if len(lo):   # vm0 + J dx >= vmin + v_guard
+                A_list.append(-J_v[lo, :]); b_list.append(vm0[lo] - (gate.vmin[lo] + v_guard))
+            if len(hi):   # vm0 + J dx <= vmax - v_guard
+                A_list.append(J_v[hi, :]); b_list.append((gate.vmax[hi] - v_guard) - vm0[hi])
         A_list.append(dPs[None, :]); b_list.append(np.array([ps_max - ps0]))
         A_list.append(-dPs[None, :]); b_list.append(np.array([ps0 - ps_min]))
         A_ub = np.vstack(A_list)
@@ -314,13 +326,17 @@ class CD4HelperAgent:
         dc_info: Optional[dict],
         base_ver: VerificationResult,
         x0: np.ndarray,
+        use_recall: bool = True,
     ) -> Tuple[List[np.ndarray], List[str], Optional[float], bool]:
         seeds: List[np.ndarray] = []
         tags: List[str] = []
         lp_feasible_any = False
 
         # 1. Check Memory Vault (strict Cosine >= 0.995 + topology match)
-        recalled, cos, msg = ln_server.vault.recall(dna)
+        if use_recall:
+            recalled, cos, msg = ln_server.vault.recall(dna)
+        else:
+            recalled, cos, msg = None, 0.0, "recall disabled"
         recall_cos = cos
         recalled_v_init = None
         if recalled is not None:
@@ -914,19 +930,24 @@ class ImmuneKSolver:
         max_rounds: int = 3,
         trust_schedule_override: Optional[Tuple[float, ...]] = None,
         qp_margin: float = 0.0002,
+        cold: bool = False,
+        v_guard: Optional[float] = None,
     ) -> Tuple[VerificationResult, np.ndarray]:
-        """Stage-1/2 K-Cell Jacobian Surrogate-QP kinetic solver (global AC-OPF optimum in ~4-10 NR evals)."""
+        """Stage-1/2 K-Cell Jacobian Surrogate-QP kinetic solver (global AC-OPF optimum in ~4-10 NR evals).
+        `cold=True`: every check is a fresh power flow from the case set-points (no warm-start chaining),
+        so the accepted result depends on the dispatch alone."""
         best_ver = start_ver
         best_x = start_x.copy()
         dc_cur = dc_start
-        v_warm = start_ver.pf_res["V"].copy() if start_ver.pf_res is not None else None
+        v_warm = None if cold else (start_ver.pf_res["V"].copy() if start_ver.pf_res is not None else None)
 
         trust_schedule = (trust_schedule_override or (0.90, 0.70, 0.40, 0.18))[:max_rounds]
         for r_idx, step_frac in enumerate(trust_schedule):
             if dc_cur is None or not best_ver.converged:
                 break
             x_qp, qp_ok = neutrophil.solve_surrogate_qp(
-                gate, dc_cur, best_ver, best_x, guard_margin=qp_margin, trust_radius_frac=step_frac
+                gate, dc_cur, best_ver, best_x, guard_margin=qp_margin, trust_radius_frac=step_frac,
+                v_guard=v_guard,
             )
             if not qp_ok:
                 x_qp, qp_ok, _ = neutrophil.solve_lp(
@@ -942,7 +963,7 @@ class ImmuneKSolver:
                     continue
                 need_jac = (r_idx < len(trust_schedule) - 1)
                 ver_try = gate.verify(x_try, v_init=v_warm, return_jacobian=need_jac)
-                if ver_try.pf_res is not None:
+                if ver_try.pf_res is not None and not cold:
                     v_warm = ver_try.pf_res["V"].copy()
                 if BCellWorkerSwarm._rank_tuple(ver_try) < BCellWorkerSwarm._rank_tuple(best_ver):
                     best_ver = ver_try
@@ -961,6 +982,73 @@ class ImmuneKSolver:
 
         return best_ver, best_x
 
+    def _fresh_audit(
+        self,
+        case: dict,
+        gate: ThymusGate,
+        dendritic: DendriticCell,
+        neutrophil: NeutrophilCell,
+        best_x: np.ndarray,
+        best_ver: VerificationResult,
+        trace: List[float],
+        x_base: Optional[np.ndarray] = None,
+        base_ver: Optional[VerificationResult] = None,
+    ) -> Tuple[VerificationResult, np.ndarray, str]:
+        """Final Thymus audit: re-verify the chosen dispatch with a fresh AC power flow (case set-points,
+        no warm start). With generator Q limits, a warm-started power flow can land on a different PV/PQ
+        state than a fresh one, so a dispatch accepted during the search may violate limits when solved
+        from scratch. If the fresh check fails:
+          1. repair with fresh checks only (line guard widened each round, linearized |V| guard), starting
+             from the failed candidate and, separately, from the fresh base-case state;
+          2. re-optimize cost from the cheapest repaired point, still with fresh checks only.
+        The returned verification is always a fresh one."""
+        fv = gate.verify(best_x, return_jacobian=True)
+        if fv.feasible:
+            return fv, best_x, "pass"
+
+        def _repair(v0, x0_):
+            cur_v, cur_x = v0, x0_.copy()
+            for margin in (0.002, 0.005, 0.01, 0.02):
+                dc = dendritic.extract(case, gate, cur_v)
+                if dc is None:
+                    break
+                v_r, x_r = self._kinetic_slp_converge(
+                    case, gate, dendritic, neutrophil, cur_x, cur_v, dc, trace,
+                    max_rounds=3, trust_schedule_override=(0.30, 0.15, 0.08),
+                    qp_margin=margin, cold=True, v_guard=0.002,
+                )
+                if v_r.feasible:
+                    return v_r, x_r
+                if BCellWorkerSwarm._rank_tuple(v_r) < BCellWorkerSwarm._rank_tuple(cur_v):
+                    cur_v, cur_x = v_r, x_r.copy()
+                if cur_v.pf_res is None or "_nr_state" not in cur_v.pf_res:
+                    cur_v = gate.verify(cur_x, return_jacobian=True)
+            return cur_v, cur_x
+
+        starts = [(fv, best_x)]
+        if x_base is not None and base_ver is not None and base_ver.converged:
+            starts.append((base_ver, x_base))
+        repaired = [_repair(v0, x0_) for v0, x0_ in starts]
+        feas = [(v, x) for v, x in repaired if v.feasible]
+        if not feas:
+            v_b, x_b = min(repaired, key=lambda vx: BCellWorkerSwarm._rank_tuple(vx[0]))
+            return v_b, x_b, "failed"
+        v_b, x_b = min(feas, key=lambda vx: vx[0].cost)
+
+        # Cost re-optimization from the repaired point (fresh checks; only feasible improvements accepted)
+        if v_b.pf_res is None or "_nr_state" not in v_b.pf_res:
+            v_b = gate.verify(x_b, return_jacobian=True)
+        dc = dendritic.extract(case, gate, v_b)
+        if dc is not None:
+            v_p, x_p = self._kinetic_slp_converge(
+                case, gate, dendritic, neutrophil, x_b, v_b, dc, trace,
+                max_rounds=4, trust_schedule_override=(0.50, 0.30, 0.15, 0.08),
+                qp_margin=0.0005, cold=True, v_guard=0.001,
+            )
+            if v_p.feasible and v_p.cost <= v_b.cost:
+                v_b, x_b = v_p, x_p
+        return v_b, x_b, "repaired"
+
     def solve(
         self,
         case: dict,
@@ -978,6 +1066,10 @@ class ImmuneKSolver:
         with_llm: bool = False,
         force_virus_test: bool = False,
         escalate: bool = True,
+        use_recall: bool = True,
+        use_qp: bool = True,
+        use_swarm: bool = True,
+        use_shed: bool = True,
     ) -> ImmuneSolveReport:
         """`escalate=False` = reflex mode: kinetic fast path only (no B-cell swarm, no CD8 shed).
         Used for optional healing margins, where backing off is better than a slow search."""
@@ -1023,7 +1115,7 @@ class ImmuneKSolver:
         neutrophil = NeutrophilCell()
         cd4 = CD4HelperAgent()
         seeds, tags, recall_cos, lp_ok, recalled_v_init = cd4.assemble_seeds(
-            dna, self.ln_server, gate, neutrophil, dc_info, base_ver, x0
+            dna, self.ln_server, gate, neutrophil, dc_info, base_ver, x0, use_recall=use_recall
         )
         mem_hit = "memory_recall" in tags
 
@@ -1063,7 +1155,7 @@ class ImmuneKSolver:
         trust_ovr = arm.trust_schedule if arm is not None else None
         qp_m = arm.qp_margin if arm is not None else 0.0002
 
-        if is_smooth and lp_ok:
+        if is_smooth and lp_ok and use_qp:
             if mem_hit:
                 mem_ver = gate.verify(seeds[0], v_init=v_warm_init, return_jacobian=True)
                 dc_m = dendritic.extract(case, gate, mem_ver) if mem_ver.converged else dc_info
@@ -1109,7 +1201,7 @@ class ImmuneKSolver:
             trace = [float(best_ver.cost if best_ver.feasible else best_ver.penalty_score)]
 
         # STAGE 3 ESCALATION: Run B-Cell Swarm ONLY if non-smooth/multi-modal OR kinetic stage infeasible
-        if escalate and ((not is_smooth) or (not best_ver.feasible)):
+        if escalate and use_swarm and ((not is_smooth) or (not best_ver.feasible)):
             queen = QueenAntManager(len(x0), gate.pmin[gate.ctrl_pos], gate.pmax[gate.ctrl_pos])
             swarm = BCellWorkerSwarm(rng=rng)
             best_ver, best_x, swarm_trace = swarm.run(
@@ -1141,10 +1233,18 @@ class ImmuneKSolver:
                                 if ver_t.pf_res:
                                     v_w = ver_t.pf_res["V"]
 
+        # Final Thymus audit: the reported dispatch must pass a fresh (cold-start) AC power flow
+        audit = "skipped (search infeasible)"
+        if best_ver.feasible:
+            best_ver, best_x, audit = self._fresh_audit(
+                case, gate, dendritic, neutrophil, best_x, best_ver, trace,
+                x_base=x0, base_ver=base_ver,
+            )
+
         shed_mw = 0.0
         shed_info = {}
         # Confirmed CD8+ Virus Killer strictly when generation-only cannot cure threat!
-        if escalate and ((not best_ver.feasible) or force_virus_test):
+        if escalate and use_shed and ((not best_ver.feasible) or force_virus_test):
             if not best_ver.feasible:
                 cd8 = CD8KillerAgent()
                 cd8_ver, _, shed_mw, shed_info = cd8.execute_emergency_shed(case, gate, base_ver, best_x, self.ln_server)
@@ -1231,6 +1331,7 @@ class ImmuneKSolver:
                 "colony_plan": plan,
                 "shed_info": shed_info,
                 "seed_tags": tags,
+                "fresh_audit": audit,
                 "learning": learn_summary,
                 "ai_layers": ai_layers,
             },

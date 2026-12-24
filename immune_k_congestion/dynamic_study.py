@@ -167,8 +167,8 @@ def main():
     router = None
     if use_llm:
         try:
-            from llm_router import LLMRouter
-            router = LLMRouter(timeout_s=20.0)
+            from immune_router import ImmuneRouter
+            router = ImmuneRouter()
         except Exception:
             router = None
     c30 = load_case30()

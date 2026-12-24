@@ -1,0 +1,126 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{kumar2005survey,talukdar2005}
+\citation{siddardh2026immuneks}
+\citation{siddardh2026immuneks}
+\citation{einstein1905}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Introduction}{1}{section.1}\protected@file@percent }
+\citation{dommel1968opf}
+\citation{medicherla1981,christie2000,kumar2005survey,talukdar2005,janarthanan2020jes}
+\citation{monticelli1987scopf,capitanescu2011scopf}
+\citation{bakirtzis2002ga,janarthanan2021cmi,janarthanan2022iremos}
+\citation{abido2002opf,dutta2008pso,mcarthur2007mas,varghese2025}
+\citation{socha2008acor}
+\citation{decastro2002ais,decastro2002clonalg,panigrahi2007clonal}
+\citation{siddardh2026immuneks}
+\citation{friedman2001gbm,chen2016xgboost}
+\citation{cho2014gru,kong2019lstm}
+\citation{donnot2018screening}
+\citation{hong2016prob}
+\citation{fawcett2006roc}
+\citation{dietterich1997mil}
+\citation{kiryo2017nnpu}
+\citation{podlubny1999}
+\citation{otomega2007mpc,almassalkhi2015mpc,lorca2015multi,gu2017lookahead}
+\citation{einstein1905}
+\citation{podlubny1999}
+\citation{dietterich1997mil}
+\@writefile{toc}{\contentsline {section}{\numberline {II}Related Work}{2}{section.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}}{2}{figure.1}\protected@file@percent }
+\newlabel{fig:arch}{{1}{2}{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {III}System}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-A}}Heart: physics forecast}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-B}}Lymph node: HLM}{2}{subsection.3.2}\protected@file@percent }
+\citation{siddardh2026immuneks}
+\citation{friedman2001gbm}
+\citation{zimmerman2011matpower,lincoln_pypower}
+\citation{wilcoxon1945}
+\citation{holm1979}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-C}}Priming the bone marrow}{3}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-D}}Dendritic memory}{3}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-E}}Intensity dimmer}{3}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {III-F}}Do no harm}{3}{subsection.3.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {I}{\ignorespaces Right-line recall 15--60 min ahead at one false alarm per day (test seeds 400--429, $n=30$; mean $\pm $ s.d. over seeds).}}{3}{table.1}\protected@file@percent }
+\newlabel{tab:pred}{{I}{3}{Right-line recall 15--60 min ahead at one false alarm per day (test seeds 400--429, $n=30$; mean $\pm $ s.d. over seeds)}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Data and Protocol}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Results}{3}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-A}}Prediction}{3}{subsection.5.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Recall against the false-alarm budget (mean $\pm $ s.d. over 30 test seeds).}}{4}{figure.2}\protected@file@percent }
+\newlabel{fig:budget}{{2}{4}{Recall against the false-alarm budget (mean $\pm $ s.d. over 30 test seeds)}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data.}}{4}{figure.3}\protected@file@percent }
+\newlabel{fig:causes}{{3}{4}{Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-B}}HLM v4: adding gradient-boosted trees}{4}{subsection.5.2}\protected@file@percent }
+\newlabel{sec:v4}{{\mbox  {V-B}}{4}{HLM v4: adding gradient-boosted trees}{subsection.5.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets.}}{4}{figure.4}\protected@file@percent }
+\newlabel{fig:timeline}{{4}{4}{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref {fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {II}{\ignorespaces HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:v4}{{II}{4}{HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc)}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-C}}Priming the bone marrow}{4}{subsection.5.3}\protected@file@percent }
+\citation{siddardh2026immuneks}
+\@writefile{lot}{\contentsline {table}{\numberline {III}{\ignorespaces Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429).}}{5}{table.3}\protected@file@percent }
+\newlabel{tab:prime}{{III}{5}{Lymph node $\rightarrow $ bone marrow priming (HLM at one false alarm per day, test seeds 400--429)}{table.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {IV}{\ignorespaces Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal).}}{5}{table.4}\protected@file@percent }
+\newlabel{tab:sev}{{IV}{5}{Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal)}{table.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-D}}Closed loop}{5}{subsection.5.4}\protected@file@percent }
+\newlabel{sec:cl}{{\mbox  {V-D}}{5}{Closed loop}{subsection.5.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}}{5}{figure.5}\protected@file@percent }
+\newlabel{fig:prime}{{5}{5}{Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95}{figure.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom).}}{5}{figure.6}\protected@file@percent }
+\newlabel{fig:cl}{{6}{5}{Closed loop, Run 2: overload energy (top, mean $\pm $ s.e.) and solver presentations per day (bottom)}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {\mbox  {V-E}}Early dispatch under ramp limits, and three generations}{5}{subsection.5.5}\protected@file@percent }
+\newlabel{sec:early}{{\mbox  {V-E}}{5}{Early dispatch under ramp limits, and three generations}{subsection.5.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {V}{\ignorespaces Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref {sec:disc}).}}{6}{table.5}\protected@file@percent }
+\newlabel{tab:cl}{{V}{6}{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref {sec:disc})}{table.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {VI}{\ignorespaces Three generations in one closed loop (Run 3: ramp-limited redispatch, 1\% margin; seeds 410--419, 7 days): overload energy (MWh).}}{6}{table.6}\protected@file@percent }
+\newlabel{tab:gen}{{VI}{6}{Three generations in one closed loop (Run 3: ramp-limited redispatch, 1\% margin; seeds 410--419, 7 days): overload energy (MWh)}{table.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Discussion and Limitations}{6}{section.6}\protected@file@percent }
+\newlabel{sec:disc}{{VI}{6}{Discussion and Limitations}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {VII}Conclusion}{6}{section.7}\protected@file@percent }
+\bibstyle{IEEEtran}
+\bibdata{refs}
+\bibcite{kumar2005survey}{1}
+\bibcite{talukdar2005}{2}
+\bibcite{siddardh2026immuneks}{3}
+\bibcite{einstein1905}{4}
+\bibcite{dommel1968opf}{5}
+\bibcite{medicherla1981}{6}
+\bibcite{christie2000}{7}
+\bibcite{janarthanan2020jes}{8}
+\bibcite{monticelli1987scopf}{9}
+\bibcite{capitanescu2011scopf}{10}
+\bibcite{bakirtzis2002ga}{11}
+\bibcite{janarthanan2021cmi}{12}
+\bibcite{janarthanan2022iremos}{13}
+\bibcite{abido2002opf}{14}
+\bibcite{dutta2008pso}{15}
+\bibcite{mcarthur2007mas}{16}
+\bibcite{varghese2025}{17}
+\bibcite{socha2008acor}{18}
+\bibcite{liu2011aco}{19}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=10$ test seeds, 410--419; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM).}}{7}{figure.7}\protected@file@percent }
+\newlabel{fig:gen}{{7}{7}{Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=10$ test seeds, 410--419; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM)}{figure.7}{}}
+\@writefile{toc}{\contentsline {section}{References}{7}{section*.2}\protected@file@percent }
+\bibcite{decastro2002ais}{20}
+\bibcite{decastro2002clonalg}{21}
+\bibcite{panigrahi2007clonal}{22}
+\bibcite{friedman2001gbm}{23}
+\bibcite{chen2016xgboost}{24}
+\bibcite{cho2014gru}{25}
+\bibcite{kong2019lstm}{26}
+\bibcite{donnot2018screening}{27}
+\bibcite{hong2016prob}{28}
+\bibcite{fawcett2006roc}{29}
+\bibcite{dietterich1997mil}{30}
+\bibcite{kiryo2017nnpu}{31}
+\bibcite{podlubny1999}{32}
+\bibcite{otomega2007mpc}{33}
+\bibcite{almassalkhi2015mpc}{34}
+\bibcite{lorca2015multi}{35}
+\bibcite{gu2017lookahead}{36}
+\bibcite{zimmerman2011matpower}{37}
+\bibcite{lincoln_pypower}{38}
+\bibcite{wilcoxon1945}{39}
+\bibcite{holm1979}{40}
+\gdef \@abspage@last{8}

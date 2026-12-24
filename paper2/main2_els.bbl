@@ -1,0 +1,256 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{kumar2005survey}
+A.~Kumar, S.~C. Srivastava, S.~N. Singh, Congestion management in competitive
+  power market: A bibliographical survey, Electric Power Systems Research
+  76~(1--3) (2005) 153--164.
+\newblock \href {https://doi.org/10.1016/j.epsr.2005.05.001}
+  {\path{doi:10.1016/j.epsr.2005.05.001}}.
+
+\bibitem{talukdar2005}
+B.~K. Talukdar, A.~K. Sinha, S.~Mukhopadhyay, A.~Bose, A computationally simple
+  method for cost-efficient generation rescheduling and load shedding for
+  congestion management, International Journal of Electrical Power \& Energy
+  Systems 27~(5--6) (2005) 379--388.
+\newblock \href {https://doi.org/10.1016/j.ijepes.2005.02.003}
+  {\path{doi:10.1016/j.ijepes.2005.02.003}}.
+
+\bibitem{siddardh2026immuneks}
+{Sai Siddardh V. S.}, N.~Janarthanan, Immune-{KS}: A damage-aware,
+  forecast-driven, immune-inspired framework for real-time power-grid
+  congestion management, companion manuscript under review. Code and
+  manuscript: \url{https://github.com/siddu1004/janardhan_sir_research}, branch
+  \texttt{paper-1} (2026).
+
+\bibitem{einstein1905}
+A.~Einstein, {\"U}ber einen die {E}rzeugung und {V}erwandlung des {L}ichtes
+  betreffenden heuristischen {G}esichtspunkt, Annalen der Physik 17~(6) (1905)
+  132--148.
+
+\bibitem{dommel1968opf}
+H.~W. Dommel, W.~F. Tinney, Optimal power flow solutions, IEEE Transactions on
+  Power Apparatus and Systems PAS-87~(10) (1968) 1866--1876.
+\newblock \href {https://doi.org/10.1109/TPAS.1968.292150}
+  {\path{doi:10.1109/TPAS.1968.292150}}.
+
+\bibitem{medicherla1981}
+T.~K.~P. Medicherla, R.~Billinton, M.~S. Sachdev, Generation rescheduling and
+  load shedding to alleviate line overloads---system studies, IEEE Transactions
+  on Power Apparatus and Systems PAS-100~(1) (1981) 36--42.
+\newblock \href {https://doi.org/10.1109/TPAS.1981.316884}
+  {\path{doi:10.1109/TPAS.1981.316884}}.
+
+\bibitem{christie2000}
+R.~D. Christie, B.~F. Wollenberg, I.~Wangensteen, Transmission management in
+  the deregulated environment, Proceedings of the IEEE 88~(2) (2000) 170--195.
+\newblock \href {https://doi.org/10.1109/5.823997}
+  {\path{doi:10.1109/5.823997}}.
+
+\bibitem{janarthanan2020jes}
+N.~Janarthanan, S.~Balamurugan, K.~K. Sasi, Optimal control strategy to
+  alleviate line congestion in power system using bus power rescheduling,
+  Journal of Electrical Systems 16~(2) (2020) 201--217.
+
+\bibitem{monticelli1987scopf}
+A.~Monticelli, M.~V.~F. Pereira, S.~Granville, Security-constrained optimal
+  power flow with post-contingency corrective rescheduling, IEEE Transactions
+  on Power Systems 2~(1) (1987) 175--180.
+\newblock \href {https://doi.org/10.1109/TPWRS.1987.4335095}
+  {\path{doi:10.1109/TPWRS.1987.4335095}}.
+
+\bibitem{capitanescu2011scopf}
+F.~Capitanescu, J.~L. {Martinez Ramos}, P.~Panciatici, D.~Kirschen, A.~{Marano
+  Marcolini}, L.~Platbrood, L.~Wehenkel, State-of-the-art, challenges, and
+  future trends in security constrained optimal power flow, Electric Power
+  Systems Research 81~(8) (2011) 1731--1741.
+\newblock \href {https://doi.org/10.1016/j.epsr.2011.04.003}
+  {\path{doi:10.1016/j.epsr.2011.04.003}}.
+
+\bibitem{bakirtzis2002ga}
+A.~G. Bakirtzis, P.~N. Biskas, C.~E. Zoumas, V.~Petridis, Optimal power flow by
+  enhanced genetic algorithm, IEEE Transactions on Power Systems 17~(2) (2002)
+  229--236.
+\newblock \href {https://doi.org/10.1109/TPWRS.2002.1007886}
+  {\path{doi:10.1109/TPWRS.2002.1007886}}.
+
+\bibitem{janarthanan2021cmi}
+N.~Janarthanan, J.~{Vasantha Kumar}, S.~Balamurugan, {IoT} and genetic
+  algorithm based automated central controller for effective congestion
+  management in power system, in: Proc. 2021 IEEE 2nd Int. Conf. Control,
+  Measurement and Instrumentation (CMI), 2021, pp. 50--55.
+\newblock \href {https://doi.org/10.1109/CMI50323.2021.9362873}
+  {\path{doi:10.1109/CMI50323.2021.9362873}}.
+
+\bibitem{janarthanan2022iremos}
+N.~Janarthanan, S.~Balamurugan, An intelligent self healing system for
+  congestion management in smart grid using genetic algorithm, International
+  Review on Modelling and Simulations 15~(1) (2022) 10--17.
+\newblock \href {https://doi.org/10.15866/iremos.v15i1.20937}
+  {\path{doi:10.15866/iremos.v15i1.20937}}.
+
+\bibitem{abido2002opf}
+M.~A. Abido, Optimal power flow using particle swarm optimization,
+  International Journal of Electrical Power \& Energy Systems 24~(7) (2002)
+  563--571.
+\newblock \href {https://doi.org/10.1016/S0142-0615(01)00067-9}
+  {\path{doi:10.1016/S0142-0615(01)00067-9}}.
+
+\bibitem{dutta2008pso}
+S.~Dutta, S.~P. Singh, Optimal rescheduling of generators for congestion
+  management based on particle swarm optimization, IEEE Transactions on Power
+  Systems 23~(4) (2008) 1560--1569.
+\newblock \href {https://doi.org/10.1109/TPWRS.2008.922647}
+  {\path{doi:10.1109/TPWRS.2008.922647}}.
+
+\bibitem{mcarthur2007mas}
+S.~D.~J. McArthur, E.~M. Davidson, V.~M. Catterson, A.~L. Dimeas, N.~D.
+  Hatziargyriou, F.~Ponci, T.~Funabashi, Multi-agent systems for power
+  engineering applications---{Part I}: Concepts, approaches, and technical
+  challenges, IEEE Transactions on Power Systems 22~(4) (2007) 1743--1752.
+\newblock \href {https://doi.org/10.1109/TPWRS.2007.908471}
+  {\path{doi:10.1109/TPWRS.2007.908471}}.
+
+\bibitem{varghese2025}
+T.~Varghese, N.~K. Arun, G.~Pathirikkat, Congestion management in power grids
+  using multi-agent systems and particle swarm optimization, Franklin Open 12
+  (2025) 100303.
+\newblock \href {https://doi.org/10.1016/j.fraope.2025.100303}
+  {\path{doi:10.1016/j.fraope.2025.100303}}.
+
+\bibitem{socha2008acor}
+K.~Socha, M.~Dorigo, Ant colony optimization for continuous domains, European
+  Journal of Operational Research 185~(3) (2008) 1155--1173.
+
+\bibitem{decastro2002ais}
+L.~N. de~Castro, J.~Timmis, Artificial Immune Systems: A New Computational
+  Intelligence Approach, Springer, 2002.
+
+\bibitem{decastro2002clonalg}
+L.~N. de~Castro, F.~J.~V. Zuben, Learning and optimization using the clonal
+  selection principle, IEEE Transactions on Evolutionary Computation 6~(3)
+  (2002) 239--251.
+
+\bibitem{panigrahi2007clonal}
+B.~K. Panigrahi, S.~R. Yadav, S.~Agrawal, M.~K. Tiwari, A clonal algorithm to
+  solve economic load dispatch, Electric Power Systems Research 77~(10) (2007)
+  1381--1389.
+\newblock \href {https://doi.org/10.1016/j.epsr.2006.10.007}
+  {\path{doi:10.1016/j.epsr.2006.10.007}}.
+
+\bibitem{friedman2001gbm}
+J.~H. Friedman, Greedy function approximation: A gradient boosting machine, The
+  Annals of Statistics 29~(5) (2001) 1189--1232.
+\newblock \href {https://doi.org/10.1214/aos/1013203451}
+  {\path{doi:10.1214/aos/1013203451}}.
+
+\bibitem{chen2016xgboost}
+T.~Chen, C.~Guestrin, {XGBoost}: A scalable tree boosting system, in:
+  Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge
+  Discovery and Data Mining (KDD), 2016, pp. 785--794.
+\newblock \href {https://doi.org/10.1145/2939672.2939785}
+  {\path{doi:10.1145/2939672.2939785}}.
+
+\bibitem{cho2014gru}
+K.~Cho, B.~van Merri{\"e}nboer, C.~Gulcehre, D.~Bahdanau, F.~Bougares,
+  H.~Schwenk, Y.~Bengio, Learning phrase representations using {RNN}
+  encoder--decoder for statistical machine translation, in: Proc. Conf.
+  Empirical Methods in Natural Language Processing (EMNLP), 2014, pp.
+  1724--1734.
+
+\bibitem{kong2019lstm}
+W.~Kong, Z.~Y. Dong, Y.~Jia, D.~J. Hill, Y.~Xu, Y.~Zhang, Short-term
+  residential load forecasting based on {LSTM} recurrent neural network, IEEE
+  Transactions on Smart Grid 10~(1) (2019) 841--851.
+\newblock \href {https://doi.org/10.1109/TSG.2017.2753802}
+  {\path{doi:10.1109/TSG.2017.2753802}}.
+
+\bibitem{donnot2018screening}
+B.~Donnot, I.~Guyon, M.~Schoenauer, A.~Marot, P.~Panciatici, Anticipating
+  contingencies in power grids using fast neural net screening, in: Proceedings
+  of the International Joint Conference on Neural Networks (IJCNN), 2018, pp.
+  1--8.
+\newblock \href {https://doi.org/10.1109/IJCNN.2018.8489626}
+  {\path{doi:10.1109/IJCNN.2018.8489626}}.
+
+\bibitem{hong2016prob}
+T.~Hong, S.~Fan, Probabilistic electric load forecasting: A tutorial review,
+  International Journal of Forecasting 32~(3) (2016) 914--938.
+\newblock \href {https://doi.org/10.1016/j.ijforecast.2015.11.011}
+  {\path{doi:10.1016/j.ijforecast.2015.11.011}}.
+
+\bibitem{fawcett2006roc}
+T.~Fawcett, An introduction to {ROC} analysis, Pattern Recognition Letters
+  27~(8) (2006) 861--874.
+\newblock \href {https://doi.org/10.1016/j.patrec.2005.10.010}
+  {\path{doi:10.1016/j.patrec.2005.10.010}}.
+
+\bibitem{dietterich1997mil}
+T.~G. Dietterich, R.~H. Lathrop, T.~Lozano-P{\'e}rez, Solving the multiple
+  instance problem with axis-parallel rectangles, Artificial Intelligence
+  89~(1--2) (1997) 31--71.
+
+\bibitem{kiryo2017nnpu}
+R.~Kiryo, G.~Niu, M.~C. du~Plessis, M.~Sugiyama, Positive-unlabeled learning
+  with non-negative risk estimator, in: Advances in Neural Information
+  Processing Systems, Vol.~30, 2017.
+
+\bibitem{podlubny1999}
+I.~Podlubny, Fractional Differential Equations, Academic Press, San Diego,
+  1999.
+
+\bibitem{otomega2007mpc}
+B.~Otomega, A.~Marinakis, M.~Glavi\'{c}, T.~{Van Cutsem}, Emergency alleviation
+  of thermal overloads using model predictive control, in: Proceedings of the
+  IEEE Lausanne Power Tech, 2007, pp. 171--176.
+\newblock \href {https://doi.org/10.1109/PCT.2007.4538317}
+  {\path{doi:10.1109/PCT.2007.4538317}}.
+
+\bibitem{almassalkhi2015mpc}
+M.~R. Almassalkhi, I.~A. Hiskens, Model-predictive cascade mitigation in
+  electric power systems with storage and renewables---{Part I}: Theory and
+  implementation, IEEE Transactions on Power Systems 30~(1) (2015) 67--77.
+\newblock \href {https://doi.org/10.1109/TPWRS.2014.2320982}
+  {\path{doi:10.1109/TPWRS.2014.2320982}}.
+
+\bibitem{lorca2015multi}
+A.~Lorca, X.~A. Sun, Adaptive robust optimization with dynamic uncertainty sets
+  for multi-period economic dispatch under significant wind, IEEE Transactions
+  on Power Systems 30~(4) (2015) 1702--1713.
+\newblock \href {https://doi.org/10.1109/TPWRS.2014.2357714}
+  {\path{doi:10.1109/TPWRS.2014.2357714}}.
+
+\bibitem{gu2017lookahead}
+Y.~Gu, L.~Xie, Stochastic look-ahead economic dispatch with variable generation
+  resources, IEEE Transactions on Power Systems 32~(1) (2017) 17--29.
+\newblock \href {https://doi.org/10.1109/TPWRS.2016.2520498}
+  {\path{doi:10.1109/TPWRS.2016.2520498}}.
+
+\bibitem{zimmerman2011matpower}
+R.~D. Zimmerman, C.~E. Murillo-S\'{a}nchez, R.~J. Thomas, {MATPOWER}:
+  Steady-state operations, planning, and analysis tools for power systems
+  research and education, IEEE Transactions on Power Systems 26~(1) (2011)
+  12--19.
+
+\bibitem{lincoln_pypower}
+R.~Lincoln, {PYPOWER}: A {Python} port of {MATPOWER},
+  \url{https://github.com/rwl/PYPOWER}, version 5.1, accessed Dec. 2026.
+
+\bibitem{wilcoxon1945}
+F.~Wilcoxon, Individual comparisons by ranking methods, Biometrics Bulletin
+  1~(6) (1945) 80--83.
+
+\bibitem{holm1979}
+S.~Holm, A simple sequentially rejective multiple test procedure, Scandinavian
+  Journal of Statistics 6~(2) (1979) 65--70.
+
+\bibitem{taylor2003demand}
+J.~W. Taylor, Short-term electricity demand forecasting using double seasonal
+  exponential smoothing, Journal of the Operational Research Society 54~(8)
+  (2003) 799--805.
+
+\end{thebibliography}

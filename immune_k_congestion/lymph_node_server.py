@@ -109,6 +109,7 @@ class SQLiteMemoryVault:
         self.cells: List[MemoryCell] = []
         self.hits = 0
         self.misses = 0
+        self.hit_cosines: List[float] = []
         self._conn: Optional[sqlite3.Connection] = None
 
         if self.db_path:
@@ -378,6 +379,7 @@ class SQLiteMemoryVault:
         if best_cell is not None:
             best_cell.uses += 1
             self.hits += 1
+            self.hit_cosines.append(float(best_cos))
             if self._conn and best_cell.db_id is not None:
                 now = datetime.now(timezone.utc).isoformat()
                 self._conn.execute(

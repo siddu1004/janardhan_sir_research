@@ -1,0 +1,9 @@
+mode,step,load_scale,cost,feasible,memory_hit,memory_cos,flows,time_ms
+Recall ON (shared vault),S1_1.00,1.0,806.46,True,False,0.0,5,49.3
+Recall ON (shared vault),S2_1.02,1.02,821.34,True,True,1.0,5,32.27
+Recall ON (shared vault),S3_1.05,1.05,844.14,True,True,1.0,5,36.73
+Recall ON (shared vault),S4_1.002,1.002,807.94,True,True,1.0,4,26.02
+Without recall,S1_1.00,1.0,806.46,True,False,0.0,5,44.4
+Without recall,S2_1.02,1.02,821.34,True,False,0.0,5,51.58
+Without recall,S3_1.05,1.05,844.14,True,False,0.0,5,49.0
+Without recall,S4_1.002,1.002,807.94,True,False,0.0,5,51.86

@@ -1,0 +1,21 @@
+case,budget,mode,max_margin_pct,mean_margin_pct,cost,extra_cost,feasible,over_plus5,flows,mean_ms,median_ms
+IEEE 30-bus (30 MW),0%,No margin (pure cure),0.0,0.0,806.46,0.0,True,0.06,5,63.49,63.49
+IEEE 30-bus (30 MW),5%,Damage-based (stress-weighted),2.5,0.19,806.88,0.42,True,0.0,5,102.21,105.58
+IEEE 30-bus (30 MW),5%,Uniform (equal headroom),0.18,0.18,806.49,0.03,True,0.01,5,64.69,64.43
+IEEE 30-bus (30 MW),5%,Uniform (full budget),5.0,5.0,808.78,2.32,True,0.0,5,65.23,63.9
+IEEE 30-bus (30 MW),10%,Damage-based (stress-weighted),5.0,0.4,807.6,1.13,True,0.0,5,122.59,125.55
+IEEE 30-bus (30 MW),10%,Uniform (equal headroom),0.35,0.35,806.53,0.07,True,0.0,5,108.33,108.07
+IEEE 30-bus (30 MW),10%,Uniform (full budget),10.0,10.0,811.82,5.36,True,0.39,5,115.31,115.6
+IEEE 30-bus (30 MW),15%,Damage-based (stress-weighted),7.5,0.61,808.36,1.9,True,0.0,5,160.47,157.63
+IEEE 30-bus (30 MW),15%,Uniform (equal headroom),0.53,0.53,806.57,0.11,True,0.0,5,105.05,105.42
+IEEE 30-bus (30 MW),15%,Uniform (full budget),15.0,15.0,818.22,11.76,True,0.0,5,83.27,94.88
+IEEE 30-bus (30 MW),20%,Damage-based (stress-weighted),10.0,0.82,809.16,2.69,True,0.0,5,68.05,64.58
+IEEE 30-bus (30 MW),20%,Uniform (equal headroom),0.71,0.71,806.62,0.16,True,0.0,5,54.29,53.04
+IEEE 30-bus (30 MW),20%,Uniform (full budget),20.0,20.0,833.9,27.44,True,0.0,5,40.31,43.22
+IEEE 57-bus (140 MW),0%,No margin (pure cure),0.0,0.0,42023.28,0.0,True,0.0,13,118.05,118.05
+IEEE 57-bus (140 MW),5%,Damage-based (stress-weighted),3.72,0.07,42072.98,49.7,True,0.0,13,111.51,115.03
+IEEE 57-bus (140 MW),5%,Uniform (equal headroom),0.07,0.07,42024.16,0.88,True,0.0,13,105.1,102.69
+IEEE 57-bus (140 MW),5%,Uniform (full budget),5.0,5.0,42092.74,69.46,True,0.0,13,114.15,110.54
+IEEE 57-bus (140 MW),10%,Damage-based (stress-weighted),7.43,0.14,42134.5,111.23,True,0.0,13,103.79,102.24
+IEEE 57-bus (140 MW),10%,Uniform (equal headroom),0.14,0.14,42025.04,1.77,True,0.0,13,157.24,104.68
+IEEE 57-bus (140 MW),10%,Uniform (full budget),10.0,10.0,42184.8,161.53,True,0.0,13,353.24,354.88
