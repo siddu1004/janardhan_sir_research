@@ -1,0 +1,534 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{lineno}
+\usepackage{mathptmx}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\setlength{\emergencystretch}{3em}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\journal{Electric Power Systems Research}
+
+\graphicspath{{figures/}}
+
+% ---- numbers filled from result files by immune_k_congestion/heartweb/shelm/fill_numbers.py ----
+\input{numbers}
+
+\providecommand{\holmM}{20}
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Early Dispatch under Generator Ramp Limits for Immune-KS Congestion Management, with an Optional Learned Congestion Alarm}
+
+\author[amr]{Sai Siddardh V.~S.}
+\author[amr]{N.~Janarthanan\corref{cor1}}
+\ead{n\_janarthanan@cb.amrita.edu}
+\cortext[cor1]{Corresponding author.}
+\affiliation[amr]{organization={Department of Electrical and Electronics Engineering, Amrita School of Engineering, Coimbatore, Amrita Vishwa Vidyapeetham},
+            city={Coimbatore},
+            country={India}}
+
+\begin{abstract}
+Under generator ramp limits, corrective congestion management cannot catch up with a rising overload. We propose \emph{early dispatch} for the Immune-KS congestion manager: on a warning, Immune-KS solves for forecast operating points 15--60~min ahead and moves generators now, within ramp limits. The warning comes from the AC forecast, from HLM, a learner that predicts which line will congest, or from HLM-A, a gate learned from Immune-KS's own logged decisions. All data are synthetic except recorded demand in one set of tests. On IEEE 30-, 57- and 118-bus systems (30 seeds, ramp 0.5\%/min, Holm-corrected tests), early dispatch lowers weekly overload energy against reactive Immune-KS by 3\%, 8\% and 30\% ($p\le3.9\times10^{-5}$) and against a particle-swarm baseline by 5\%, 7\% and 73\% ($p\le2.4\times10^{-4}$). A ramp-coupled multi-period MPC leaves more overload on the 30-bus system, less on the 57-bus system (28 of 30 seeds) and the same on the 118-bus system, at about three times the redispatch cost. HLM warns of more onsets than the forecast but adds no measurable relief in the loop. HLM-A is not significantly better than the HLM controller on the 30- and 57-bus systems; on the 118-bus system it removes a further 31\% of overload (27 of 30 seeds, $p=5.2\times10^{-7}$), tying early dispatch at every step with 2.4 times fewer solver calls; on recorded England \& Wales demand that gain disappears (22.05 against 21.97~MWh), while early dispatch still beats reactive control. HLM-A was designed after the main runs; its tests were not pre-declared.
+\end{abstract}
+
+\begin{keyword}
+Artificial immune systems \sep congestion forecasting \sep fractional calculus \sep multiple-instance learning \sep preventive redispatch \sep power-system machine learning \sep early dispatch \sep generator ramp limits
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+% =====================================================================
+\section{Introduction}
+
+Transmission congestion is usually handled correctively: a line exceeds its rating and an optimiser computes a redispatch that removes the overload~\cite{kumar2005survey,talukdar2005}. Our companion work, Immune-KS~\cite{siddardh2026immuneks}, made that corrective step exact and fast. It uses AC Newton--Raphson sensitivities, a linear program and a trust-region quadratic program, an AC feasibility check of every candidate, and a cosine-gated memory of past cures. Its bone marrow sizes the cell colony to the severity it sees. It also showed that \emph{anticipation} is the main source of gain in a dynamic setting: a Kalman-forecast executor cut forward overload by 80\% against reactive particle-swarm optimisation~\cite{siddardh2026immuneks}. The executor still decided \emph{when} to act with a hand-set rule on one forecast. The organ names used in this paper are an analogy and a naming aid only. In plain terms, the \emph{heart} is the AC load and line-loading forecaster; the \emph{lymph node} (HLM) is the learned congestion predictor; the \emph{bone marrow} is the step that prepares the solver and sizes its search population (the \emph{B-cell colony}); \emph{dendritic memory} is a cache of past redispatch targets; and the \emph{photoelectric gate} is a learned alarm threshold.
+
+Real generators ramp. A corrective redispatch that starts when the overload appears is late, because the units need several steps to reach their new set-points. This paper asks what a warning buys under ramp limits. Its main contribution is \emph{early dispatch}: when congestion is forecast, Immune-KS solves for each forecast 15--60~min ahead and moves the generators now just far enough that every later remedy is still reachable at the ramp limit. We compare three ways of deciding when to do this: at every step from a Kalman load forecast, on an alarm from the AC power-flow forecast alone, and on an alarm from a small learned predictor (HLM), which we offer as an optional component. The parts are:
+\begin{enumerate}
+\item a \textbf{heart}, an AC power-flow forecast of every line's loading at 15, 30, 45 and 60~min;
+\item \textbf{early dispatch} under ramp limits, with a do-no-harm acceptance rule;
+\item an optional \textbf{lymph node} (HLM), a learner that turns the forecast and the measured state into a per-line probability that congestion starts on that line within the next hour, and a \textbf{priming signal} (which line, how soon, how severe) that sizes the Immune-KS colony ahead of time;
+\item \textbf{dendritic memory}: a pattern already cured is not presented to the solver again;
+\item an \textbf{intensity dimmer}: the alarm intensity sets how much to act, following the photoelectric analogy~\cite{einstein1905}; in our tests it showed no measurable benefit (Section~\ref{sec:cl}).
+\end{enumerate}
+
+\textbf{Contributions.} (i)~An early-dispatch rule for Immune-KS that respects generator ramp limits, and a comparison of three generations (the particle-swarm base paper, reactive Immune-KS, and Immune-KS with early dispatch) in one closed loop on three IEEE systems with 30 seeds each, and on recorded demand on all three. (ii)~A test of what should trigger early dispatch: every step, the AC forecast alone, or a learned alarm. The gain comes from dispatching early; the alarm mainly saves solver work. (iii)~HLM, an optional interpretable congestion predictor (phasor encoder, photoelectric energy gate, fractional memory) with an episode-level loss and a per-line alarm-budget allocator, which beats the AC forecast with the same allocator at predicting congestion, and a priming signal with a severity decision designed never to under-produce. (iv)~A do-no-harm acceptance rule and an oracle floor that separates what redispatch can and cannot fix. (v)~A comparison with a ramp-coupled multi-period MPC on all three systems, which shows where planning the ramp trajectory in one problem pays off and what it costs. (vi)~A complete record of what failed, including pre-declared criteria that were not met.
+
+All data are synthetic except the load rhythm of one 30-bus test (Section~\ref{sec:real}), and we say so throughout. Every number in this paper comes from a script output in the public repository, and the tables are filled automatically from the result files.
+
+% =====================================================================
+\section{Related Work}
+
+Optimal power flow (OPF)~\cite{dommel1968opf} establishes the analytical basis for relieving transmission bottlenecks through generator rescheduling and, when necessary, minimal load shedding~\cite{medicherla1981,christie2000,kumar2005survey,talukdar2005,janarthanan2020jes}. Security-constrained OPF (SCOPF) extensions incorporate preventive and post-contingency corrective rescheduling against postulated outage lists~\cite{monticelli1987scopf,capitanescu2011scopf}. However, purely corrective redispatch and static contingency screening respond either after a thermal limit is violated or against fixed fault sets, rather than acting on a time-resolved prediction of when a specific corridor will overload under evolving demand.
+
+Many studies apply metaheuristic and multi-agent solvers to congestion relief, to handle non-smooth fuel curves, prohibited operating zones and distributed coordination: genetic algorithms~\cite{bakirtzis2002ga,janarthanan2021cmi,janarthanan2022iremos}, particle swarm optimisation (PSO)~\cite{abido2002opf,dutta2008pso,mcarthur2007mas,varghese2025} and ant colony optimisation~\cite{socha2008acor}. Artificial immune systems and clonal selection algorithms~\cite{decastro2002ais,decastro2002clonalg,panigrahi2007clonal} pair candidate diversity with affinity-based memory recall. Extending this line, our previous work introduced Immune-KS~\cite{siddardh2026immuneks}, which combines exact AC Newton--Raphson sensitivities with a surrogate quadratic program, swarm escalation, cosine-gated memory, and damage-weighted branch margins for rapid AC-feasible relief.
+
+In parallel, machine-learning predictors forecast short-term load, line loading, and operational security using gradient-boosted decision trees~\cite{friedman2001gbm,chen2016xgboost}, recurrent neural networks such as gated recurrent units and long short-term memory architectures~\cite{cho2014gru,kong2019lstm}, neural contingency screening~\cite{donnot2018screening}, and probabilistic load forecasting~\cite{hong2016prob}. Most learning-based congestion detectors pose step-wise classification and optimise per-step accuracy, which favours prolonged overloads while obscuring onset lead time and the operational burden of frequent false alarms; threshold-free summaries such as ROC analysis~\cite{fawcett2006roc} likewise hide the operating point at which an operator would actually run. Our formulation instead scores onset events within an explicit false-alarm budget using an episode-level multiple-instance loss~\cite{dietterich1997mil}, non-negative positive-unlabeled risk estimation~\cite{kiryo2017nnpu}, and Gr\"unwald--Letnikov fractional memory~\cite{podlubny1999}.
+
+Under physical generator ramp limits, reactive single-interval redispatch cannot reach the required relief set-point within one step once an overload appears. Multi-period OPF, adaptive robust look-ahead dispatch, stochastic look-ahead economic dispatch, and model predictive control address inter-temporal coupling over receding horizons~\cite{otomega2007mpc,almassalkhi2015mpc,lorca2015multi,gu2017lookahead}, at the cost of repeatedly solving full multi-interval optimization programs at every cycle. Our early-dispatch rule is a simpler alternative: it solves single-interval problems at a few forecast horizons and links them only through ramp reachability, and it can be triggered at every step, by the forecast, or by an alarm. We compare it with a ramp-coupled multi-period redispatch MPC on all three systems (Section~\ref{sec:mpc}). We test whether a learned alarm adds anything to the forecast alone.
+
+% =====================================================================
+\section{System}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, every node/.style={font=\footnotesize},
+  box/.style={draw, rounded corners, align=center, minimum width=19mm, minimum height=8mm},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[box, fill=blue!8] (heart) {Heart\\AC forecast\\15--60 min};
+\node[box, fill=red!10, right=of heart] (lymph) {Lymph node\\HLM};
+\node[box, fill=orange!12, right=of lymph] (bm) {Bone marrow\\colony size};
+\node[box, fill=green!10, below=of bm] (iks) {Immune-KS\\redispatch};
+\node[box, fill=violet!10, below=of lymph] (dc) {Dendritic\\memory};
+\node[box, fill=gray!10, below=of heart] (grid) {Grid\\(AC power flow)};
+\draw[arr] (grid) -- node[left]{state} (heart);
+\draw[arr] (heart) -- (lymph);
+\draw[arr] (lymph) -- node[above]{prime} (bm);
+\draw[arr] (bm) -- (iks);
+\draw[arr] (lymph) -- node[left]{antigen} (dc);
+\draw[arr] (dc) -- node[below]{new only} (iks);
+\draw[arr] (iks.south) |- ++(0,-3mm) -| node[pos=0.25, below]{dispatch $\times\,\alpha(I)$} (grid.south);
+\end{tikzpicture}
+\caption{The organs. The heart forecasts line loading; the lymph node (HLM) predicts which line congests and primes the bone marrow; dendritic memory filters patterns already cured; Immune-KS computes the redispatch, scaled by the alarm intensity $I$.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Heart: physics forecast}
+The heart fits each bus's daily and weekly load rhythm with a drift term on the past seven days. It runs an AC power flow of the forecast load at $t+15$, $30$, $45$ and $60$~min, giving forecast loadings $\hat L_{\ell,h}$ (flow over rating) per line $\ell$ and horizon $h$.
+
+\subsection{Lymph node: HLM}
+For each line and step, HLM reads 14 channels. These are the measured loading and its change; the four forecast loadings; the stress at the line's end buses; system load; minimum voltage; the smallest singular value of the power-flow Jacobian (voltage stress); topology flags; and a neighbour forecast. Its logit is
+\begin{equation}
+z_{\ell t} = b + G_{\ell t}\, c_{\ell t} + (1-G_{\ell t})\,c_0,
+\end{equation}
+with three layers.
+
+\emph{L1 phasor encoder.} A recursive sliding DFT with a two-day exponential window tracks the 24, 12, 8 and 6~h harmonics $m_{k}$ of the measured loading, the 1~h forecast and system load. Each is rotated to $t+1$~h. The readout is $\sum_k w_k |m_k|\cos(\arg m_k-\phi_k)$ with a learned phase $\phi_k$, so it costs O(1) per step.
+
+\emph{L2 photoelectric energy gate.} Light ejects electrons only above a material's work function, however bright it is~\cite{einstein1905}. By analogy,
+\begin{equation}
+\begin{aligned}
+G_{\ell t} &= \sigma\!\left(\frac{E_{\ell t}-\Phi_\ell}{\kappa}\right)\left(1-e^{-T_{\ell t}/T_0}\right),\\
+E_{\ell t} &= \max\big(L_{\ell t},\max_h \hat L_{\ell,h}\big),
+\end{aligned}
+\end{equation}
+where $\Phi_\ell$ is a learned per-line work function and $T_{\ell t}$ counts consecutive steps with $E > 0.85$. A short spike (a ``wind'' blip) has small $T$ and is damped. Below the work function the score stays at $c_0$, whatever the other inputs say.
+
+\emph{L3 fractional memory.} $c_{\ell t}$ also contains $\sum_k v_k D^{\alpha_k}x_k$, a Gr\"unwald--Letnikov derivative (96 taps) with a learned order $\alpha_k\in(-0.95,0.95)$ per channel~\cite{podlubny1999}. Negative orders give long, power-law memory; positive orders give a fractional trend.
+
+\emph{Training.} The loss is episode-level: one positive term per congestion episode, on the maximum logit over its warning window $[t_0-60, t_0-15]$~min~\cite{dietterich1997mil}. Negatives use weighted cross-entropy with extra weight on wind blips, plus a lead-time head and an L1 penalty. We use Adam with early stopping on held-out seeds.
+
+\emph{Per-line alarm budget.} A greedy path, fitted on training seeds, lowers at each step the threshold of the line that buys the most extra catches per extra false alarm. One index along the path is set on ten calibration seeds so that the pooled false-alarm rate is one per day. The strongest baseline gets the same allocator.
+
+\subsection{Priming the bone marrow}
+When HLM alarms on line $\ell$ at step $t_a$, the lymph node sends three things: the line, the lead (one to four steps), and a severity class. The bone marrow of Immune-KS~\cite{siddardh2026immuneks} has four classes: Normal, Moderate, Severe and Emergency. They depend on the number of overloaded lines, the worst loading and the MW over rating, and they set the colony (B-cell workers, iterations, killer cells). Under-producing is worse than over-producing, because extra cells only cost solver time. The bone marrow therefore classifies the \emph{worst} of the measured and forecast loadings of every line, inflated by a safety margin $m$. The margin is the smallest value in $\{0, 0.5, 1, 1.5, 2, 3, 5, 8\}\%$ whose rate of adequate provisioning (predicted class $\ge$ actual class at onset) on training seeds is at least 0.98, chosen per system. The lymph node re-sends its signal while the alarm stays on, and the colony is rebuilt from the latest signal, which takes milliseconds. A gradient-boosted classifier~\cite{friedman2001gbm} on network statistics was also trained. Tuned to the same adequacy target, it had to over-produce heavily, so it is reported only as a secondary estimate of the exact class.
+
+\subsection{Dendritic memory}
+Each alarm forms an antigen: the lines at risk, outages and trips, and a 2\% load bucket. Before the antigen is presented to Immune-KS:
+\begin{itemize}
+\item \emph{clearance}: if economic dispatch (ED) already holds on the forecast, stand down;
+\item \emph{tolerance}: if the remedy in force still holds (one power flow), keep it, re-presenting at least every 30~min;
+\item \emph{memory}: if the same antigen was cured before, reuse that cure after one power-flow check.
+\end{itemize}
+Only feasible cures are stored.
+
+\subsection{HLM-A: learning from the agents}\label{sec:hlma}
+HLM learns from load data which line will congest. What early dispatch needs is different: whether Immune-KS, if asked now, would move generators. HLM-A learns that from the agents themselves. On training seeds we run early dispatch with dendritic memory at \emph{every} step and log, per step, what the agents bring (whether a line is overloaded, the redispatch offset already in place, and whether dendritic memory answered the last solve from memory or by tolerance) together with the load data (HLM and Heart alarm margins and counts, the worst loading now, system load and its 1-h trend, time of day). The label is the agents' own decision: Immune-KS moved the offset by more than 1~MW. A logistic gate on these 13 standardized features is fitted on 15 training seeds, and its threshold is set on five calibration seeds to keep 95\% of Immune-KS's moves. In the closed loop, Immune-KS is asked (early dispatch over 15--60~min, with dendritic memory) only when the gate fires or a line is overloaded. The training and calibration seeds (400--409, 420--429) carry out-of-sample HLM scores and are disjoint from every Run~3 closed-loop test seed (they are among the prediction test seeds 400--429, and 400--409 were the Run~1 closed-loop seeds, but HLM-A is never tested on them). A flag for ``target held'' was left out because it is almost always on under the every-step logging policy and would not transfer to the gated policy.
+
+\subsection{Intensity dimmer}
+The gate decides whether to act. The intensity $I=(s-\theta_\ell)/(1-\theta_\ell)$ of the strongest alarm decides how much: the dispatch applied is $\mathrm{ED}+\alpha(I)(\mathrm{remedy}-\mathrm{ED})$ with $\alpha=0.5+0.5I$. A congestion already seen counts as $I=1$.
+
+\subsection{Do no harm}
+A remedy is applied only if the solver reports it feasible, or if it leaves less overload than ED at the load it was solved for. Without this rule (our first closed-loop run), reactive Immune-KS at zero margin did worse than ED on the 57-bus system (Section~\ref{sec:cl}).
+
+% =====================================================================
+\section{Data and Protocol}
+
+\emph{Synthetic data.} A simulator runs 35 days per seed at 15-min steps on IEEE 30, 57 and 118-bus data~\cite{zimmerman2011matpower,lincoln_pypower}. It includes daily and weekly load rhythms (one per area, which every bus of the area follows), bus-level noise, heatwaves, demand spikes, short wind blips, generator trips and line outages, with an AC power flow at every step. Each line's rating is the 99th-percentile flow on a reference seed never used for training or testing, times $U(0.96,1.10)$. An episode is an overload lasting at least 30~min after at least 2~h without one.
+
+\emph{Seeds.} Training uses seeds 200--219 and early stopping 220--224. Thresholds are set on calibration seeds 240--249, and prediction is tested on 400--429 ($n=30$ per system). The closed loop runs on 400--409 (Run~1) and 410--419 (Runs~2 and~3). Run~3 adds 20 fresh seeds, 450--469, for $n=30$ per system (Section~\ref{sec:early}). The severity head is tested on fresh seeds 430--439.
+
+\emph{Metrics.} Right-line recall counts an onset as caught only if its line alarmed 15--60~min before it. A false alarm is a rising alarm edge with no overload of that line within the hour. Lead counts misses as zero. Recall is also split by cause: load rhythm, heatwave, and topology (a trip or outage inside the warning window).
+
+\emph{Statistics.} We use paired two-sided Wilcoxon tests over seeds~\cite{wilcoxon1945}, with Holm correction~\cite{holm1979} over the primary comparisons. Each protocol, with its success criteria, was committed before the run it governs. The exception is HLM-A (Section~\ref{sec:hlmares}), whose design was fixed in code before its test runs but had no written protocol. Results are reported as found, including criteria that failed.
+
+% =====================================================================
+\section{Results}
+
+\subsection{Prediction}
+Table~\ref{tab:pred} and Fig.~\ref{fig:budget} give the main result. HLM beats the AC forecast alone and the forecast with the same per-line allocator on every system. The learned gain is largest on the 57-bus system (+0.055 over the allocator baseline) and smallest on the 118-bus system (+0.019). On the 30-bus system, the calibrated threshold overshot the false-alarm budget on test (1.29 per day, against 1.24 for the best baseline), so part of that gain is extra alarms. Interpolating the best baseline's recall between its 1- and 2-alarm budgets (0.722 at 1.24 and 0.802 at 2.52 alarms a day) gives 0.725 at 1.29 alarms a day, so at matched alarms the 30-bus gain is about 0.026 rather than 0.029. On the 57-bus system HLM used more alarms than the best baseline (1.08 against 0.91 per day) and on the 118-bus system slightly more (1.11 against 1.02), so the same caveat applies there. On 57 and 118-bus, the test rate stayed within the declared 0.8--1.2 band. A warning that names \emph{some} line, regardless of which, reaches 0.838, 0.818 and 0.911.
+
+\begin{table}[t]
+\centering
+\caption{Right-line recall 15--60 min ahead at one false alarm per day (test seeds 400--429, $n=30$; mean $\pm$ s.d. over seeds). In brackets: the false-alarm rate each baseline reached on the test seeds.}
+\label{tab:pred}
+\resizebox{\columnwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lccc}
+\toprule
+Method & 30-bus & 57-bus & 118-bus \\
+\midrule
+Loading now & 0.148 (1.06) & 0.059 (1.09) & 0.023 (1.00) \\
+Heart 1 h & 0.707 (1.17) & 0.476 (1.05) & 0.502 (1.12) \\
+Heart multi-horizon + per-line & 0.722 (1.24) & 0.539 (0.91) & 0.610 (1.02) \\
+\textbf{HLM (lymph node)} & \textbf{0.751}$\pm$0.056 & \textbf{0.594}$\pm$0.058 & \textbf{0.629}$\pm$0.046 \\
+\midrule
+HLM, any line & 0.838 & 0.818 & 0.911 \\
+Test false alarms/day & 1.29 & 1.08 & 1.11 \\
+Lead, misses $=0$ (min) & 33.4 & 25.5 & 25.1 \\
+Holm $p$ vs best baseline & $2.3\times10^{-5}$ & $5.6\times10^{-9}$ & $3.2\times10^{-6}$ \\
+\bottomrule
+\end{tabular}\end{adjustbox}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_recall_budget.png}
+\caption{Recall against the false-alarm budget (mean $\pm$ s.d. over 30 test seeds).}
+\label{fig:budget}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_causes.png}
+\caption{Recall by cause at one false alarm per day. Trips and outages inside the warning hour cannot be seen in load data.}
+\label{fig:causes}
+\end{figure}
+
+Fig.~\ref{fig:causes} shows where the misses are. Onsets driven by the load rhythm and by heatwaves are caught at 0.65--0.85. Onsets caused by a trip or outage inside the warning hour are caught at 0.09--0.43, and only when the overload was building anyway. That miss rate holds for every method and bounds any predictor that sees only load. Of the warnable onsets that are missed, most peak just below the threshold: the 1~h forecast error is about 1\% of rating. Fig.~\ref{fig:timeline} shows an example trace.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_timeline.png}
+\caption{Example window (30-bus test seed 400, chosen to show caught onsets; Fig.~\ref{fig:budget} gives the averages): measured loading, the heart's 1~h forecast, the HLM score and the per-line threshold. Orange lines mark congestion onsets.}
+\label{fig:timeline}
+\end{figure}
+
+\emph{What did not help.} On development seeds we tried and dropped:
+\begin{itemize}
+\item a GRU on the same inputs (0.122 below HLM in v1);
+\item a small MLP core ($-0.012$);
+\item a three-model ensemble ($-0.007$);
+\item a neighbour-forecast input ($+0.001$);
+\item gradient-boosted trees \emph{alone} on 34 engineered features ($0.713$ vs $0.718$; blended with HLM they help, Section~\ref{sec:v4});
+\item FGSM adversarial training;
+\item fractional-order gradient descent, whose apparent gain came with a looser threshold.
+\end{itemize}
+The first HLM (v1, step-wise loss, one global threshold) did \emph{not} beat the 1~h forecast (0.677 vs 0.675, $p=0.64$). The episode-level loss and the per-line allocator are what made the learner useful. In the v1 ablation (test seeds 300--329, one false alarm per day, paired Wilcoxon), removing the energy gate lowered right-line recall by 0.435 (30/30 seeds, $p=1.9\times10^{-9}$), the heart forecast input by 0.315 (30/30), the fractional memory by 0.025 (24 of 30 seeds, $p=2.9\times10^{-5}$) and the phasor encoder by 0.010 (18 of 30, $p=0.03$); the last two layers add little.
+
+\subsection{HLM v4: adding gradient-boosted trees}\label{sec:v4}
+Trees alone did not beat HLM on development seeds, but their errors differed: an equal blend of the standardized HLM and tree logits raised development recall from 0.718 to 0.745 on the 30-bus system. The trees see 34 causal features: the four forecasts and their exceedance in units of forecast error, yesterday's loading, recent maxima, the photoelectric energy and its persistence, time of day, Jacobian stress, neighbour stress and a per-line prior. They are cross-fitted on the training seeds, and the blend goes through the same per-line allocator. We declared this \emph{HLM v4} and its criteria before running fresh test seeds 430--449: V1, v4 beats v3; V2, v4 beats the forecast with the allocator; V3, the test false-alarm rate stays within 0.8--1.2 per day (Table~\ref{tab:v4}).
+
+\begin{table}[t]
+\centering
+\caption{HLM v4 on fresh test seeds 430--449 ($n=20$): right-line recall at one false alarm per day (calibrated), and at exactly one per day on test (matched, post hoc).}
+\label{tab:v4}
+\setlength{\tabcolsep}{4pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lccc}
+\toprule
+Method & 30-bus & 57-bus & 118-bus \\
+\midrule
+Heart multi-horizon + per-line & 0.733 & 0.572 & 0.631 \\
+HLM v3 & 0.758 & 0.618 & 0.648 \\
+Trees alone & 0.757 & 0.623 & 0.669 \\
+\textbf{HLM v4} & \textbf{0.785} & \textbf{0.650} & \textbf{0.680} \\
+\midrule
+v4 test false alarms/day & 1.43 & 1.01 & 0.90 \\
+v4, any line & 0.866 & 0.831 & 0.928 \\
+Holm $p$, v4 vs v3 & $2.9\times10^{-4}$ & $1.8\times10^{-4}$ & $3.8\times10^{-6}$ \\
+\midrule
+Matched: v3 & 0.732 & 0.620 & 0.648 \\
+Matched: \textbf{v4} & \textbf{0.742} & \textbf{0.648} & \textbf{0.688} \\
+Matched $p$, v4 vs v3 & 0.19 & $2.0\times10^{-4}$ & $1.9\times10^{-6}$ \\
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table}
+
+V1 and V2 hold on every system (v4 better than v3 on 17/2, 19/0 and 20/0 seeds). V3 fails on the 30-bus system, where v4 ran at 1.43 false alarms per day. With thresholds set on the test seeds so that every method spends exactly one false alarm per day, v4 and v3 are tied on the 30-bus system ($+0.009$, $p=0.19$), but v4 keeps its gain on 57 ($+0.028$) and 118-bus ($+0.041$). We therefore adopt v4 as the lymph node's predictor, and claim a gain at equal alarms on the two larger systems only. The priming, severity and closed-loop results that follow were run with v3 alarms, before the v4 test.
+
+\subsection{Priming the bone marrow}
+Table~\ref{tab:prime} gives the priming results on test seeds 400--429. When the lymph node catches an onset, the bone marrow is primed a mean 40--45~min ahead. One Immune-KS solve takes milliseconds to a few hundred milliseconds, so production of the colony is never the bottleneck; detection is. Predicting the exact severity class at the onset step is hard, because it depends on whether a second line crosses its rating at that same step. Exact accuracy from the forecast was 0.815--0.897. The declared decision therefore targets \emph{adequate} provisioning: the bone marrow must never produce too few cells, while dispensing fewer than an always-emergency colony. Table~\ref{tab:sev} gives the result on fresh seeds 430--439. The protocol was amended twice on training seeds before these seeds were run, and both amendments are recorded. The bone marrow produced an adequate colony for 99.3--100\% of primed onsets on every system (worst seed 0.978), with 7--19\% fewer B-cells than an always-emergency colony and within 4--8\% of what was needed. Boosted trees predict the exact class for 0.934--0.952; no method reached 0.96, because the class at the onset step is not fully predictable.
+
+\begin{table}[t]
+\centering
+\caption{Lymph node $\rightarrow$ bone marrow priming (HLM at one false alarm per day, test seeds 400--429). Shares are pooled over all onsets (3297 on 30-bus), whereas Table~\ref{tab:pred} averages per seed, so ``primed in time'' differs slightly from the recall there.}
+\label{tab:prime}
+\resizebox{\columnwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lccc}
+\toprule
+ & 30-bus & 57-bus & 118-bus \\
+\midrule
+Congestion onsets & 3297 & 7624 & 20258 \\
+Primed in time (right line) & 0.750 & 0.595 & 0.634 \\
+Mean lead when primed (min) & 44.5 & 43.0 & 40.0 \\
+Severity from forecast: exact & 0.894 & 0.897 & 0.815 \\
+Severity from forecast: under-provisioned & 0.047 & 0.012 & 0.004 \\
+\bottomrule
+\end{tabular}\end{adjustbox}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Bone-marrow severity decision on fresh seeds 430--439 (primed onsets, latest lymph-node signal).}
+\label{tab:sev}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\columnwidth}{!}{%
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lccc}
+\toprule
+ & 30-bus & 57-bus & 118-bus \\
+\midrule
+Primed onsets & \sevNA & \sevNB & \sevNC \\
+Safety margin $m$ (from training seeds) & \sevMargA & \sevMargB & \sevMargC \\
+\textbf{Adequate provisioning} & \textbf{\sevAdA} & \textbf{\sevAdB} & \textbf{\sevAdC} \\
+Worst seed, adequate & \sevMinA & \sevMinB & \sevMinC \\
+Adequate, first signal & \sevFirstA & \sevFirstB & \sevFirstC \\
+Adequate, rule without margin & \sevRuAdA & \sevRuAdB & \sevRuAdC \\
+Exact class, margin rule & \sevExMA & \sevExMB & \sevExMC \\
+Exact class, boosted trees & \sevExTA & \sevExTB & \sevExTC \\
+B-cells: dispensed / needed / emergency & \sevCellA & \sevCellB & \sevCellC \\
+\bottomrule
+\end{tabular}\end{adjustbox}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_priming.png}
+\caption{Left: lead of the priming signal. Right: severity-class outcomes on fresh seeds; the dashed line marks 0.95.}
+\label{fig:prime}
+\end{figure}
+
+\subsection{Closed loop}\label{sec:cl}
+In the closed loop, HLM decides \emph{when} to act and Immune-KS (redispatch only, no load shedding) decides \emph{how}. Each policy runs for seven days on each seed. Overload energy is the sum of MW above rating times hours. The oracle solves on the actual next load and marks how much redispatch alone could remove.
+
+\emph{Run 1} (seeds 400--409) had no do-no-harm rule. On the 57-bus system, reactive Immune-KS at zero margin did \emph{worse} than ED (518 vs 383~MWh), because its remedy sat exactly at the rating and a step later many lines were just above it. We report Run~1 in full in the repository. \emph{Run 2} (declared before seeds 410--419) added do-no-harm acceptance, a reactive baseline with the same 3\% margin, and memory clearance and refresh (Table~\ref{tab:cl}, Fig.~\ref{fig:cl}).
+
+\begin{table*}[t]
+\centering
+\caption{Closed loop, Run 2 (seeds 410--419, 7 days): overload energy (MWh) and solver presentations per day. Generation cost is not compared (Section~\ref{sec:disc}).}
+\label{tab:cl}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{30-bus} & \multicolumn{2}{c}{57-bus} & \multicolumn{2}{c}{118-bus} \\
+Policy & MWh/wk & pres./day & MWh/wk & pres./day & MWh/wk & pres./day \\
+\midrule
+ED only & 68.2 & 0 & 964 & 0 & 2400 & 0 \\
+Reactive Immune-KS & 41.6 & 31.4 & 551 & 31.4 & 64.4 & 42.4 \\
+Reactive, 3\% margin & 41.0 & 31.2 & 506 & 31.5 & 48.1 & 41.6 \\
+Always preventive & 41.3 & 95.9 & 444 & 95.9 & 28.7 & 95.9 \\
+HLM-triggered & 41.2 & 35.9 & 443 & 33.8 & 30.7 & 43.8 \\
+\ + dendritic memory & 41.1 & 30.0 & 442 & 32.2 & 29.4 & 33.3 \\
+\ + intensity dimmer & 41.2 & 35.9 & 443 & 33.8 & 30.7 & 43.8 \\
+\textbf{Full lymph node} & \textbf{41.1} & \textbf{30.0} & \textbf{442} & \textbf{32.3} & \textbf{29.6} & \textbf{33.0} \\
+Oracle (actual next load) & 23.1 & 95.9 & 379 & 95.9 & 4.7 & 95.9 \\
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_closed_loop.png}
+\caption{Closed loop, Run 2: overload energy (top, mean $\pm$ s.e.) and solver presentations per day (bottom).}
+\label{fig:cl}
+\end{figure}
+
+The pre-declared criteria were:
+\begin{itemize}
+\item \emph{C1}: HLM-triggered has less overload than reactive Immune-KS;
+\item \emph{C1b}: the same against reactive Immune-KS with a 3\% margin;
+\item \emph{C2}: memory gives fewer presentations at no more than $+2\%$ overload;
+\item \emph{C3}: the dimmer gives lower cost at no more than $+2\%$ overload;
+\item \emph{C4}: the full system needs fewer presentations than always-preventive.
+\end{itemize}
+
+On the 57-bus system C1, C1b, C2 and C4 hold. HLM-triggered Immune-KS has 443~MWh of overload against 551 for reactive Immune-KS (10/0 seeds, $p=0.002$) and 506 for reactive with the same margin (10/0, $p=0.002$). On the 30-bus system C1 and C1b \emph{fail}: with do-no-harm acceptance every redispatch policy removes about 40\% of what perfect foresight can, and the head start does not help ($p=0.56$). There the gain is efficiency: the full system uses 30.0 solver presentations per day against 95.9 for solving at every step, at equal overload. Dendritic memory lowered presentations on both systems ($p=0.002$) without adding overload.
+
+C3 is the only cost criterion, and it is measured against ED. Because that reference dispatch ignores the network and its losses, cost differences against it are not a fair measure (on the 118-bus system every redispatched schedule, the oracle included, came out cheaper than ED); we report C3 as pre-declared but do not score it as met or failed on any system, and Table~\ref{tab:cl} omits cost.
+
+The dimmer therefore has no supported benefit. With and without it, overload and solver presentations are the same on all three systems (Table~\ref{tab:cl}), and the cost it was meant to lower cannot be judged here. It is kept in the full system because it does no harm, and we do not claim it as a contribution.
+
+On the 118-bus system HLM-triggered Immune-KS has 30.7~MWh of overload against 64.4 for reactive Immune-KS (9/1 seeds, $p=0.006$), so C1 holds; against the reactive baseline with the same 3\% margin (48.1~MWh) the difference is 8/2 seeds, $p=0.064$, so C1b is \emph{not} met. Memory cuts presentations from 43.8 to 33.3 per day ($p=0.002$) at no added overload (C2), and the full system needs 33.0 presentations per day against 95.9 for always-preventive at similar overload (29.6 vs 28.7~MWh, $p=0.19$; C4).
+
+\subsection{Early dispatch under ramp limits, and three generations}\label{sec:early}
+Runs 1--2 let every generator reach any set-point within one 15-min step, so a warning could not buy time. Real units ramp. In Run~3 (protocol committed before the run; first run on the Run~2 seeds 410--419, then repeated on 20 fresh seeds 450--469 for statistical power, $n=30$) the redispatch offset from ED moves by at most $0.075\,P^{\max}_g$ per step (0.5\%/min). The lymph node now drives \emph{early dispatch}: on an alarm, Immune-KS solves for each forecast 15--60~min ahead, and the offset is moved now just far enough that every later remedy is still reachable at the ramp limit (``getting the colony ready''). On development seeds the 3\% rating margin of Run~2 was the main source of lost relief, so Run~3 uses 1\% for every policy, reactive ones included. \emph{Sample size.} The Run~3 protocol declared $n=10$ (seeds 410--419) and the comparisons of Table~\ref{tab:gen}, with Holm correction. On those ten seeds the 118-bus gain over reactive Immune-KS missed significance after correction ($p=0.14$). We then added 20 fresh seeds (450--469), with the protocol, code and ratings otherwise unchanged, to answer a reviewer's request for statistical power; the decision to add seeds was taken after seeing the $n=10$ result, which we report alongside the $n=30$ result. The paper-1 envelope executor, the oracle and the Kalman early dispatch were first run on seeds 410--419 only and were added on the fresh seeds afterwards, at a reviewer's request. The particle-swarm optimizer (PSO) that served as the baseline in paper 1~\cite{siddardh2026immuneks} (the ``base paper'' row) runs in the same loop, on the same gate, ratings, margin and ramp limits.
+
+\begin{table*}[t]
+\centering
+\caption{Three generations in one closed loop (Run 3: ramp-limited redispatch, 1\% margin; seeds 410--419 and 450--469, $n=30$, 7 days): mean overload energy (MWh per week) and solver presentations per day. The paper-1 Kalman executor is run as published (uniform upward envelope) and with its point forecast only. Bottom: better/worse seeds and Wilcoxon $p$, Holm-corrected over all \holmM{} comparisons in the table. ``--'': not run.}
+\label{tab:gen}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{30-bus} & \multicolumn{2}{c}{57-bus} & \multicolumn{2}{c}{118-bus} \\
+Controller & MWh/wk & pres./day & MWh/wk & pres./day & MWh/wk & pres./day \\
+\midrule
+%TVI-BEGIN
+ED only & 68.4 & 0 & 644 & 0 & 2292 & 0 \\
+Base paper: PSO, reactive & 31.4 & 30 & 494 & 30 & 296 & 41 \\
+Paper 1: Immune-KS, reactive & 30.8 & 30 & 495 & 30 & 116 & 41 \\
+Paper 1 Kalman executor, envelope, every step & 40.5 & 96 & 539 & 96 & -- & -- \\
+Kalman point forecast, every step & 30.8 & 96 & 491 & 96 & 91.1 & 96 \\
+Immune-KS + HLM, 15-min trigger & 30.1 & 36 & 481 & 33 & 103 & 43 \\
+Kalman early dispatch, no alarm & 31.2 & 383 & 464 & 383 & 53.5 & 383 \\
+Heart early dispatch (no learner) & 29.8 & 141 & 458 & 129 & 81.3 & 176 \\
+Immune-KS + HLM, early dispatch & 29.8 & 143 & 457 & 131 & 82.3 & 173 \\
+\textbf{Paper 2: + memory (full)} & 29.8 & 132 & 457 & 126 & 81.1 & 159 \\
+Paper 2 + HLM-A gate (Section~\ref{sec:hlmares}) & 29.4 & 137 & 454 & 136 & 56.2 & 157 \\
+Oracle (actual next hour) & 23.9 & 383 & 421 & 383 & 43.1 & 383 \\
+\midrule
+Paper 2 vs paper 1 & \multicolumn{2}{c}{29/1, $3.9\times10^{-5}$} & \multicolumn{2}{c}{30/0, $3.7\times10^{-8}$} & \multicolumn{2}{c}{24/6, $3.9\times10^{-5}$} \\
+Paper 2 vs base paper & \multicolumn{2}{c}{28/2, 0.00024} & \multicolumn{2}{c}{27/3, $3.7\times10^{-7}$} & \multicolumn{2}{c}{27/3, $6.1\times10^{-7}$} \\
+Paper 2 vs Kalman executor & \multicolumn{2}{c}{30/0, $3.7\times10^{-8}$} & \multicolumn{2}{c}{30/0, $3.7\times10^{-8}$} & \multicolumn{2}{c}{--} \\
+Paper 2 vs Kalman point, every step & \multicolumn{2}{c}{28/2, $4.6\times10^{-5}$} & \multicolumn{2}{c}{29/1, $1.4\times10^{-7}$} & \multicolumn{2}{c}{19/11, 0.56} \\
+HLM early vs 15-min trigger & \multicolumn{2}{c}{15/15, 1} & \multicolumn{2}{c}{29/1, $6.3\times10^{-8}$} & \multicolumn{2}{c}{27/3, $3.9\times10^{-5}$} \\
+HLM early vs Heart early & \multicolumn{2}{c}{18/12, 1} & \multicolumn{2}{c}{22/7, 0.18} & \multicolumn{2}{c}{12/18, 1} \\
+HLM early vs Kalman early & \multicolumn{2}{c}{29/1, $6.3\times10^{-8}$} & \multicolumn{2}{c}{22/8, 0.14} & \multicolumn{2}{c}{4/26, $9.7\times10^{-5}$} \\
+%TVI-END
+\bottomrule
+\end{tabular}\end{adjustbox}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{generations.pdf}
+\caption{Three generations of congestion relief under generator ramp limits on synthetic IEEE test systems ($n=30$ test seeds, 410--419 and 450--469; independent vertical axes per grid). Bars show the mean weekly overload energy over seeds, dots show individual seeds, and thin grey lines pair each seed between Paper~1 (Immune-KS) and Paper~2 (Immune-KS + HLM).}
+\label{fig:gen}
+\end{figure*}
+
+Table~\ref{tab:gen} and Fig.~\ref{fig:gen} give the result. All $p$-values in this section are Holm-corrected over the \holmM{} comparisons of Table~\ref{tab:gen}. Paper~2 has less overload than paper~1 on 29, 30 and 24 of 30 seeds of the three systems ($-1.0$, $-37.6$ and $-35.3$~MWh per week, or $-3\%$, $-8\%$ and $-30\%$; $p=3.9\times10^{-5}$, $3.7\times10^{-8}$ and $3.9\times10^{-5}$). It has less than the base paper on 28/2, 27/3 and 27/3 seeds ($-1.7$, $-36.7$ and $-215$~MWh; $p=2.4\times10^{-4}$, $3.7\times10^{-7}$ and $6.1\times10^{-7}$). On the 118-bus system the swarm, under the same gate and limits, falls well short of Immune-KS (296 against 116~MWh). On the first ten seeds alone (410--419) the 30-bus difference from the base paper and the 118-bus difference from paper~1 were not significant after correction ($p=0.22$ and 0.14); the 20 fresh seeds resolve both.
+
+\emph{The paper-1 executor.} Paper~1 also has a predictive executor that forecasts each bus load with a Kalman filter and redispatches every step against an upward envelope (one-step error, at least 2\% per bus). Run here as published (30- and 57-bus systems, all 30 seeds), under the same ramp limits, gate and margin, it does \emph{worse} than reactive Immune-KS (40.5 vs 30.8~MWh on 30-bus, 539 vs 495 on 57-bus) at three times the solver calls. With its point forecast only (no envelope) it ties reactive Immune-KS on the 30- and 57-bus systems (30.8 vs 30.8 and 491 vs 495~MWh), so the loss comes from the envelope, which raises every bus at once. Paper~2 beats the envelope version on every 30- and 57-bus seed (30/0, $p=3.7\times10^{-8}$) and the point version on 28/2 and 29/1 seeds ($p=4.6\times10^{-5}$ and $1.4\times10^{-7}$). On the 118-bus system (point forecast only; the envelope version was not run there) the Kalman executor does better than reactive Immune-KS (91.1 vs 116~MWh) and is not separable from Paper~2 (81.1~MWh, 19/11 seeds, $p=0.56$).
+
+\emph{Relation to paper~1.} Paper~1~\cite{siddardh2026immuneks} reports that this executor removes about 80\% of the overload between steps. That test differs from this one: a 15-step trajectory with a scripted ramp and spike, generators that reach any set-point within one step, no rating margin, and overload measured in MW between steps. Here generators ramp at 0.5\%/min, every remedy passes a 1\% margin and a do-no-harm check, and overload is energy over a week. We did not isolate which of these differences reverses the result; the paper-1 figure should be read as holding only for its own conditions, and under ramp limits the gain comes from early dispatch instead.
+
+\emph{Is it the learner or the early dispatch?} Acting early is what helps on the larger systems: HLM-driven early dispatch beats the 15-min trigger on 29 of 30 57-bus seeds ($-24.0$~MWh, $p=6.3\times10^{-8}$) and 27 of 30 118-bus seeds ($-20.4$~MWh, $p=3.9\times10^{-5}$), while on the 30-bus system, whose small units ramp across their range in a few steps, the two tie (15/15 seeds). Early dispatch driven by the Heart (the AC forecast without the learner) ties with HLM-driven early dispatch on every system (within 1~MWh; 18/12, 22/7 and 12/18 seeds; $p=1$, 0.18 and 1). Early dispatch from the Kalman extrapolation, solving four horizons at every step with no alarm, gives a mixed answer: it is worse than HLM-driven early dispatch on 29 of 30 30-bus seeds ($+1.4$~MWh, $p=6.3\times10^{-8}$) and on 22 of 30 57-bus seeds ($+7.3$~MWh, $p=0.14$), but clearly \emph{better} on the 118-bus system: 53.5 against 82.3~MWh, a further 35\% of the overload, on 26 of 30 seeds ($p=9.7\times10^{-5}$), at 383 presentations per day against 173. So the gain comes from dispatching early, not from the learner, and on the largest system the alarm trades relief for solver work: it cuts solver presentations to less than half, and gives up about a third of the relief that always-on early dispatch achieves. Dendritic memory lowers solver presentations on every seed of all three systems (uncorrected $p=1.7\times10^{-6}$) at no added overload. The price is solver work: early dispatch solves up to four horizons per alarm, so the full Paper~2 controller needs 126 presentations per day on the 57-bus system and 159 on the 118-bus system, against 30 and 41 for a reactive controller and 383 for the Run~3 oracle (the 95.9 in Table~\ref{tab:cl} is the Run~2 oracle). With generators that ramp at half that rate (0.25\%/min, 30-bus system only, same seeds), every controller loses some relief (reactive Immune-KS 33.3 against 31.7~MWh), and early dispatch still beats it on 9 of 10 seeds ($-0.9$~MWh, $p=0.010$); the 15-min trigger and early dispatch still tie on this small system. The slower-ramp run was not repeated on the larger systems.
+
+\subsection{Multi-period MPC baseline}\label{sec:mpc}
+To test early dispatch against the standard way of handling inter-temporal coupling, we added a receding-horizon multi-period redispatch controller, declared with its comparisons before any test seed was run with it (protocol in the repository). At every step it plans the redispatch offsets of the next four steps in one linear program, coupled by the same ramp limits, on the same Heart forecast and 1\% rating margin, with AC flows linearised by finite-difference sensitivities (up to three sequential-LP iterations with a trust region) and the same do-no-harm acceptance, and applies the first step. No parameter was tuned; training seeds served only as a check that it runs.
+
+\emph{A defect found and fixed after the test runs.} In the first test run the MPC roughly doubled the overload on 57-bus seed 419 (3229 against 1638--1694~MWh for every other policy). A per-step trace showed why: during an outage, 43 of its 286 linear programs were infeasible, because the generator limits were hard bounds and, when ED moved within the hour, a unit's planned output could not be brought back inside them at the ramp limit; on infeasibility the controller fell back to ED and dropped its redispatch at the overload peak. We made the generator limits soft (penalty $10^6$~\$/MW; the plant clips dispatch to its limits anyway), recorded the fix in the protocol before rerunning, and reran the MPC on all 30 test seeds of all three systems. The fixed MPC leaves 1677~MWh on seed 419. Table~\ref{tab:mpc} reports the fixed MPC; the first run gave 30.67, 492.7 and 73.04~MWh. The other policies were not rerun except where timing needs a same-machine pair (Holm correction over three comparisons per system; controller time is the wall time of all decisions per simulated day, single-threaded, with the two controllers of each seed timed on the same machine).
+
+\begin{table}[!t]
+\centering
+\caption{Ramp-coupled multi-period MPC (after the fix) against early dispatch (Run~3, $n=30$ per system): mean overload energy (MWh per week), MPC wins out of 30 seeds against the full Paper~2 controller, and controller time (s per simulated day).}
+\label{tab:mpc}
+\setlength{\tabcolsep}{3pt}
+\begin{adjustbox}{max width=\textwidth}\begin{tabular}{lccc}
+\toprule
+ & 30-bus & 57-bus & 118-bus \\
+\midrule
+Full Paper~2 controller & 29.76 & 457.0 & 81.06$^a$ \\
+Multi-period MPC & 30.66 & 411.7 & 74.26 \\
+Reactive Immune-KS & 30.77 & 494.6 & 116.4 \\
+Kalman early dispatch, no alarm & 31.19 & 464.4 & 53.5 \\
+\midrule
+MPC better (seeds) & 6/30 & 28/30 & 15/30 \\
+Holm $p$, full vs MPC & $9.4\times10^{-4}$ & $2.6\times10^{-7}$ & 0.48 \\
+\midrule
+Controller s/day, full & 8.6 & 38.6 & 135 \\
+Controller s/day, MPC & 3.9 & 14.7 & 403 \\
+\bottomrule
+\end{tabular}\end{adjustbox}
+
+\smallskip
+\footnotesize $^a$Rerun on the MPC's machine (stored Run~3 value 81.08).
+\end{table}
+
+The answer depends on the system. On the 30-bus system early dispatch leaves less overload than the MPC (24 of 30 seeds, Holm $p<0.001$). On the 57-bus system the MPC leaves less (411.7 against 457.0~MWh, better on 28 of 30 seeds, Holm $p=2.6\times10^{-7}$): there, planning the ramp trajectory over the hour in one problem pays off. On the 118-bus system the two do not differ (15 of 30 seeds each way, Holm $p=0.48$), and Kalman early dispatch with no alarm, which solves at every step, beats the MPC on 27 of 30 seeds (Holm $p=5.1\times10^{-4}$). The MPC beats reactive Immune-KS on the 57- and 118-bus systems (29/30 and 28/30 seeds, Holm $p<10^{-4}$) but not significantly on the 30-bus system (19/30, Holm $p=0.06$). Its redispatch costs about three times as much where cost can be compared: \$226 against \$67 per week above ED on the 30-bus system and \$35{,}988 against \$10{,}994 on the 57-bus system, because the linear program trades cost against a linearised overload penalty while Immune-KS works on the exact AC flows. The MPC needs less than half the controller time on the 30- and 57-bus systems, but three times as much on the 118-bus system, where its finite-difference sensitivities cost about 31{,}000 AC power flows per day (MPC faster on 27/30 and 30/30 seeds on the smaller systems and slower on 30/30 on the largest; $p<10^{-6}$ each). So the MPC is a strong competitor: it buys less overload on the 57-bus system with much more redispatch, and early dispatch keeps its advantage in cost, on the 30-bus system in overload, and on the 118-bus system in computation. On the 118-bus system the closed loop is also not bit-reproducible across machines: rerunning the full controller elsewhere reproduced the stored result exactly on 8 to 15 of 30 seeds and otherwise differed by about 1~MWh on average (at most 17~MWh), because floating-point differences grow over the week; the 30- and 57-bus reruns reproduced all stored values to within 0.004~MWh.
+
+\subsection{HLM-A in the closed loop}\label{sec:hlmares}
+\emph{Status of this test.} HLM-A was designed after the Run~3 results of Table~\ref{tab:gen} were known, and unlike Runs~1--3 it had no written protocol committed beforehand. Its features (including leaving out ``target held''), label, model and calibration rule were fixed in code before any test seed was run with it and were not changed afterwards (commit \texttt{7290217}). Its comparisons are a separate family from the Run~3 comparisons of Table~\ref{tab:gen}: Holm correction over six comparisons per system on synthetic load and five per system on real load. The results should be read as a confirmatory test of a post-hoc design, not as pre-declared.
+
+HLM-A was tested on the same 30 test seeds (410--419, 450--469) and the same 7-day ramp-limited loop as Table~\ref{tab:gen}, with its gate trained only on the logging seeds of Section~\ref{sec:hlma}. Fig.~\ref{fig:gate} shows what the gate learned. On all three systems the largest weights go to how heavily the most loaded line is already running, to the redispatch offset the agents have already put in place, and to the HLM and forecast margins; time of day, the 1-h trend and memory hits carry little weight. The gate therefore mostly asks ``is a line already close to its limit and is the dispatch already leaning on it?''
+
+Fig.~\ref{fig:hlmaseeds} shows, seed by seed, how much more overload each other policy leaves than HLM-A. On the 30-bus system HLM-A leaves 29.43~MWh per week against 29.76 for the full Paper~2 controller (better on 18 of 30 seeds, Holm $p = 0.084$), and it is better than HLM early dispatch and Heart early dispatch on 24 of 30 seeds (Holm $p = 0.0014$ for both) and better than reactive Immune-KS on 30 of 30 (Holm $p = 1.1\times10^{-8}$). On the 57-bus system it leaves 454.3~MWh against 457.0 for the full controller (17/13 seeds, Holm $p = 0.33$), and it beats Kalman early dispatch on 24 of 30 seeds (Holm $p = 0.019$) and reactive Immune-KS on 29 of 30 (Holm $p = 2.2\times10^{-8}$). HLM-A presents slightly more often than the full controller (136.6 against 131.8 presentations per day on 30-bus, 136.3 against 126.3 on 57-bus). On the 118-bus system the gain is large: HLM-A leaves 56.2~MWh per week against 81.1 for the full controller (better on 27 of 30 seeds, Holm $p = 5.2\times10^{-7}$) and 116.4 for reactive Immune-KS (29/1, Holm $p = 2.2\times10^{-8}$). It ties Kalman early dispatch, which leaves 53.5~MWh (HLM-A better on 11 of 30 seeds, Holm $p = 0.21$), but presents to Immune-KS 156.9 times per day against 383.4, about 2.4 times less often. So HLM-A is never significantly worse than any non-oracle policy, is the best non-oracle policy on the 30- and 57-bus systems, and on the 118-bus system reaches the overload of solving at every step at less than half the solver load. Its edge over the full controller is significant only on the 118-bus system.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_gate_weights.pdf}
+\caption{Weights of the HLM-A gate (logistic regression on standardized features) learned from the Immune-KS decision logs of each system, sorted by mean absolute weight. A positive weight makes the gate more likely to ask Immune-KS to act.}
+\label{fig:gate}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_hlma_seeds.pdf}
+\caption{Overload left by each policy minus that left by HLM-A, per test seed (MWh per week; 30 seeds per system). Blue dots: HLM-A better; orange: HLM-A worse. The right-hand numbers count seeds where HLM-A is better. Holm-corrected Wilcoxon tests are given in the text.}
+\label{fig:hlmaseeds}
+\end{figure*}
+
+\subsection{Real load profile}\label{sec:real}
+All results above use simulated load rhythms that match the forecaster's own model. To test this, we replaced the simulated rhythm with recorded England \& Wales half-hourly demand (5 June--27 August 2000~\cite{taylor2003demand}, the series used in paper~1), interpolated to 15-min steps from a random start day and scaled so that the 95th percentile of daily peaks is 1. Noise, heatwaves, spikes, wind blips, trips and outages are still simulated. HLM, its thresholds and the Heart forecast were \emph{not} retrained: everything was fitted on the synthetic seeds and tested on real-load seeds 500--509 of each system. The 30-bus results come first.
+
+\emph{Prediction.} The thresholds set on synthetic data overshoot on real load: 2.64 false alarms per day for HLM, 2.34 for the forecast with the same per-line allocator, and 2.25 for the 1-h forecast, against a budget of one. At these operating points HLM finds 0.858 of onsets on the right line, against 0.843 and 0.848 (7/2 and 6/2 seeds, Holm $p=0.078$ for both). With HLM also raising more alarms, the learner shows no significant gain on real load.
+
+\emph{Closed loop} (Run~3 conditions, 7 days, $n=10$). Weekly overload energy is 299.4~MWh under ED only, 192.8 for reactive Immune-KS (40.0 presentations per day), 191.7 for the Kalman point forecast at every step (95.9), 189.0 for Heart-driven early dispatch (171.7) and 189.0 for the full Paper~2 controller (163.0). The full controller beats reactive Immune-KS on every seed ($-3.8$~MWh, $-2.0\%$, Holm $p=0.006$) and the Kalman executor on 9 of 10 ($-2.8$~MWh, Holm $p=0.008$), and ties with Heart-driven early dispatch ($-0.1$~MWh, 6/3, $p=0.20$). On the first four seeds we also ran early dispatch from the Kalman extrapolation with no alarm: 201.6~MWh against 199.1 for the full controller (worse on 4/4 seeds) at 383 presentations per day, and the oracle reached 183.8. On real load, then, early dispatch still helps on this system; the learner adds nothing measurable.
+
+\emph{Recalibrated thresholds.} To separate the learner from its thresholds, we refitted the per-line thresholds of HLM and of the forecasts on ten further real-load seeds (510--519), with the learner itself unchanged, and tested again on seeds 500--509. The false-alarm rates now hold the budget (0.77 per day for HLM, 1.02 for the 1-h forecast), but HLM finds only 0.605 of onsets on the right line against 0.710 for the 1-h forecast: worse on all ten seeds (Holm $p=0.006$). At two false alarms per day the two are close (0.806 and 0.827). In the closed loop with the recalibrated alarms, the full controller has the same overload as Heart-driven early dispatch (189.1 and 189.1~MWh, 4/6 seeds, $p=1$) with 6\% fewer solver presentations (159 against 169 per day), and less than reactive Immune-KS on every seed ($-3.7$~MWh, uncorrected $p=0.002$). Recalibration restores the alarm budget but not the learner's edge: on real load the forecast alone is the better alarm.
+
+\emph{57-bus system.} We repeated the test on real-load seeds 500--509 of the 57-bus system. With the synthetic thresholds HLM finds 0.547 of onsets at 3.20 false alarms per day against 0.503 at 2.77 for the 1-h forecast (better on all ten seeds, Holm $p=0.006$); recalibrated on seeds 510--519, it finds 0.345 at 1.02 false alarms per day against 0.311 at 1.27 (8/2 seeds, Holm $p=0.055$). In the closed loop, weekly overload energy is 1444.5~MWh under ED only, 1161.7 for reactive Immune-KS (31.1 presentations per day), 1166.5 for the Kalman point forecast at every step (95.9), 1166.9 for Kalman early dispatch with no alarm (383.4), 1150.2 for Heart-driven early dispatch (132.2) and 1149.3 for the full controller (127.4); the oracle reaches 1108.7. The full controller has less overload than reactive Immune-KS and than both Kalman controllers on every seed ($-12.4$~MWh against reactive Immune-KS, uncorrected $p=0.002$), and than Heart-driven early dispatch on 7 of 10 ($-0.8$~MWh, $p=0.11$). With recalibrated alarms it beats Heart-driven early dispatch on all ten seeds, but by only 1.1~MWh (0.1\%, uncorrected $p=0.002$). On this system, then, the learner is the better alarm on real load, but the extra relief is negligible.
+
+\emph{118-bus system.} On real-load seeds 500--509 of the 118-bus system the synthetic thresholds roughly hold the budget (0.74 false alarms per day for HLM, 1.12 for the 1-h forecast). HLM finds 0.617 of onsets on the right line against 0.447 for the 1-h forecast (all ten seeds, Holm $p=0.006$) and 0.626 for the forecast with the same per-line allocator (2/6 seeds, $p=0.15$). Recalibrated on seeds 510--519, HLM finds 0.641 at 0.92 false alarms per day, against 0.374 at 0.85 for the 1-h forecast and 0.608 at 0.81 for the per-line forecast (better than both on all ten seeds, Holm $p=0.006$). In the closed loop with the synthetic thresholds, weekly overload energy is 1297.6~MWh under ED only, 44.83 for reactive Immune-KS, 37.95 for the Kalman point forecast at every step, 24.72 for Kalman early dispatch, 22.95 for Heart-driven early dispatch, 21.97 for the full Paper~2 controller (148.6 presentations per day) and 18.65 for the oracle. The full controller beats reactive Immune-KS and the Kalman point forecast on every seed ($-22.9$ and $-16.0$~MWh, Holm $p=0.008$ for both) and ties with Kalman early dispatch ($-2.8$~MWh, 6/4 seeds) and Heart-driven early dispatch ($-1.0$~MWh, 7/3).
+
+\emph{HLM-A on real load.} The HLM-A gates trained on synthetic logs were run unchanged on real-load seeds 500--509 (Holm correction over five comparisons per system). HLM-A ties with the full controller on all three systems: 188.78 against 188.95~MWh on the 30-bus system (5/5 seeds, Holm $p=0.77$), 1149.4 against 1149.3 on the 57-bus system (4/6, Holm $p=1$) and 22.05 against 21.97 on the 118-bus system (6/4, Holm $p=1$), with similar solver work (162.7, 131.2 and 141.1 presentations per day). It beats reactive Immune-KS on 10, 10 and 9 of 10 seeds (Holm $p\le0.02$) and the Kalman point forecast at every step on 9, 10 and 9 of 10 seeds (Holm $p\le0.023$). The large 118-bus gain of HLM-A on synthetic load therefore does not carry over to real load, where the HLM controller already comes within 3.3~MWh of the oracle.
+
+Fig.~\ref{fig:realpred} puts the real-load prediction results for the three systems side by side, and Fig.~\ref{fig:realcl} the closed-loop results. The learner's value on real load grows with the network: none on the 30-bus system (a loss once thresholds are refitted), a small gain on the 57-bus system and a clear gain on the 118-bus system. In the closed loop, every forecast-driven early dispatch beats reactive Immune-KS, and the full controller is at least as good as the best forecast-only policy on all three systems.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_real_prediction.pdf}
+\caption{Real-load prediction (test seeds 500--509): recall of onsets on the right line against the false alarms per day actually reached, at the three alarm budgets 0.5, 1 and 2 (mean $\pm$ s.d. over seeds). Top row: thresholds set on synthetic data; bottom row: thresholds refitted on real-load seeds 510--519. Dotted line: the budget of one false alarm per day.}
+\label{fig:realpred}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_real_closed_loop.pdf}
+\caption{Real-load closed loop (7 days, ramp-limited, seeds 500--509): weekly overload energy of each policy relative to reactive Immune-KS (bars: mean; dots: seeds; negative is better). HLM-A is the learned preventive gate of Section~\ref{sec:hlmares}.}
+\label{fig:realcl}
+\end{figure*}
+
+% =====================================================================
+\section{Discussion and Limitations}\label{sec:disc}
+
+\emph{What the lymph node adds.} The learner's gain over a strong physics forecast is real but modest (+0.02 to +0.06 recall at equal false alarms for HLM, and up to +0.04 more for v4 on the larger systems). It comes from two places: training on episodes rather than steps, and spending the false-alarm budget per line. An interpretable model of about a hundred parameters plus a per-line work function was enough; deeper models did not help on this data.
+
+\emph{Why recall is not near 95\%.} At one false alarm per day, about a quarter to two-fifths of onsets are missed on the right line. Many are caused by trips and outages, which load data cannot foresee. Most of the rest peak within about 1\% of rating of the threshold, at the limit of forecast accuracy. A larger alarm budget buys recall (Fig.~\ref{fig:budget}). Contingency-aware inputs (outage schedules, protection status) are the natural next input. Two further directions need data this study does not have. A per-bus load rhythm (one Fourier model per bus, summed into the system forecast) can only help where buses follow different rhythms, as real substation or smart-meter data would show; in our simulator every bus follows its area's rhythm. Fault detection from injected probe signals or phasor measurements works at the waveform time scale, which 15-min steps cannot resolve.
+
+\emph{What early dispatch adds.} Under ramp limits the gain comes from acting \emph{earlier} on a good AC forecast, not from a better predictor: HLM-driven and Heart-driven early dispatch tie on all three systems and on real load, and early dispatch beats a 15-min trigger on the 57- and 118-bus systems. Whether an alarm is needed at all depends on the system. Early dispatch from a Kalman extrapolation at every step, with no alarm, is worse on the 30-bus system, not separable on the 57-bus system, and on the 118-bus system removes a further 35\% of the overload (26 of 30 seeds) at 2.4 times the solver presentations. So an alarm from HLM or from the forecast trades relief for solver work. HLM-A changes this trade: by learning from Immune-KS's own decisions when a solve is worth asking for, it ties always-on early dispatch on the 118-bus system at 2.4 times fewer presentations, and it is never significantly worse than any non-oracle policy (Section~\ref{sec:hlmares}). The gap that remains to the oracle comes from missed alarms, forecast error, trips inside the hour, and the safety margin; only the first two are open to better learning.
+
+\emph{Limitations.} The data are synthetic, from simulated rhythms and events on IEEE test systems with re-derived ratings. The real-load tests (Section~\ref{sec:real}) replace only the load rhythm; noise, events and outages are still simulated. HLM-A is trained on logs of a policy that presents at every step, so its features are seen off-policy when the gate itself decides; its edge over the HLM controller is not significant on the 30- and 57-bus systems, and its gate was not retrained on real load. The MPC baseline is one formulation (linearised AC flows, linear cost, no tuning) and was corrected after its first test run (Section~\ref{sec:mpc}); a full nonlinear multi-period AC-OPF might give less overload or cost. Per-seed 118-bus results are not bit-reproducible across machines (Section~\ref{sec:mpc}).
+Thresholds set on synthetic data do not hold their false-alarm budget on real load; recalibrated on real data they do, but HLM is then a worse alarm than the forecast alone. The closed loop uses redispatch only; the overload that remains under the oracle needs load shedding or topology action. The gain of early dispatch on the 30-bus system is small (3\%), because its small units ramp across their range in a few steps. The decision to add 20 fresh seeds was taken after the $n=10$ result (Section~\ref{sec:early}). The closed loops used HLM v3 alarms; on the 30-bus system the v4 gain is not significant at equal alarms. We do not compare generation cost: the reference dispatch in the simulator is economic dispatch that ignores the network and its losses, so cost differences against it are not a fair measure, and on the 118-bus system they come out implausibly negative for every controller. Severity exactness at the onset step is limited, so the bone marrow is designed to err on the side of producing more.
+
+\section{Conclusion}
+Under generator ramp limits, corrective congestion management cannot catch up with a rising overload. Early dispatch lets Immune-KS start moving generators before the overload, on a warning from an AC forecast: in one closed loop with the same gate, ratings and limits, it has less overload than reactive Immune-KS and than the particle-swarm baseline on IEEE 30-, 57- and 118-bus systems, by up to 30\% and 73\% on the 118-bus system (30 seeds, all six comparisons significant after Holm correction), at about four times the solver presentations of a reactive controller, which dendritic memory reduces. Paper~1's Kalman executor does worse than reactive Immune-KS on the two smaller systems. The learned alarm, HLM, warns of more onsets than the forecast alone on synthetic data, but adds no measurable relief in the closed loop, and on recorded demand, once recalibrated, it is a worse alarm than the forecast. Any alarm trades relief for solver work: on the 118-bus system, always-on early dispatch without an alarm removes a further 35\% of the overload at 2.4 times the solver work. A gate learned from Immune-KS's own decisions, HLM-A, closes that gap: on the 118-bus system it removes 31\% more overload than the HLM controller and ties always-on early dispatch at 2.4 times fewer solver calls, and on the smaller systems it is the best non-oracle policy, though not significantly. On recorded demand, early dispatch still beats reactive control on all three systems, and HLM-A ties with the HLM controller. A ramp-coupled multi-period MPC is a strong competitor: early dispatch leaves less overload than it on the 30-bus system, more on the 57-bus system, and the same on the 118-bus system, at about a third of its redispatch cost, and it needs less controller time than the MPC only on the largest system.
+The parts that did not work, including the learner's small margin over the physics forecast in this role, are reported with the parts that did.
+
+\section*{Reproducibility}
+Code, protocols, raw results and figure scripts are in \nolinkurl{immune_k_congestion/heartweb/} (\nolinkurl{shelm/run_v3.py} with \texttt{--real} for the real-load test and \texttt{--recal} for recalibrated thresholds (scores read by \nolinkurl{closed_loop3.py} through \nolinkurl{SHELM_SCORES=v3recal_scores}), \nolinkurl{closed_loop2.py}, \nolinkurl{closed_loop3.py} with \nolinkurl{--seeds 500-509 --tag _real}, \nolinkurl{table_vi_holm.py}, \texttt{generations.py}, \texttt{priming.py}, \texttt{severity.py}, \nolinkurl{make_figs.py}, \nolinkurl{fig_generations.py}; HLM-A: \nolinkurl{agent_gate.py} trains the gate from the logs written by \nolinkurl{closed_loop3.py} when \nolinkurl{CL3_EXTRA} names the logging policy, the same variable adds the gate policy, \nolinkurl{hlma_stats.py} gives the tests and \nolinkurl{fig_extra.py} the real-load and HLM-A figures; the MPC baseline is \nolinkurl{mpc_baseline.py}, declared in \nolinkurl{PROTOCOL_MPC_BASELINE.md}; run with single-threaded BLAS (\nolinkurl{OMP_NUM_THREADS=1}), since thread oversubscription slows the parallel runs about thirtyfold; unit tests in \nolinkurl{test_closed_loop3.py}). HLM carries its development name \texttt{shelm} in the code and result files. A detailed account of the learning system is in \nolinkurl{paper2/ML_WRITEUP.md}. All of it is in the repository \url{https://github.com/siddu1004/janardhan_sir_research}, branch \texttt{paper-2}, commit \texttt{fb2eb046b048441b7592132bead9ebb1e84f015c} (the exact code and results of this version). The line ratings used by every run are stored in \nolinkurl{shelm/cache/}; \nolinkurl{shelm/make_ratings.py} rebuilds all three files bit-for-bit from the reference run (\texttt{--check} compares them with the stored files; the reference run uses synthetic load only, \nolinkurl{BodyConfig.synthetic_only}). The Immune-KS code that the closed loops call is the same as in the companion paper (branch \texttt{paper-1}).
+
+\section*{CRediT Authorship Contribution Statement}
+\textbf{Sai Siddardh V.~S.:} Conceptualization (of the congestion-management algorithms), Methodology, Software (algorithms and simulation framework), Investigation, Formal analysis, Visualization, Writing -- original draft. \textbf{N.~Janarthanan:} Conceptualization (power-system problem formulation), Methodology (power-system modelling), Software (Newton--Raphson load-flow code), Supervision, Writing -- review \& editing.
+
+\section*{Declaration of Competing Interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Declaration of Generative AI Use}
+During this work the authors used generative AI tools: Anthropic's Claude, through the Claude chat interface and the Claude Code agent (version 2.1), and the coding assistants Google Antigravity and GitHub Copilot, all accessed in 2026. They were used to draft, write and debug experiment code, run the benchmark scripts, and draft and revise parts of the text. The authors reviewed and verified all code, results and text, and take full responsibility for the content of this paper.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}
