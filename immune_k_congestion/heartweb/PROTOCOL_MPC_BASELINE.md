@@ -104,3 +104,14 @@ Fixed MPC, n = 30, Holm over M1-M3 per system; the other policies are the same-m
   M1: MPC better on 28/30, mean +45.3 (full - MPC), median +41.6, Holm 2.6e-7.
   M2: MPC better than reactive on 29/30, Holm 1.1e-8. M3: MPC better than Kalman early on 29/30, Holm 1.9e-8.
   Time: MPC less on 30/30 (14.7 against 38.6 s/day).
+
+### Results of the fixed MPC, 118-bus (`results/closed_loop_run3_case118_mpc_fix_w1..w5.csv`, five containers)
+MPC 74.26 MWh (402.7 s/day; 139 LPs, 30924 AC power flows per day); full controller rerun in the same container
+81.06 (134.8 s/day). Reactive (116.40) and Kalman early dispatch, no alarm (53.53) are the stored Run 3 values.
+- M1 full vs MPC: not significant, 15/15 seeds, mean -6.8 MWh for the MPC, median +0.6 for the full controller, Holm 0.48.
+- M2 MPC < reactive: 28/30, Holm 1.3e-5. M3 MPC vs Kalman early: Kalman better on 27/30, +20.7 MWh, Holm 5.1e-4.
+- Time: full controller less on 30/30 (p 1.9e-9). Full-controller reruns matched the earlier container reruns
+  exactly on 8/30 seeds (mean |diff| 1.05 MWh): the same floating-point sensitivity as before.
+Summary of the fixed MPC: early dispatch leaves less overload on the 30-bus system, more on the 57-bus system,
+and the same on the 118-bus system; its redispatch cost is about a third of the MPC's on the 30- and 57-bus
+systems; the MPC needs less controller time on the 30- and 57-bus systems and about three times more on the 118-bus system.
