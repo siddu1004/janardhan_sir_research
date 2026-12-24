@@ -91,3 +91,16 @@ Plan: rerun the MPC on all 30 test seeds of all three systems with the fix, reco
 time as declared above, and report both the original and the fixed results; the fixed MPC is the baseline
 in the paper. The full controller, reactive and Kalman results are not rerun (same machine-paired values as
 before; on the 118-bus system the same-container full-controller reruns are reused).
+
+### Correction and results of the fixed MPC, 30- and 57-bus (`results/closed_loop_run3_case{30,57}_mpc_fix.csv`)
+Correction: the amendment said the plan is unchanged wherever the old LP was feasible. In practice every
+30-bus seed changed slightly (|change| at most 0.4 MWh per week), because the reformulated LP (limits as
+penalised rows instead of bounds) can return a different optimal vertex; the claim holds only in exact
+arithmetic with a unique optimum.
+Fixed MPC, n = 30, Holm over M1-M3 per system; the other policies are the same-machine values above.
+- 30-bus: MPC 30.66 MWh ($226/wk, 3.9 s/day). M1 full vs MPC: full better on 24/30, mean -0.90, Holm 9.4e-4.
+  M2 MPC vs reactive: 19/11, Holm 0.062. M3 MPC vs Kalman early (no alarm): 21/9, Holm 0.062. Time: MPC less on 27/30.
+- 57-bus: MPC 411.7 MWh ($35,988/wk, 14.7 s/day; seed 419: 1676.7 against 3228.9 before the fix).
+  M1: MPC better on 28/30, mean +45.3 (full - MPC), median +41.6, Holm 2.6e-7.
+  M2: MPC better than reactive on 29/30, Holm 1.1e-8. M3: MPC better than Kalman early on 29/30, Holm 1.9e-8.
+  Time: MPC less on 30/30 (14.7 against 38.6 s/day).
