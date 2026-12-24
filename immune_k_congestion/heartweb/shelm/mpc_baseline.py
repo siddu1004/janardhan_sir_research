@@ -9,7 +9,7 @@ dispatch, on the same Heart load forecast and the same 1% rating margin as early
     min  sum_h c_h . d_h + PEN * sum_h 1 . s_h
     s.t. f_h + S_h (d_h - x_h) <= rate + s_h,  s_h >= 0            (AC flows linearised at x_h)
          sum_g d_hg = 0                                            (slack takes the losses)
-         Pmin <= ED_h + d_h <= Pmax,  d_hg = 0 for units off
+         Pmin - u_h <= ED_h + d_h <= Pmax + v_h, u, v >= 0 (penalty PEN_G), d_hg = 0 for units off
          |d_1 - delta| <= R,  |d_h - d_(h-1)| <= R                  (ramp coupling)
          |d_h - x_h| <= TR                                         (trust region)
 
@@ -18,6 +18,12 @@ at ED_h. Up to ITERS sequential-LP iterations re-linearise at the new plan, with
 when the AC overload of the plan does not fall. Acceptance mirrors the do-no-harm rule of the other
 policies: the plan is used only if its AC overload over the horizon is below that of doing nothing
 (ramping back to ED). If doing nothing is within the limits over the whole horizon, no LP is solved.
+
+Fix of 2026-12-24 (after the test runs; see the protocol): the generator limits were hard bounds. When ED
+moves within the hour, a unit's planned output can lie beyond its limit with no ramp-feasible way back, the
+LP is infeasible and the controller fell back to ED, dropping its redispatch (57-bus seed 419). The limits
+are now soft with penalty PEN_G (the plant clips the dispatch to its limits anyway); when the hard-bound LP
+is feasible the solution is unchanged.
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ from scipy.sparse import lil_matrix
 
 ITERS = 3
 PEN = 1e4          # $/MW of overload in the plan
+PEN_G = 1e6        # $/MW beyond a generator limit in the plan (soft limits, fix of 2026-12-24)
 TR0 = 0.3          # initial trust region, share of Pmax
 
 
@@ -36,6 +43,7 @@ class MPC:
         self.a = np.array([c[0] for c in coeffs], float)
         self.b = np.array([c[1] for c in coeffs], float)
         self.lp, self.pf = 0, 0
+        self.last = None                                # diagnostics of the last decision
 
     def _f(self, lo, go, pg, pd, qd):
         self.pf += 1
@@ -57,9 +65,12 @@ class MPC:
         f0 = [self._f(lo, go, refs[h] + base[h], *loads[h]) for h in range(H)]
         o0 = sum(self._over(f, rates, lo) for f in f0)
         if o0 <= 1e-6:
+            self.last = dict(o0=0.0)
             return None
         if any(f is None for f in f0):
+            self.last = dict(o0=o0, pf_fail=True)
             return None
+        status = []
         x, fx, ox = [b_.copy() for b_ in base], f0, o0
         tr = TR0 * pmax
         lnon = np.where(~lo)[0]
@@ -75,8 +86,9 @@ class MPC:
                     if fp is not None:
                         Sh[:, g] = fp - fx[h]
                 S.append(Sh)
-            c = np.concatenate([np.concatenate([2 * self.a * refs[h] + self.b for h in range(H)]), PEN * np.ones(ns)])
-            A = lil_matrix((ns + 2 * nd, nd + ns)); ub = []
+            c = np.concatenate([np.concatenate([2 * self.a * refs[h] + self.b for h in range(H)]), PEN * np.ones(ns), PEN_G * np.ones(2 * nd)])
+            nv = nd + ns + 2 * nd
+            A = lil_matrix((ns + 4 * nd, nv)); ub = []
             r = 0
             for h in range(H):                       # linearised flow limits with overload slack
                 for k, l in enumerate(lnon):
@@ -95,7 +107,13 @@ class MPC:
                     if h > 0:
                         A[r, (h - 1) * ng + g] = 1.0
                     ub.append(R[g] - (delta[g] if h == 0 else 0.0)); r += 1
-            Aeq = lil_matrix((H, nd + ns))
+            for h in range(H):                       # soft generator limits
+                for g in on:
+                    j = h * ng + g
+                    A[r, j] = 1.0; A[r, nd + ns + j] = -1.0; ub.append(pmax[g] - refs[h][g]); r += 1
+                    A[r, j] = -1.0; A[r, nd + ns + nd + j] = -1.0; ub.append(refs[h][g] - pmin[g]); r += 1
+            A = A[:r]
+            Aeq = lil_matrix((H, nv))
             for h in range(H):
                 Aeq[h, h * ng:(h + 1) * ng] = 1.0
             bounds = []
@@ -103,13 +121,12 @@ class MPC:
                 for g in range(ng):
                     if g not in on:
                         bounds.append((0.0, 0.0)); continue
-                    lo_b = max(pmin[g] - refs[h][g], x[h][g] - tr[g])
-                    hi_b = min(pmax[g] - refs[h][g], x[h][g] + tr[g])
-                    bounds.append((min(lo_b, hi_b), max(lo_b, hi_b)))
-            bounds += [(0.0, None)] * ns
+                    bounds.append((x[h][g] - tr[g], x[h][g] + tr[g]))   # trust region only
+            bounds += [(0.0, None)] * ns + [(0.0, None)] * (2 * nd)
             self.lp += 1
             res = linprog(c, A_ub=A.tocsr(), b_ub=np.array(ub), A_eq=Aeq.tocsr(), b_eq=np.zeros(H),
                           bounds=bounds, method="highs")
+            status.append(int(res.status))
             if res.status != 0:
                 break
             xn = [res.x[h * ng:(h + 1) * ng].copy() for h in range(H)]
@@ -121,4 +138,6 @@ class MPC:
                     break
             else:
                 tr = tr / 2
-        return x[0] if ox < o0 - 1e-6 else None
+        acc = ox < o0 - 1e-6
+        self.last = dict(o0=o0, oplan=ox, status=status, accepted=bool(acc), move=float(np.abs(x[0] - delta).sum()) if acc else 0.0)
+        return x[0] if acc else None

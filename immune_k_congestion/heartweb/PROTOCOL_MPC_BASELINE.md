@@ -76,3 +76,18 @@ container and seed, 81.75 (130.4 s/day). Stored Run 3 values: full 81.08, reacti
   15/30 seeds; on the others it differs by floating-point effects amplified over the week (mean |diff| 1.0 MWh,
   max 17.1, seed 464). Comparisons with the MPC use the same-container rerun.
 - Cost: not compared on the 118-bus system (ED reference ignores the network; Section "Limitations").
+
+## Amendment, 2026-12-24 (after the test runs): fix of infeasible plans
+A reviewer asked why the MPC roughly doubled the overload on 57-bus seed 419. A per-step trace (CL3_TRACE)
+showed that during the day-2 outage 43 of 286 LPs were infeasible; on infeasibility the controller returned
+"no plan" and ramped back to ED, dropping about 260 MW of redispatch at the overload peak while the full
+controller held about 400 MW. Re-solving the failed LPs showed that the ramp limits and the generator limits
+are each feasible alone but not together: when ED moves within the hour, a unit's planned output lies beyond
+its limit with no ramp-feasible way back. This is a defect of the formulation, not of the method.
+Fix (in mpc_baseline.py, committed before any rerun): generator limits become soft constraints with penalty
+1e6 $/MW (the plant clips dispatch to its limits); the trust region stays a hard bound. With an exact penalty
+the plan is unchanged wherever the old LP was feasible. Nothing else changes (no tuning).
+Plan: rerun the MPC on all 30 test seeds of all three systems with the fix, recompute M1-M3 and controller
+time as declared above, and report both the original and the fixed results; the fixed MPC is the baseline
+in the paper. The full controller, reactive and Kalman results are not rerun (same machine-paired values as
+before; on the 118-bus system the same-container full-controller reruns are reused).

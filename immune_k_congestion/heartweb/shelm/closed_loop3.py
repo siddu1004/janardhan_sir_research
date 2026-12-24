@@ -150,6 +150,7 @@ def run_seed(args):
         from .mpc_baseline import MPC
         mpc = MPC(case, coeffs, _flows)
     ctrl_s, tmark = 0.0, None
+    trace = [] if os.environ.get("CL3_TRACE") else None   # per-step diagnostics (not used in results)
     since, mprev, tprev = 16, 0, 0
     peak = np.quantile(Pd[:w0].sum(1), 0.95) if w0 > 0 else Pd.sum(1).max()
     err, kprev = 0.03 * Pd[0], None
@@ -178,6 +179,9 @@ def run_seed(args):
         ov = np.maximum(f - rating, 0.0)
         ov[lo[t]] = 0.0
         over_E += ov.sum() * 0.25
+        if trace is not None:
+            trace.append(dict(t=t, ov=float(ov.sum()), ov_ed=float(np.maximum(np.maximum(np.abs(sim['Pf'][t]), np.abs(sim['Pt'][t])) - rating, 0)[~lo[t]].sum()),
+                              delta=float(np.abs(delta).sum()), n_out=int(lo[t].sum()), mpc=dict(mpc.last) if mpc is not None and getattr(mpc, 'last', None) else None))
         n_over += int((ov > 1e-6).sum())
         d_cost += (gen_cost(pg_act, coeffs) - gen_cost(Ped[t], coeffs)) * 0.25
         if cfg is None:
@@ -269,6 +273,9 @@ def run_seed(args):
         want = ready(offs)
         if cfg.get("log"):
             logF.append(fx); logY.append(0.0 if want is None else float(np.abs(want).sum()))
+    if trace is not None:
+        import json as _j
+        _j.dump(trace, open(os.environ["CL3_TRACE"], "w"))
     if cfg and cfg.get("log"):
         np.savez_compressed(os.path.join(cdir(case_name), f"agentlog_seed{seed}.npz"), F=np.array(logF),
                             moved=np.array(logY), names=np.array(GATE_FEATS))
