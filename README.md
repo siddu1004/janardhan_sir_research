@@ -25,6 +25,10 @@ All data are synthetic except the recorded England & Wales demand named in each 
 | `immune_k_congestion/heartweb/test_closed_loop3.py` | Tests for the ramp and early-dispatch rules |
 | Commit cited in the paper | `fb2eb046b048441b7592132bead9ebb1e84f015c` |
 
+## Reproduction targets
+
+Reproduce each paper from the commit it cites, not from `main`, which may change: Paper 1 `d9884382d810d97dabdaa871351c914143661ded`, Paper 2 `fb2eb046b048441b7592132bead9ebb1e84f015c` (`git checkout <commit>`).
+
 ## Submission material
 
 `submission/`: cover letters and highlights for each journal.
@@ -32,15 +36,15 @@ All data are synthetic except the recorded England & Wales demand named in each 
 ## Not part of either paper
 
 Earlier, separate work kept for the record. It is not used in either manuscript and its claims are not those of the papers:
-`GRIDPULSE.md`, `gridpulse/`, `gridpulse_dashboard.html`, `PROFESSOR_PRESENTATION_BRIEF.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, `STATUS.md`, `PAPER_MATERIAL.md`, `limitations.md`, `train_mappo.py`, `train_distilled_classifier.py`, `checkpoints/`, `llm/`, `llm_manager_agent.py`, `main_llm_orchestrated.py`, `app_copilot.py`, `validate_llm_decision.py`, the other top-level `*.py` and `*.csv` files, `archive/`, `scratch/`, `config/`, `figures/`, and `immune_k_congestion/*PROMPT*.md`.
+`GRIDPULSE.md`, `gridpulse/`, `gridpulse_dashboard.html`, `IEEE_30_Bus_Power_Flow_Report.docx`, `PROFESSOR_PRESENTATION_BRIEF.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, `STATUS.md`, `PAPER_MATERIAL.md`, `limitations.md`, `train_mappo.py`, `train_distilled_classifier.py`, `checkpoints/`, `llm/`, `llm_manager_agent.py`, `main_llm_orchestrated.py`, `app_copilot.py`, `validate_llm_decision.py`, the other top-level `*.py` and `*.csv` files, `archive/` (including an archived writing-style guide, `archive/claude_skills/plain-academic-writing/`), `scratch/`, `config/`, `figures/`, and `immune_k_congestion/*PROMPT*.md`.
 
 ---
 
 # Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![IEEE 30 & 57 Bus](https://img.shields.io/badge/IEEE%20Grids-30--Bus%20%7C%2057--Bus-0f766e)](immune_k_congestion/case30_pypower.py)
-[![Tests](https://img.shields.io/badge/Tests-10%2F10%20Passing-16a34a)](immune_k_congestion/test_immune_k_suite.py)
+[![IEEE 30 & 57 Bus](https://img.shields.io/badge/IEEE%20Grids-30%20%7C%2057%20%7C%20118%20%7C%20300--Bus-0f766e)](immune_k_congestion/case30_pypower.py)
+[![Tests](https://img.shields.io/badge/Tests-14%2F14%20Passing-16a34a)](immune_k_congestion/test_immune_k_suite.py)
 
 > A power grid that protects itself like the human body. It catches overloaded lines instantly, checks every cure against real physics, puts protection only where the tissue is weak, and heals **before** the next overload arrives.
 
@@ -50,10 +54,13 @@ Earlier, separate work kept for the record. It is not used in either manuscript 
 |---|---|---|
 | Real cost on the paper's own case (true AC physics, 30 seeds) | $818.36/hr (the paper reports $639.87) | **$806.46/hr** |
 | Feasible runs, 30-bus / 57-bus | 17/30 / **0/10** | **30/30 / 10/10** |
-| Power-flow solves per dispatch | 1301 | **4–5** |
-| Time per dispatch (30-bus / 57-bus) | 0.66 s / 8.7 s | **14 ms / 24 ms** |
+| Power-flow solves per dispatch (30-bus / 57-bus two-congested-line case) | 1301 | **5 / 13** |
+| Median time per dispatch, Immune-KS (30-bus / 57-bus two-congested-line case) | see paper tables | **13.9 ms / 57.6 ms** |
 | Overload if load grows +5% after the cure | 9.35 MW | **0 MW** (+$0.42/hr) |
-| Overload in real-time operation (10 random scenarios) | 25.08 MW | **10.56 MW (−57.9%, p = 0.002)** |
+| Real hourly demand (England & Wales), 30 fresh seeds, generators not ramp-limited | reactive re-dispatch | **forward overload halved (p < 10⁻⁸)**; a forecast-equipped SLP with a 5% margin is level (5.66 vs 6.10 MW, Holm p = 0.055) |
+
+> Numbers here summarise the manuscripts. Where anything in this repository differs from a manuscript, the manuscript and its cited commit are authoritative.
+
 
 **[Full Immune-KS documentation →](immune_k_congestion/README.md)** It has the results, the plain-English story, worked examples, architecture, glossary, the 5-minute lab and honest limitations.
 
