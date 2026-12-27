@@ -27,7 +27,7 @@ All data are synthetic except the recorded England & Wales demand named in each 
 
 ## Reproduction targets
 
-Tags `paper1-submission` and `paper2-submission` point at the commits cited in the manuscripts, so the reproduction target stays fixed when `main` changes.
+Reproduce each paper from the commit it cites, not from `main`, which may change: Paper 1 `d9884382d810d97dabdaa871351c914143661ded`, Paper 2 `fb2eb046b048441b7592132bead9ebb1e84f015c` (`git checkout <commit>`).
 
 ## Submission material
 
