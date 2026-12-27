@@ -3,10 +3,10 @@
 <!-- KS: Krishna System. The protector who heals before the harm arrives. -->
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![IEEE 30 & 57 Bus](https://img.shields.io/badge/IEEE%20Grids-30--Bus%20%7C%2057--Bus-0f766e)](case30_pypower.py)
+[![IEEE 30 & 57 Bus](https://img.shields.io/badge/IEEE%20Grids-30%20%7C%2057%20%7C%20118%20%7C%20300--Bus-0f766e)](case30_pypower.py)
 [![AC Newton-Raphson](https://img.shields.io/badge/Physics-Full%20AC--NR%20%2B%20Q--Limits-1d4ed8)](loadflow_nr.py)
 [![SQLite WAL](https://img.shields.io/badge/Memory%20DB-SQLite%20WAL%20(7%20Tables)-4b5563)](lymph_node_server.py)
-[![Tests](https://img.shields.io/badge/Tests-10%2F10%20Passing-16a34a)](test_immune_k_suite.py)
+[![Tests](https://img.shields.io/badge/Tests-14%2F14%20Passing-16a34a)](test_immune_k_suite.py)
 
 > **What if a power grid could protect itself like the human body?** It would catch overloaded lines instantly, check every cure against real physics, put extra protection only where the tissue is weak, and heal *before* the next overload arrives.
 
@@ -28,11 +28,14 @@ It is benchmarked against the base paper, **Varghese et al., "Congestion managem
 | Real cost on the paper's own case (true AC physics, 30 seeds) | $818.36/hr (the paper reports $639.87) | **$806.46/hr** |
 | Feasible runs, 30-bus | 17/30 | **30/30** |
 | Feasible runs, 57-bus (new Case 2) | **0/10** (lines at about 201%) | **10/10** |
-| Power-flow solves per dispatch | 1301 | **4–5** |
-| Time per dispatch (30-bus / 57-bus) | 0.66 s / 8.7 s | **14 ms / 24 ms** |
+| Power-flow solves per dispatch (30-bus / 57-bus two-congested-line case) | 1301 | **5 / 13** |
+| Median time per dispatch, Immune-KS (30-bus / 57-bus two-congested-line case) | see paper tables | **13.9 ms / 57.6 ms** |
 | Same answer on every run? | No (random swarm) | **Yes** (std 0.00) |
 | Overload if load grows +5% after the cure | 9.35 MW | **0 MW** (+$0.42/hr margin) |
-| Overload in real-time operation (10 random scenarios) | 25.08 MW | **10.56 MW (−57.9%, p = 0.002)** |
+| Real hourly demand (England & Wales), 30 fresh seeds, generators not ramp-limited | reactive re-dispatch | **forward overload halved (p < 10⁻⁸)**; a forecast-equipped SLP with a 5% margin is level (5.66 vs 6.10 MW, Holm p = 0.055) |
+
+> Numbers here summarise the manuscripts. Where anything in this repository differs from a manuscript, the manuscript and its cited commit are authoritative.
+
 
 > **Reading paths:** for a **3-minute** view, read this scorecard and *How Immune-KS works in plain English*. For a **10-minute** view, add the two worked examples, the glossary and the 5-minute lab. For a **20-minute deep dive**, open the collapsible engineering panels.
 
@@ -84,6 +87,9 @@ Each line gets a **damage score** from three parts: stress (how overloaded it wa
 | Paper PSO dispatch | +$10.99 | 9.35 MW |
 
 The damage-based margin gives the same +5% resilience as a uniform margin at **about 1/5 of the cost**.
+
+
+> **Early study, superseded.** The 10-scenario real-time comparison below predates the manuscript. Paper 1 reports a 30-fresh-seed study on real demand instead; use its numbers.
 
 ### 4. Real-time operation: 10 randomized dynamic scenarios ([results/dynamic_study.md](results/dynamic_study.md))
 
