@@ -1,3 +1,41 @@
+# Repository guide for reviewers
+
+This repository holds the code and data for two manuscripts by Sai Siddardh V. S. and N. Janarthanan.
+Only the folders listed under each paper belong to it. Everything else is earlier, separate work (see the last list).
+All data are synthetic except the recorded England & Wales demand named in each paper.
+
+## Paper 1: Immune-KS (sensitivity-based re-dispatch with AC verification)
+
+| Path | What it holds |
+|---|---|
+| `paper/` | Manuscript source (`main_q1.tex`), figures, bibliography, Elsevier versions |
+| `immune_k_congestion/*.py` (top level of that folder) | Solver, load flow, IEEE cases, baselines and study scripts: `paper_headtohead.py`, `baseline_acopf.py`, `dynamic_study.py`, `q1_dynamic.py`, `q1_extras.py`, `healing_study.py`, `ablation.py`, `case2_ieee57.py` |
+| `immune_k_congestion/test_immune_k_suite.py` | Unit tests |
+| `immune_k_congestion/results/` | Stored results, including `immune_k_report.md` |
+| Commit cited in the paper | `d9884382d810d97dabdaa871351c914143661ded` |
+
+## Paper 2: Early dispatch under ramp limits, with an optional learned congestion alarm (HLM, HLM-A)
+
+| Path | What it holds |
+|---|---|
+| `paper2/` | Manuscript source (`main2.tex`), figures, `ML_WRITEUP.md`, Elsevier versions |
+| `immune_k_congestion/heartweb/` | Synthetic grid generator, closed-loop runs and statistics |
+| `immune_k_congestion/heartweb/shelm/` | Closed loops (`closed_loop2.py`, `closed_loop3.py`), MPC baseline (`mpc_baseline.py`), HLM-A gate (`agent_gate.py`), stats (`table_vi_holm.py`, `hlma_stats.py`), figures |
+| `immune_k_congestion/heartweb/PROTOCOL_*.md` | Pre-declared protocols, including `PROTOCOL_MPC_BASELINE.md` with its amendment and correction |
+| `immune_k_congestion/heartweb/test_closed_loop3.py` | Tests for the ramp and early-dispatch rules |
+| Commit cited in the paper | `fb2eb046b048441b7592132bead9ebb1e84f015c` |
+
+## Submission material
+
+`submission/`: cover letters and highlights for each journal.
+
+## Not part of either paper
+
+Earlier, separate work kept for the record. It is not used in either manuscript and its claims are not those of the papers:
+`GRIDPULSE.md`, `gridpulse/`, `gridpulse_dashboard.html`, `PROFESSOR_PRESENTATION_BRIEF.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, `STATUS.md`, `PAPER_MATERIAL.md`, `limitations.md`, `train_mappo.py`, `train_distilled_classifier.py`, `checkpoints/`, `llm/`, `llm_manager_agent.py`, `main_llm_orchestrated.py`, `app_copilot.py`, `validate_llm_decision.py`, the other top-level `*.py` and `*.csv` files, `archive/`, `scratch/`, `config/`, `figures/`, and `immune_k_congestion/*PROMPT*.md`.
+
+---
+
 # Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
