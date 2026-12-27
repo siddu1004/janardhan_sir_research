@@ -31,7 +31,9 @@ Reproduce each paper from the commit it cites, not from `main`, which may change
 
 ## License
 
-The code is released under the MIT License (see `LICENSE`). The manuscripts' text and figures are not covered by it.
+The code is released under the MIT License (see `LICENSE`).
+Result files, figures, pre-declared protocols and documentation are released under CC BY 4.0 (see `LICENSE-CC-BY-4.0`, which lists the folders): reuse them freely with credit to the authors and the relevant paper.
+The manuscript text (`paper/*.tex`, `paper2/*.tex` and their PDFs) is covered by neither license.
 
 **Third-party material keeps its own license and is not covered by our MIT License:**
 - `immune_k_congestion/case30_pypower.py` and `case57_pypower.py`: PYPOWER case files, copyright PSERC, BSD-style license (notice kept in each file).
