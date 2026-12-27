@@ -33,6 +33,12 @@ Reproduce each paper from the commit it cites, not from `main`, which may change
 
 The code is released under the MIT License (see `LICENSE`). The manuscripts' text and figures are not covered by it.
 
+**Third-party material keeps its own license and is not covered by our MIT License:**
+- `immune_k_congestion/case30_pypower.py` and `case57_pypower.py`: PYPOWER case files, copyright PSERC, BSD-style license (notice kept in each file).
+- `immune_k_congestion/case118_pypower.py` and `case300_pypower.py`: IEEE test cases converted with pandapower (BSD license).
+- England and Wales demand series (Taylor, 2003): not stored here; the code loads it from the `pmdarima` package (MIT license).
+- `archive/app/` and `archive/client/`: depend on npm packages under their own licenses, as listed in `package-lock.json`.
+
 ## Submission material
 
 `submission/`: cover letters and highlights for each journal.
