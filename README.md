@@ -29,6 +29,10 @@ All data are synthetic except the recorded England & Wales demand named in each 
 
 Reproduce each paper from the commit it cites, not from `main`, which may change: Paper 1 `d9884382d810d97dabdaa871351c914143661ded`, Paper 2 `fb2eb046b048441b7592132bead9ebb1e84f015c` (`git checkout <commit>`).
 
+## License
+
+The code is released under the MIT License (see `LICENSE`). The manuscripts' text and figures are not covered by it.
+
 ## Submission material
 
 `submission/`: cover letters and highlights for each journal.
