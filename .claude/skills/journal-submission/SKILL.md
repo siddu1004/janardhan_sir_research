@@ -1,39 +1,47 @@
 ---
 name: journal-submission
-description: "Use when preparing a manuscript for a journal: choosing a journal from the priority list, formatting it to the journal's template, checking it against the journal's rules (abstract, keywords, highlights, page limit, required declarations), verifying references, checking text overlap (plagiarism) with sources and the authors' other papers, and editing for plain, readable English."
+description: "Use when the user wants a manuscript prepared for, formatted for, checked against, or submitted to a journal (EPSR, IJEPES, SEGAN, IEEE TPWRS, Energy Reports, e-Prime or another): asks which journal, then formats the paper to that journal's template and presentation rules, applies its AI-use disclosure policy, checks every rule in the journal library, verifies references, checks text overlap, and builds a ready-to-upload package with a report."
 metadata:
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Journal submission
 
-Scripts are in `scripts/`; journal rules and the priority list are in `journals.json`.
+The journal library is `journals.json`. The pipeline is `scripts/prepare.py`. Run everything from the repository root.
 
-## 1. Pick the journal
-Follow `priority` in `journals.json` (EPSR, IJEPES, SEGAN, TPWRS, Energy Reports, e-Prime). Submit to one journal at a time. Read `access` for fees: IJEPES is fully open access with a fee; EPSR has a no-fee subscription route.
+## Step 1. Ask which journal
+Run `python3 .claude/skills/journal-submission/scripts/prepare.py --list` and show the user the list in priority order with each journal's fit and fees. Ask the user which journal, using AskUserQuestion (most-fitting first). Do not choose for them. If they name a journal that is not in the library, go to "Adding a journal" first.
 
-## 2. Re-check the rules first
-Every rule has `verified`. `false` means it is the publisher's usual practice or a third-party report, not read from the journal's own Guide for Authors. Before submitting, open the journal's Guide for Authors, confirm each rule, and update `journals.json` with the value, `"verified": true`, the source URL and the date. Never state an unverified rule to the user as fact.
+## Step 2. Do everything for that journal
+```
+python3 .claude/skills/journal-submission/scripts/prepare.py <IEEEtran source .tex> <JOURNAL_ID> <out_dir> \
+  --letters <cover-letter dir> --highlights <highlights .docx/.txt> \
+  --extra <AI-use attribution PDF> <other files> --against <the authors' other papers .pdf>
+```
+It does, in order:
+1. **Format:** Elsevier journals become elsarticle (preprint, 12 pt, line numbers, numbered references); IEEE journals stay IEEEtran.
+2. **Journal-specific content:**
+   - If the library names an `abstract_variant` (TPWRS: 150-200 words, no abbreviations or references), that abstract is used.
+   - The AI disclosure follows the publisher's policy. Elsevier uses its own declaration section immediately before the references. IEEE puts it in the Acknowledgment, with a citation to the AI system in every section.
+3. **Rule checks** from the library: page limit, abstract length and form, keyword count, highlights, required declarations, duplicated sections, AI disclosure placement and content, unresolved references.
+4. **References:** every DOI is checked against Crossref.
+5. **Overlap:** word 8-grams are compared against the cited works' abstracts and the authors' other papers.
+6. **Plain-writing check:** advisory.
+7. **Package:** PDF, LaTeX source with `.bbl`, cover letter for that journal, highlights, extras and `REPORT.md` with the verdict.
 
-## 3. Format
-`python3 scripts/format_for.py <IEEEtran.tex> <JOURNAL_ID> <out_dir>`
-Elsevier journals use `ieee_to_elsarticle.py` (elsarticle preprint, 12 pt, line numbers, elsarticle-num references). IEEE journals keep the IEEEtran source. The converter has this repository's author block built in; change it for other papers. To add a journal, add an entry to `journals.json`; for a new template, add a converter and a branch in `format_for.py`.
+## Step 3. Fix and repeat until READY
+For every FAIL in `REPORT.md`, fix the manuscript or the variant file, then rerun.
+- Page limits that need cutting (TPWRS: 10 pages at submission) need the authors' decision on what to move to supplementary material. Propose a cut list and ask.
+- Never change a number to pass a check, never drop a negative result, never weaken the AI declaration.
+- Only after the verdict is READY, give the user the package.
 
-## 4. Check against the rules
-`python3 scripts/check_journal.py <tex> <pdf> <JOURNAL_ID> [highlights.txt]`
-Abstract length, keyword count, highlights (count and characters), page limit, required sections, unresolved references. Fix every FAIL; do not submit with one.
+## Rule library (`journals.json`)
+- Each rule carries `verified` with `source` and `checked` date. `verified: true` only when read on the publisher's own page.
+- Elsevier Guide-for-Authors pages (ScienceDirect) refuse automated readers, so their abstract/keyword/highlight limits stay unverified. Tell the user, and ask them to confirm those on the Guide for Authors before upload.
+- Each entry also holds the journal's scope, its listed out-of-scope topics, fees and fit. When a paper touches an out-of-scope topic, say so and make the cover letter address it.
 
-## 5. Verify content
-- References: `python3 scripts/verify_refs.py refs.bib`. Each DOI must resolve on Crossref with a matching title. Add DOIs where missing.
-- Numbers: every number in the text must come from a script output in the repository at the cited commit. Never type a number that no script produced.
-- Claims: negative and non-significant results stay in the abstract and conclusions.
+## Adding a journal
+Read the journal's own Guide for Authors and scope page, using curl through the proxy (allowed hosts include ieee-pes.org and shop.elsevier.com). Add an entry with the template, AI policy, every limit with source and date, scope, out-of-scope list, fees and a cover-letter scope sentence. For a template not yet supported (Springer sn-jnl, Taylor & Francis interact, MDPI), add a converter in `scripts/` and a branch in `format_for.py`, and confirm the class file is installed (`kpsewhich`).
 
-## 6. Overlap (plagiarism) check
-`python3 scripts/overlap_check.py <pdf> --bib refs.bib --against <other papers by the same authors>`
-Compares word 8-grams with the abstracts of cited works (from OpenAlex) and with the authors' other papers. Shared author blocks, licence sentences and reference lists are expected; any shared passage of body text must be rewritten in new words or quoted and cited. This is a self-check only: the journal's own Similarity Check (iThenticate) decides.
-
-## 7. Plain writing
-`python3 scripts/plain_style.py <tex>` flags sentences over 35 words and stock phrases. Rewrite them in short, direct sentences with concrete numbers. This is for readability only. Do not edit text in order to make it pass an AI detector, and never weaken or remove the declaration of generative AI use: it must state the real extent, by tool.
-
-## 8. Package
-Per journal: PDF, LaTeX source with `.bbl`, figures, cover letter naming that journal, highlights, AI-use attribution, README. The cover letter discloses the extent of AI use and invites the editor's guidance.
+## Writing
+`plain_style.py` flags long sentences and stock phrases; rewrite them short and concrete. This is for readability only: do not edit text to pass AI detectors. The declaration of AI use must state the real extent, by tool.

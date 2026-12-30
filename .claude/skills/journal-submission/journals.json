@@ -1,17 +1,22 @@
 {
- "_note": "Rules marked verified=false are the publisher's usual practice or third-party reports, not read from the journal's own Guide for Authors. Re-check them on the journal page before every submission and update this file with the date and source. AI-use policies (ai_policy) were read from the publishers' own policy pages on 2026-12-30.",
+ "_note": "Journal library. Each rule has verified=true only if it was read on the publisher's own page (source, checked date). Elsevier Guide-for-Authors pages on ScienceDirect refuse automated readers, so their abstract/keyword/highlight limits are the usual Elsevier values and stay verified=false until someone reads the guide and updates this file. To add a journal, copy an entry and fill in what its own pages say.",
  "journals": [
   {
    "id": "EPSR",
    "priority": 1,
    "name": "Electric Power Systems Research",
    "publisher": "Elsevier",
+   "issn": "0378-7796",
    "template": "elsarticle",
-   "access": "hybrid (subscription route has no fee; open access optional and paid)",
+   "ai_disclosure": "elsevier_section",
+   "access": "hybrid: subscription route has no publication fee; open access optional and paid (fee not read)",
+   "scope": "Generation, transmission, distribution and utilization of electrical energy; submissions must relate directly to power system operation, not isolated components; papers mainly on prices or market economics without technical system impact are out of scope. Research papers and short contributions; reviews by invitation only. (shop.elsevier.com, read 2026-12-30)",
+   "fit_for_paper1": "Good: system operation and optimisation methods are core scope.",
    "rules": {
     "abstract_max_words": {
      "value": 250,
-     "verified": false
+     "verified": false,
+     "note": "usual Elsevier limit; the journal's Guide for Authors on ScienceDirect refuses automated readers"
     },
     "keywords": {
      "min": 1,
@@ -34,29 +39,36 @@
      "verified": false
     },
     "ai_policy": {
-     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "value": "Separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', immediately before the references; name each tool and why it was used; basic grammar/spelling checks need no declaration.",
      "verified": true,
-     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals (read via search summary; the page refuses automated readers)",
      "checked": "2026-12-30"
     }
    },
-   "sources": [
-    "https://shop.elsevier.com/journals/electric-power-systems-research/0378-7796",
-    "https://en.wikipedia.org/wiki/Electric_Power_Systems_Research"
-   ],
-   "ai_disclosure": "elsevier_section"
+   "guide_for_authors": "https://www.sciencedirect.com/journal/electric-power-systems-research/publish/guide-for-authors",
+   "sources": [],
+   "impact_factor": {
+    "value": "IF 4.3, 5-yr 4.0",
+    "source": "shop.elsevier.com journal page",
+    "checked": "2026-12-30"
+   }
   },
   {
    "id": "IJEPES",
    "priority": 2,
    "name": "International Journal of Electrical Power & Energy Systems",
    "publisher": "Elsevier",
+   "issn": "0142-0615",
    "template": "elsarticle",
+   "ai_disclosure": "elsevier_section",
    "access": "fully open access; DOAJ lists a publication fee of up to US$3500",
+   "scope": "Modelling, analysis, planning, operation, control, optimization and protection of power and energy systems; explicitly lists economic dispatch, optimal power flow, real-time operations and security assessment. Original papers and short contributions; reviews by invitation. (shop.elsevier.com, read 2026-12-30)",
+   "fit_for_paper1": "Very good: economic dispatch, OPF and real-time operation are listed topics. Fee applies.",
    "rules": {
     "abstract_max_words": {
      "value": 250,
-     "verified": false
+     "verified": false,
+     "note": "usual Elsevier limit; the journal's Guide for Authors on ScienceDirect refuses automated readers"
     },
     "keywords": {
      "min": 1,
@@ -79,29 +91,36 @@
      "verified": false
     },
     "ai_policy": {
-     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "value": "Separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', immediately before the references; name each tool and why it was used; basic grammar/spelling checks need no declaration.",
      "verified": true,
-     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals (read via search summary; the page refuses automated readers)",
      "checked": "2026-12-30"
     }
    },
-   "sources": [
-    "https://doaj.org/toc/0142-0615",
-    "https://shop.elsevier.com/journals/international-journal-of-electrical-power-and-energy-systems/0142-0615"
-   ],
-   "ai_disclosure": "elsevier_section"
+   "guide_for_authors": "https://www.sciencedirect.com/journal/international-journal-of-electrical-power-and-energy-systems/publish/guide-for-authors",
+   "sources": [],
+   "impact_factor": {
+    "value": "IF 5.3, 5-yr 4.8",
+    "source": "shop.elsevier.com journal page",
+    "checked": "2026-12-30"
+   }
   },
   {
    "id": "SEGAN",
    "priority": 3,
    "name": "Sustainable Energy, Grids and Networks",
    "publisher": "Elsevier",
+   "issn": "2352-4677",
    "template": "elsarticle",
-   "access": "check journal page",
+   "ai_disclosure": "elsevier_section",
+   "access": "check the journal page for fees",
+   "scope": "Energy, information grids and power networks; computational, statistical and optimisation methods for power systems; ICT-coupled grids. (shop.elsevier.com, read 2026-12-30)",
+   "fit_for_paper1": "Moderate: listed out-of-scope topic 'testing of metaheuristic methods and comparisons with other algorithms' overlaps the paper's PSO comparison; the cover letter must stress the sensitivity-based method and forecasting.",
    "rules": {
     "abstract_max_words": {
      "value": 250,
-     "verified": false
+     "verified": false,
+     "note": "usual Elsevier limit; the journal's Guide for Authors on ScienceDirect refuses automated readers"
     },
     "keywords": {
      "min": 1,
@@ -124,14 +143,25 @@
      "verified": false
     },
     "ai_policy": {
-     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "value": "Separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', immediately before the references; name each tool and why it was used; basic grammar/spelling checks need no declaration.",
      "verified": true,
-     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals (read via search summary; the page refuses automated readers)",
      "checked": "2026-12-30"
     }
    },
+   "guide_for_authors": "https://www.sciencedirect.com/journal/sustainable-energy-grids-and-networks/publish/guide-for-authors",
    "sources": [],
-   "ai_disclosure": "elsevier_section"
+   "impact_factor": {
+    "value": "IF 5.7, 5-yr 5.4",
+    "source": "shop.elsevier.com journal page",
+    "checked": "2026-12-30"
+   },
+   "out_of_scope": [
+    "Testing of classical, new or hybrid metaheuristic methods or variants and comparisons with other algorithms",
+    "Power quality",
+    "Transient stability and related controllers",
+    "Case study applications without methodological insights"
+   ]
   },
   {
    "id": "TPWRS",
@@ -139,48 +169,101 @@
    "name": "IEEE Transactions on Power Systems",
    "publisher": "IEEE PES",
    "template": "IEEEtran",
-   "access": "hybrid; overlength charge",
+   "ai_disclosure": "acknowledgment",
+   "abstract_variant": "abstracts/TPWRS.tex",
+   "ai_sections_sentence": "AI-generated content appears in the code behind every table and figure and in text in every section of the paper.",
+   "ai_cite_sections": true,
+   "access": "traditional route has no fee; open access option US$2800 for articles submitted in 2026 (IEEE member 5%, PES member 20% discount); voluntary page charge $110/page requested after acceptance",
+   "scope": "Power system operation, planning, markets, dynamics and analysis (PES Transactions classification list).",
+   "fit_for_paper1": "Good scope fit, but the paper is 20 pages and must be cut to 10.",
    "rules": {
     "max_pages_at_submission": {
      "value": 10,
-     "verified": false,
-     "note": "third-party guide and the TPWRS resource site; confirm in the PES Author's Kit"
+     "verified": true,
+     "note": "Papers exceeding 10 pages will be returned without review.",
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
     },
     "overlength_charge": {
-     "value": "US$250 per page beyond 12 published pages, for papers submitted from 1 Jan 2024",
-     "verified": false
+     "value": "$250 per page beyond 12 published pages (submitted 1 Jan 2024 or later)",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
     },
-    "abstract_max_words": {
-     "value": 250,
-     "verified": false
+    "abstract_words": {
+     "min": 150,
+     "max": 200,
+     "verified": true,
+     "note": "'approximately 150-200 words'",
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "abstract_form": {
+     "value": "one paragraph; no abbreviations, footnotes, references, displayed equations or tables",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "keywords": {
+     "min": 3,
+     "max": 10,
+     "verified": true,
+     "note": "ScholarOne: select 3 to 10 keywords",
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
     },
     "ai_policy": {
-     "value": "IEEE policy: disclose AI-generated content (text, figures, images, code) in the Acknowledgment section, naming the AI system(s), the sections where it was used and the level of use; editing-only use is recommended, not required, to disclose.",
+     "value": "Disclose AI-generated text in the acknowledgments section; the sections of the paper that use AI-generated text shall have a citation to the AI system used.",
      "verified": true,
-     "source": "https://open.ieee.org/author-guidelines-for-artificial-intelligence-ai-generated-text/",
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "submission_files": {
+     "value": "PDF for review; LaTeX or Word source and separate graphics at final submission; cover letter optional; ORCID linked",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "conference_reuse": {
+     "value": "a PES conference paper needs at least 60% new content to become a journal paper",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "resubmission": {
+     "value": "rejected papers only after substantial revision and no sooner than 3 months",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+     "checked": "2026-12-30"
+    },
+    "color": {
+     "value": "colour figures are online colour free of charge",
+     "verified": true,
+     "source": "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
      "checked": "2026-12-30"
     }
    },
    "sources": [
     "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
-    "https://cmte.ieee.org/tpwrs/?p=39",
-    "https://ieee-pes.org/publications/transactions-on-smart-grid/",
-    "https://open.ieee.org/author-guidelines-for-artificial-intelligence-ai-generated-text/"
-   ],
-   "ai_disclosure": "acknowledgment",
-   "ai_sections_sentence": "AI-generated content appears in the code behind every table and figure and in text throughout the paper (all sections)."
+    "https://ieee-pes.org/publications/authors-kit/information-for-authors-of-ieee-power-energy-society-transactions-papers/"
+   ]
   },
   {
    "id": "ENERGYREP",
    "priority": 5,
    "name": "Energy Reports",
    "publisher": "Elsevier",
+   "issn": "2352-4847",
    "template": "elsarticle",
-   "access": "open access with fee; check journal page",
+   "ai_disclosure": "elsevier_section",
+   "access": "open access with a fee (not read)",
+   "scope": "not read: journal page not found under the expected address",
+   "fit_for_paper1": "Unverified",
    "rules": {
     "abstract_max_words": {
      "value": 250,
-     "verified": false
+     "verified": false,
+     "note": "usual Elsevier limit; the journal's Guide for Authors on ScienceDirect refuses automated readers"
     },
     "keywords": {
      "min": 1,
@@ -193,27 +276,41 @@
      "max_chars": 85,
      "verified": false
     },
+    "required_sections": {
+     "value": [
+      "Declaration of competing interest",
+      "CRediT",
+      "Data availability",
+      "Declaration of generative AI"
+     ],
+     "verified": false
+    },
     "ai_policy": {
-     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "value": "Separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', immediately before the references; name each tool and why it was used; basic grammar/spelling checks need no declaration.",
      "verified": true,
-     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals (read via search summary; the page refuses automated readers)",
      "checked": "2026-12-30"
     }
    },
-   "sources": [],
-   "ai_disclosure": "elsevier_section"
+   "guide_for_authors": "https://www.sciencedirect.com/journal/energy-reports/publish/guide-for-authors",
+   "sources": []
   },
   {
    "id": "EPRIME",
    "priority": 6,
    "name": "e-Prime - Advances in Electrical Engineering, Electronics and Energy",
    "publisher": "Elsevier",
+   "issn": "2772-6711",
    "template": "elsarticle",
-   "access": "open access; check journal page",
+   "ai_disclosure": "elsevier_section",
+   "access": "open access (fee not read)",
+   "scope": "not read: journal page not found under the expected address",
+   "fit_for_paper1": "Unverified",
    "rules": {
     "abstract_max_words": {
      "value": 250,
-     "verified": false
+     "verified": false,
+     "note": "usual Elsevier limit; the journal's Guide for Authors on ScienceDirect refuses automated readers"
     },
     "keywords": {
      "min": 1,
@@ -226,15 +323,24 @@
      "max_chars": 85,
      "verified": false
     },
+    "required_sections": {
+     "value": [
+      "Declaration of competing interest",
+      "CRediT",
+      "Data availability",
+      "Declaration of generative AI"
+     ],
+     "verified": false
+    },
     "ai_policy": {
-     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "value": "Separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', immediately before the references; name each tool and why it was used; basic grammar/spelling checks need no declaration.",
      "verified": true,
-     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals (read via search summary; the page refuses automated readers)",
      "checked": "2026-12-30"
     }
    },
-   "sources": [],
-   "ai_disclosure": "elsevier_section"
+   "guide_for_authors": "https://www.sciencedirect.com/journal/e-prime---advances-in-electrical-engineering-electronics-and-energy/publish/guide-for-authors",
+   "sources": []
   }
  ]
 }

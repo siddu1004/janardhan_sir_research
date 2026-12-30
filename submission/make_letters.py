@@ -4,7 +4,7 @@ SIG = r"""\signature{Sai Siddardh V.~S. and N.~Janarthanan\\Corresponding author
 J = {
  "EPSR":   ("Electric Power Systems Research", "It addresses real-time congestion management, which is central to the journal's scope of power system operation and control."),
  "IJEPES": (r"International Journal of Electrical Power \& Energy Systems", "It addresses real-time congestion management, which falls within the journal's scope of power system operation, control and optimisation."),
- "SEGAN":  ("Sustainable Energy, Grids and Networks", "It addresses how transmission grids can be kept within their thermal limits as load and generation change, which falls within the journal's scope of grid operation."),
+ "SEGAN":  ("Sustainable Energy, Grids and Networks", "It contributes an applied optimisation method with load forecasting for keeping transmission grids within their thermal limits, which falls within the journal's scope of applied optimisation and operation of electrical systems. The particle swarm appears only as the published baseline we correct and as a last-resort fallback; the paper is not a test of metaheuristics."),
  "ENERGYREP": ("Energy Reports", "It addresses real-time congestion management of transmission grids, which falls within the journal's scope of energy systems operation."),
  "EPRIME": (r"e-Prime -- Advances in Electrical Engineering, Electronics and Energy", "It addresses real-time congestion management of transmission grids, which falls within the journal's scope of electrical power engineering."),
  "TPWRS":  ("IEEE Transactions on Power Systems", "It addresses real-time congestion management and redispatch, which falls within the journal's scope of power system operation."),
