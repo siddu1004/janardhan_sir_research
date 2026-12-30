@@ -1,44 +1,240 @@
 {
-  "_note": "Rules marked verified=false are the publisher's usual practice or third-party reports, not read from the journal's own Guide for Authors. Re-check them on the journal page before every submission and update this file with the date and source.",
-  "journals": [
-    {"id": "EPSR", "priority": 1, "name": "Electric Power Systems Research", "publisher": "Elsevier",
-     "template": "elsarticle", "access": "hybrid (subscription route has no fee; open access optional and paid)",
-     "rules": {"abstract_max_words": {"value": 250, "verified": false},
-               "keywords": {"min": 1, "max": 7, "verified": false},
-               "highlights": {"min": 3, "max": 5, "max_chars": 85, "verified": false},
-               "required_sections": {"value": ["Declaration of competing interest", "CRediT", "Data availability", "Declaration of generative AI"], "verified": false}},
-     "sources": ["https://shop.elsevier.com/journals/electric-power-systems-research/0378-7796", "https://en.wikipedia.org/wiki/Electric_Power_Systems_Research"]},
-    {"id": "IJEPES", "priority": 2, "name": "International Journal of Electrical Power & Energy Systems", "publisher": "Elsevier",
-     "template": "elsarticle", "access": "fully open access; DOAJ lists a publication fee of up to US$3500",
-     "rules": {"abstract_max_words": {"value": 250, "verified": false},
-               "keywords": {"min": 1, "max": 7, "verified": false},
-               "highlights": {"min": 3, "max": 5, "max_chars": 85, "verified": false},
-               "required_sections": {"value": ["Declaration of competing interest", "CRediT", "Data availability", "Declaration of generative AI"], "verified": false}},
-     "sources": ["https://doaj.org/toc/0142-0615", "https://shop.elsevier.com/journals/international-journal-of-electrical-power-and-energy-systems/0142-0615"]},
-    {"id": "SEGAN", "priority": 3, "name": "Sustainable Energy, Grids and Networks", "publisher": "Elsevier",
-     "template": "elsarticle", "access": "check journal page",
-     "rules": {"abstract_max_words": {"value": 250, "verified": false},
-               "keywords": {"min": 1, "max": 7, "verified": false},
-               "highlights": {"min": 3, "max": 5, "max_chars": 85, "verified": false},
-               "required_sections": {"value": ["Declaration of competing interest", "CRediT", "Data availability", "Declaration of generative AI"], "verified": false}},
-     "sources": []},
-    {"id": "TPWRS", "priority": 4, "name": "IEEE Transactions on Power Systems", "publisher": "IEEE PES",
-     "template": "IEEEtran", "access": "hybrid; overlength charge",
-     "rules": {"max_pages_at_submission": {"value": 10, "verified": false, "note": "third-party guide and the TPWRS resource site; confirm in the PES Author's Kit"},
-               "overlength_charge": {"value": "US$250 per page beyond 12 published pages, for papers submitted from 1 Jan 2024", "verified": false},
-               "abstract_max_words": {"value": 250, "verified": false}},
-     "sources": ["https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/", "https://cmte.ieee.org/tpwrs/?p=39", "https://ieee-pes.org/publications/transactions-on-smart-grid/"]},
-    {"id": "ENERGYREP", "priority": 5, "name": "Energy Reports", "publisher": "Elsevier",
-     "template": "elsarticle", "access": "open access with fee; check journal page",
-     "rules": {"abstract_max_words": {"value": 250, "verified": false},
-               "keywords": {"min": 1, "max": 7, "verified": false},
-               "highlights": {"min": 3, "max": 5, "max_chars": 85, "verified": false}},
-     "sources": []},
-    {"id": "EPRIME", "priority": 6, "name": "e-Prime - Advances in Electrical Engineering, Electronics and Energy", "publisher": "Elsevier",
-     "template": "elsarticle", "access": "open access; check journal page",
-     "rules": {"abstract_max_words": {"value": 250, "verified": false},
-               "keywords": {"min": 1, "max": 7, "verified": false},
-               "highlights": {"min": 3, "max": 5, "max_chars": 85, "verified": false}},
-     "sources": []}
-  ]
+ "_note": "Rules marked verified=false are the publisher's usual practice or third-party reports, not read from the journal's own Guide for Authors. Re-check them on the journal page before every submission and update this file with the date and source. AI-use policies (ai_policy) were read from the publishers' own policy pages on 2026-12-30.",
+ "journals": [
+  {
+   "id": "EPSR",
+   "priority": 1,
+   "name": "Electric Power Systems Research",
+   "publisher": "Elsevier",
+   "template": "elsarticle",
+   "access": "hybrid (subscription route has no fee; open access optional and paid)",
+   "rules": {
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "keywords": {
+     "min": 1,
+     "max": 7,
+     "verified": false
+    },
+    "highlights": {
+     "min": 3,
+     "max": 5,
+     "max_chars": 85,
+     "verified": false
+    },
+    "required_sections": {
+     "value": [
+      "Declaration of competing interest",
+      "CRediT",
+      "Data availability",
+      "Declaration of generative AI"
+     ],
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "verified": true,
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [
+    "https://shop.elsevier.com/journals/electric-power-systems-research/0378-7796",
+    "https://en.wikipedia.org/wiki/Electric_Power_Systems_Research"
+   ],
+   "ai_disclosure": "elsevier_section"
+  },
+  {
+   "id": "IJEPES",
+   "priority": 2,
+   "name": "International Journal of Electrical Power & Energy Systems",
+   "publisher": "Elsevier",
+   "template": "elsarticle",
+   "access": "fully open access; DOAJ lists a publication fee of up to US$3500",
+   "rules": {
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "keywords": {
+     "min": 1,
+     "max": 7,
+     "verified": false
+    },
+    "highlights": {
+     "min": 3,
+     "max": 5,
+     "max_chars": 85,
+     "verified": false
+    },
+    "required_sections": {
+     "value": [
+      "Declaration of competing interest",
+      "CRediT",
+      "Data availability",
+      "Declaration of generative AI"
+     ],
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "verified": true,
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [
+    "https://doaj.org/toc/0142-0615",
+    "https://shop.elsevier.com/journals/international-journal-of-electrical-power-and-energy-systems/0142-0615"
+   ],
+   "ai_disclosure": "elsevier_section"
+  },
+  {
+   "id": "SEGAN",
+   "priority": 3,
+   "name": "Sustainable Energy, Grids and Networks",
+   "publisher": "Elsevier",
+   "template": "elsarticle",
+   "access": "check journal page",
+   "rules": {
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "keywords": {
+     "min": 1,
+     "max": 7,
+     "verified": false
+    },
+    "highlights": {
+     "min": 3,
+     "max": 5,
+     "max_chars": 85,
+     "verified": false
+    },
+    "required_sections": {
+     "value": [
+      "Declaration of competing interest",
+      "CRediT",
+      "Data availability",
+      "Declaration of generative AI"
+     ],
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "verified": true,
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [],
+   "ai_disclosure": "elsevier_section"
+  },
+  {
+   "id": "TPWRS",
+   "priority": 4,
+   "name": "IEEE Transactions on Power Systems",
+   "publisher": "IEEE PES",
+   "template": "IEEEtran",
+   "access": "hybrid; overlength charge",
+   "rules": {
+    "max_pages_at_submission": {
+     "value": 10,
+     "verified": false,
+     "note": "third-party guide and the TPWRS resource site; confirm in the PES Author's Kit"
+    },
+    "overlength_charge": {
+     "value": "US$250 per page beyond 12 published pages, for papers submitted from 1 Jan 2024",
+     "verified": false
+    },
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "IEEE policy: disclose AI-generated content (text, figures, images, code) in the Acknowledgment section, naming the AI system(s), the sections where it was used and the level of use; editing-only use is recommended, not required, to disclose.",
+     "verified": true,
+     "source": "https://open.ieee.org/author-guidelines-for-artificial-intelligence-ai-generated-text/",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [
+    "https://ieee-pes.org/publications/authors-kit/preparation-and-submission-of-transactions-papers/",
+    "https://cmte.ieee.org/tpwrs/?p=39",
+    "https://ieee-pes.org/publications/transactions-on-smart-grid/",
+    "https://open.ieee.org/author-guidelines-for-artificial-intelligence-ai-generated-text/"
+   ],
+   "ai_disclosure": "acknowledgment",
+   "ai_sections_sentence": "AI-generated content appears in the code behind every table and figure and in text throughout the paper (all sections)."
+  },
+  {
+   "id": "ENERGYREP",
+   "priority": 5,
+   "name": "Energy Reports",
+   "publisher": "Elsevier",
+   "template": "elsarticle",
+   "access": "open access with fee; check journal page",
+   "rules": {
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "keywords": {
+     "min": 1,
+     "max": 7,
+     "verified": false
+    },
+    "highlights": {
+     "min": 3,
+     "max": 5,
+     "max_chars": 85,
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "verified": true,
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [],
+   "ai_disclosure": "elsevier_section"
+  },
+  {
+   "id": "EPRIME",
+   "priority": 6,
+   "name": "e-Prime - Advances in Electrical Engineering, Electronics and Energy",
+   "publisher": "Elsevier",
+   "template": "elsarticle",
+   "access": "open access; check journal page",
+   "rules": {
+    "abstract_max_words": {
+     "value": 250,
+     "verified": false
+    },
+    "keywords": {
+     "min": 1,
+     "max": 7,
+     "verified": false
+    },
+    "highlights": {
+     "min": 3,
+     "max": 5,
+     "max_chars": 85,
+     "verified": false
+    },
+    "ai_policy": {
+     "value": "Elsevier policy: separate section titled 'Declaration of generative AI and AI-assisted technologies in the manuscript preparation process', placed immediately before the references; name the tool and the reason; basic grammar and spelling checks need no declaration.",
+     "verified": true,
+     "source": "https://www.elsevier.com/about/policies-and-standards/generative-ai-policies-for-journals",
+     "checked": "2026-12-30"
+    }
+   },
+   "sources": [],
+   "ai_disclosure": "elsevier_section"
+  }
+ ]
 }

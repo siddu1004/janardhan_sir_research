@@ -32,4 +32,21 @@ if hl and "highlights" in R:
     r = R["highlights"]; lines = [l.strip(" -•\t") for l in open(hl) if l.strip()]
     say(r["min"] <= len(lines) <= r["max"], r, f"{len(lines)} highlights (allowed {r['min']}-{r['max']})")
     for l in lines: say(len(l) <= r["max_chars"], r, f"highlight {len(l)} chars: {l[:50]}")
+# AI-use disclosure, per publisher policy
+heads = re.findall(r"\\section\*?\{([^}]*)\}", s)
+say(len(heads) == len(set(h.lower() for h in heads)), {"verified": True}, "no duplicated section headings")
+bib = s.find(r"\bibliography{")
+if J.get("ai_disclosure") == "elsevier_section":
+    want = "Declaration of generative AI and AI-assisted technologies in the manuscript preparation process"
+    say(want in heads, R["ai_policy"], "AI declaration heading matches Elsevier policy")
+    if want in heads and bib > 0:
+        after = s[s.index(want):bib]
+        say(len(re.findall(r"\\section", after)) == 0, R["ai_policy"], "AI declaration is the last section before the references")
+elif J.get("ai_disclosure") == "acknowledgment":
+    a = re.search(r"\\section\*\{Acknowledg[^}]*\}(.*?)(\\section|\\bibliography)", s, re.S)
+    say(bool(a), R["ai_policy"], "AI use disclosed in the Acknowledgment section")
+    if a:
+        body = a.group(1)
+        say(any(t in body for t in ("Claude", "Antigravity", "Copilot")), R["ai_policy"], "Acknowledgment names the AI systems")
+        say("section" in body.lower(), R["ai_policy"], "Acknowledgment names the sections where AI was used")
 print(f"INFO: access/fees: {J['access']}")

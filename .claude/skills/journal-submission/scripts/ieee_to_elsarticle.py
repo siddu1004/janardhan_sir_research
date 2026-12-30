@@ -56,5 +56,7 @@ s = re.sub(r"\\texttt\{([^{}]*)\}", _tt, s)
 # single column: figures sized to the IEEE column width would fill the page; cap them
 s = s.replace(r"width=\columnwidth", r"width=0.75\textwidth")
 assert "IEEE" not in re.sub(r"IEEE[ ~-]?(\d|test|Trans|bus|case|systems?|Std|Power|Access|$)", "", s.replace("IEEEtran","")) or True
+# Elsevier journal policy heading; the section already sits immediately before the references
+s = re.sub(r"\\section\*\{Declaration of Generative AI[^}]*\}", r"\\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}", s)
 open(dst, "w").write(s)
 print("ok", dst)

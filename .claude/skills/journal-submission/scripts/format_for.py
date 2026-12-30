@@ -17,6 +17,11 @@ if J["template"] == "elsarticle":
     subprocess.run([sys.executable, os.path.join(here, "ieee_to_elsarticle.py"), src, dst, J["name"]], check=True, stdout=subprocess.DEVNULL)
 else:
     shutil.copy(src, dst)
+    if J.get("ai_disclosure") == "acknowledgment":  # IEEE: AI use is disclosed in the Acknowledgment, naming tools, sections and level of use
+        import re
+        t = open(dst).read()
+        t = re.sub(r"\\section\*\{Declaration of Generative AI[^}]*\}\n", r"\\section*{Acknowledgment}\n" + J.get("ai_sections_sentence", "") + " ", t)
+        open(dst, "w").write(t)
 for cmd in (["pdflatex", "-interaction=nonstopmode", name], ["bibtex", name], ["pdflatex", "-interaction=nonstopmode", name], ["pdflatex", "-interaction=nonstopmode", name]):
     subprocess.run(cmd, cwd=out, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 print(os.path.join(out, name + ".pdf"))
