@@ -5,6 +5,8 @@ J = {
  "EPSR":   ("Electric Power Systems Research", "It addresses real-time congestion management, which is central to the journal's scope of power system operation and control."),
  "IJEPES": (r"International Journal of Electrical Power \& Energy Systems", "It addresses real-time congestion management, which falls within the journal's scope of power system operation, control and optimisation."),
  "SEGAN":  ("Sustainable Energy, Grids and Networks", "It addresses how transmission grids can be kept within their thermal limits as load and generation change, which falls within the journal's scope of grid operation."),
+ "ENERGYREP": ("Energy Reports", "It addresses real-time congestion management of transmission grids, which falls within the journal's scope of energy systems operation."),
+ "EPRIME": (r"e-Prime -- Advances in Electrical Engineering, Electronics and Energy", "It addresses real-time congestion management of transmission grids, which falls within the journal's scope of electrical power engineering."),
  "TPWRS":  ("IEEE Transactions on Power Systems", "It addresses real-time congestion management and redispatch, which falls within the journal's scope of power system operation."),
 }
 P1_T = "Immune-KS: A Damage-Aware, Forecast-Driven, Immune-Inspired Framework for Real-Time Power-Grid Congestion Management"
